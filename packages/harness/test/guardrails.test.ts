@@ -102,6 +102,9 @@ const LIMIT_PATTERNS: Record<string, (text: string, n: number) => boolean> = {
     const workflow = parse(text) as { jobs?: { check?: Record<string, unknown> } };
     return workflow.jobs?.check?.["timeout-minutes"] === n;
   },
+  "Core lines per slice": (text, n) => new RegExp(`Core lines per slice: ${n}(?![0-9])`).test(text),
+  "Acceptance criteria per slice": (text, n) =>
+    new RegExp(`Acceptance criteria per slice: ${n}(?![0-9])`).test(text),
 };
 
 /** The file a "Set in" cell names: its first backticked path, or AGENTS.md for "this file". */
