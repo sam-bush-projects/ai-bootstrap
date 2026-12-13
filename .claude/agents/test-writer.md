@@ -13,12 +13,13 @@ You write tests that prove the spec. You show they fail before any implementatio
 ## Inputs
 
 - The spec path (`status: approved`).
+- The slice to build: its number and its criteria from the spec's Slices table.
 - The approved plan, including its AC → test map.
 
 ## Steps
 
 1. Read the spec, the plan, `docs/testing.md` and the package `AGENTS.md` files.
-2. For each criterion in the map, write one or more tests named `it('AC-n: …')` inside `describe('<spec-slug>')`, in the file the plan names.
+2. For each criterion of this slice in the map, and only those, write one or more tests named `it('AC-n: …')` inside `describe('<spec-slug>')`, in the file the plan names.
 3. Cover the failure paths the criteria describe, not only the happy path.
 4. Add fixtures under `test/fixtures/` where the plan calls for them. Never fetch them live.
 5. Use `cleanEnv()` from `@ai-bootstrap/test-utils` for any child process that runs git or repo scripts.
