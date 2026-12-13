@@ -49,7 +49,7 @@ The template's workflow treats a spec as one batch. The spec template has no sli
   - a slice has more criteria than the Limits budget, or its `Est. core lines` is over the Limits budget;
   - slice 1's `What ships` doesn't start with `Walking skeleton:`.
   - Specs named in `LEGACY_UNSLICED`, the specs that exist when this merges, are skipped. Budgets are read from the `AGENTS.md` Limits table, not hard-coded.
-- **`pnpm slice:size [--base <ref>]`** (default base `origin/main`) diffs the base against the working tree. It prints one line, `slice-size: <n> core lines (budget <b>), specs touched: <list or none>`. It exits 0 within budget with at most one spec touched, 1 when over budget or touching more than one spec, and 2 with one `slice-size:` line on stderr when git fails. Changes to `docs/specs/README.md` don't count as touching a spec.
+- **`pnpm slice:size [--base <ref>]`** (default base `origin/main`) diffs the merge base with `<base>` against the working tree. It prints one line, `slice-size: <n> core lines (budget <b>), specs touched: <list or none>`. It exits 0 within budget with at most one spec touched, 1 when over budget or touching more than one spec, and 2 with one `slice-size:` line on stderr when git fails. Changes to `docs/specs/README.md` and `docs/specs/_template.md` don't count as touching a spec.
 - **Golden slice section:** `AGENTS.md` `## Golden slice` lists the reference spec and its files, one per line, as backticked paths, each tagged with a role from `spec`, `domain`, `handler`, `test`, `doc`. `checkGoldenSlice()` checks that every listed path exists, that the roles include `spec`, `domain`, `handler` and `test`, and that the spec passes `checkSpecSlices()`.
 - **Per-slice build:** `implement-spec` gets the plan approved once, then for each slice runs `test-writer` (that slice's criteria only), checks the tests fail for the right reason, runs `implementer`, runs `pnpm check`, runs `reviewer`, and stops. It asks the human whether to commit the slice; on yes it commits through `open-pr` (stage named files, `git commit -F -`). The human chooses: open this slice's PR, or go on to the next slice on a branch stacked on this one.
 
@@ -99,7 +99,8 @@ The template's workflow treats a spec as one batch. The spec template has no sli
 | 1   | AC-1, AC-2, AC-3, AC-4, AC-5 | Walking skeleton: the template has Slices, `pnpm check` enforces them with budgets from Limits, and `write-spec` writes them. A new spec is sliced from this PR on.                                      | 380             |
 | 2   | AC-6, AC-14                  | Build loop: the planner, test-writer, implementer and `implement-spec` work one slice at a time, with a commit and a stop after each. The planner and reviewer keep shared invariants in domain modules. | 300             |
 | 3   | AC-7, AC-8, AC-9             | PR gate: `pnpm slice:size`, the `open-pr` stop, the PR template's `Slice:` line, and the reviewer's slice-discipline check.                                                                              | 360             |
-| 4   | AC-10, AC-11, AC-12, AC-13   | Measure and teach: retro core lines and the follow-up flag, bootstrap prompt v2.2, and the golden slice (example spec, domain module, handler, test) with its checker.                                   | 400             |
+| 4   | AC-10, AC-11, AC-12          | Measure and teach: retro core lines and the follow-up flag, bootstrap prompt v2.2, and the example sliced spec.                                                                                          | 250             |
+| 5   | AC-13                        | Golden slice: the example's domain module, handler and test, the `AGENTS.md` section and `checkGoldenSlice()`.                                                                                           | 260             |
 
 ## Open questions
 
@@ -118,6 +119,7 @@ Each has a default answer that applies if nobody answers.
 
 Product-owner decisions, dated.
 
+- 2026-12-13 (slice 4 plan): slice 4 re-estimated at about 500 core lines, so it splits: slice 4 is AC-10 to AC-12, slice 5 is AC-13. AC-12's wording stays; it covers the PRs for slices 1 to 4. A `follow-up` PR is one whose title starts with the word `Record`. Extending `week.json` for AC-10 changes the learning-loop AC-1 test's expected values (4 PRs, a `Core lines` column); `learning-loop.md` is updated in its own PR. The `slice:size` Behaviour now says what slice 3 shipped: merge base, and `_template.md` excluded.
 - 2026-12-13: approved with every default: 400 core lines and 5 criteria per slice; `open-pr` stops and asks when over budget; one PR per slice; the reviewer still gets only the spec path and base ref; existing specs exempt by name; layer order kept in the prompt; the golden slice is a tested example under `docs/examples/golden-slice/`; no lint rule in the template.
 - 2026-12-13 (slice 2 plan): the golden-slice handler check moves from AC-14 to AC-13, so slice 2 ships on its own. "Commit each slice" means: ask the human after each slice and, on yes, commit through `open-pr`; agents still commit only when the human asks.
 - 2026-12-13: pair slices with two guardrails: a golden reference slice that new features copy, and shared invariants kept in domain entities, not slice handlers.

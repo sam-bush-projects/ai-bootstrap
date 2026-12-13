@@ -18,6 +18,7 @@ const COLUMNS = [
   "Red runs",
   "Review rounds",
   "Bot comments",
+  "Core lines",
   "Flag",
 ];
 /** What "no flag" may look like in the Flag cell. */
@@ -83,12 +84,12 @@ describe("learning-loop", () => {
     const out = result.stdout;
     expect(out, detail(result)).toMatch(HEADING);
     expect(out, detail(result)).toContain(
-      "Totals: 3 PRs, 4 agent commits, 2 human commits, 8 CI runs, 2 red runs, 1 bot comments, 1 flagged.",
+      "Totals: 4 PRs, 5 agent commits, 2 human commits, 9 CI runs, 2 red runs, 1 bot comments, 2 flagged.",
     );
 
     const { header, rows } = table(out);
     expect(header, "table columns").toEqual(COLUMNS);
-    expect(rows, "one row per PR merged since 2026-12-07").toHaveLength(3);
+    expect(rows, "one row per PR merged since 2026-12-07").toHaveLength(4);
     expect(row(out, 100), "#100 was closed without merging").toBeUndefined();
     expect(row(out, 99), "#99 was merged before --since").toBeUndefined();
 
@@ -96,6 +97,7 @@ describe("learning-loop", () => {
       101: ["Add widget check", "2", "0", "3", "0", "2", "0"],
       102: ["Fix spec index parser", "1", "1", "3", "2", "1", "0"],
       103: ["Docs: clarify hook unlock", "1", "1", "2", "0", "?", "1"],
+      104: ["Record vertical-slices AC-12 results", "1", "0", "1", "0", "?", "0"],
     };
     for (const [pr, [title, agent, human, ci, red, rounds, bots]] of Object.entries(expected)) {
       const r = row(out, Number(pr));
@@ -176,5 +178,32 @@ describe("learning-loop", () => {
 
   it("AC-6: an --input file that is not JSON exits 1 with one retro-collect: line", () => {
     expectError(collect(["--since", SINCE, "--input", fixture("not-json.txt")]));
+  });
+});
+
+describe("vertical-slices", () => {
+  it("AC-10: the table has a Core lines column before Flag that leaves out lockfile and test/fixtures lines, `?` without file stats", () => {
+    const result = collectOk("week.json");
+    const out = result.stdout;
+    const { header } = table(out);
+    expect(header, "Core lines sits right before Flag").toEqual(COLUMNS);
+    expect(header.at(-2), "second to last column").toBe("Core lines");
+
+    // #101: widget.ts 30+10 counts; pnpm-lock.yaml 400+100 and test/fixtures/widget.json 200 do not.
+    expect(row(out, 101)?.["Core lines"], `#101 core lines\n${detail(result)}`).toBe("40");
+    // #102: parser.ts 12+3 and test/parser.test.ts 5 (not a fixture) count.
+    expect(row(out, 102)?.["Core lines"], `#102 core lines\n${detail(result)}`).toBe("20");
+    // #103 has no file stats.
+    expect(row(out, 103)?.["Core lines"], `#103 has no file stats\n${detail(result)}`).toBe("?");
+    expect(row(out, 104)?.["Core lines"], `#104 core lines\n${detail(result)}`).toBe("10");
+  });
+
+  it("AC-10: a PR whose title starts with Record is flagged `follow-up` and counts as flagged; the others keep their flags", () => {
+    const result = collectOk("week.json");
+    expect(row(result.stdout, 104)?.Flag, `#104 flag\n${detail(result)}`).toBe("follow-up");
+    expect(row(result.stdout, 102)?.Flag, "#102 keeps its flag").toBe("human fix, red CI");
+    expect(NO_FLAG, "#101 has no flag").toContain(row(result.stdout, 101)?.Flag);
+    expect(NO_FLAG, "#103 has no flag").toContain(row(result.stdout, 103)?.Flag);
+    expect(result.stdout, detail(result)).toContain("2 flagged.");
   });
 });

@@ -1,6 +1,15 @@
 {
   "pulls": [
     {
+      "number": 104,
+      "title": "Record vertical-slices AC-12 results",
+      "body": "## What changed and why\n\n- Fixture PR.\n\n## Commands run\n\n- `pnpm check` → `check: passed (4.1 s)`\n",
+      "merged_at": "2026-12-11T10:00:00Z",
+      "head": {
+        "ref": "claude/record-ac-12"
+      }
+    },
+    {
       "number": 103,
       "title": "Docs: clarify hook unlock",
       "body": "## What changed and why\n\n- Fixture PR.\n\n## Commands run\n\n- `pnpm check` → `check: passed (4.1 s)`\n",
@@ -110,6 +119,14 @@
           "message": "Reword the unlock steps\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_fixture01"
         }
       }
+    ],
+    "104": [
+      {
+        "sha": "5b1e7c0d2a94f3866e0c1d7a8b2f4e93a60d15c7e8f2b49a3d6c05e1f7a8b9c2",
+        "commit": {
+          "message": "Record AC-12 results\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+        }
+      }
     ]
   },
   "checkRuns": {
@@ -174,6 +191,12 @@
         "name": "check",
         "conclusion": "success"
       }
+    ],
+    "5b1e7c0d2a94f3866e0c1d7a8b2f4e93a60d15c7e8f2b49a3d6c05e1f7a8b9c2": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
     ]
   },
   "comments": {
@@ -203,6 +226,52 @@
         "user": {
           "login": "maintainer-example"
         }
+      }
+    ],
+    "104": []
+  },
+  "files": {
+    "99": [
+      {
+        "filename": "packages/x/src/old.ts",
+        "additions": 700,
+        "deletions": 0
+      }
+    ],
+    "101": [
+      {
+        "filename": "packages/x/src/widget.ts",
+        "additions": 30,
+        "deletions": 10
+      },
+      {
+        "filename": "pnpm-lock.yaml",
+        "additions": 400,
+        "deletions": 100
+      },
+      {
+        "filename": "packages/x/test/fixtures/widget.json",
+        "additions": 200,
+        "deletions": 0
+      }
+    ],
+    "102": [
+      {
+        "filename": "packages/x/src/parser.ts",
+        "additions": 12,
+        "deletions": 3
+      },
+      {
+        "filename": "packages/x/test/parser.test.ts",
+        "additions": 5,
+        "deletions": 0
+      }
+    ],
+    "104": [
+      {
+        "filename": "docs/specs/vertical-slices.md",
+        "additions": 8,
+        "deletions": 2
       }
     ]
   }
