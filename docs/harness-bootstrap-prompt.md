@@ -2,7 +2,7 @@
 
 You are setting up an **AI-led development harness** in this repository. A harness is the set of files, checks, agents and rules that lets an AI coding agent plan, build, test and verify changes safely. The goal is to make the repository the agent's whole world: everything the agent needs lives in the repo and runs with one command, and a human stays in control of the one irreversible step (merging).
 
-This prompt describes a harness that was built and tested in two repositories (TypeScript projects using Claude Code and GitHub), and is updated by their retros. Version 2, 2026-12-13: see `docs/retros/2026-W50.md` in `sbush92/ai-bootstrap` for what changed and why. That repository is a worked example of every layer; read it when a layer is unclear. **Don't copy it file for file.** Learn what each layer is for, then design each layer for this repository's language, tools, size and risks. Where this prompt names a tool (pnpm, Vitest, ESLint, husky, Drizzle), use this repository's equivalent.
+This prompt describes a harness that was built and tested in two repositories (TypeScript projects using Claude Code and GitHub), and is updated by their retros. Version 2.1, 2026-12-13: see `docs/retros/2026-W50.md` in `sbush92/ai-bootstrap` for what changed and why (2.1 adds lessons from the other two projects' PR history). That repository is a worked example of every layer; read it when a layer is unclear. **Don't copy it file for file.** Learn what each layer is for, then design each layer for this repository's language, tools, size and risks. Where this prompt names a tool (pnpm, Vitest, ESLint, husky, Drizzle), use this repository's equivalent.
 
 ---
 
@@ -48,6 +48,11 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
 - Ask the human to do the repository-settings rows that don't depend on later layers **now**, before Layer 1. Verify each with its command and record the result.
 - Apply settings from files in the repo with `gh api` (for example the ruleset JSON), not through the GitHub UI. The UI is easy to leave half-saved, and nothing compares it with the file. To replace a ruleset made in the UI, `PUT` the file to `rulesets/<id>`.
 - If the repository is a template: mark it as one (`is_template`), and write the "start a new project from this template" steps in `README.md`: what to create, which files name the owner, the ledger to work through, the first spec.
+
+- **Repair CI first ("PR 0").** If the default branch's install, check or CI is red today, fix that in its own PR before Layer 1, with no behaviour change. Every layer's CI result means nothing on a red base. Common causes found in an existing repo:
+  - a lockfile out of sync with the manifest, hidden because CI installed without the frozen flag;
+  - a lockfile generated on another OS that lacks this platform's native binaries (the build fails only on Linux CI);
+  - workflows that trigger on `main` when the default branch is `master`, or the other way round.
 
 **Later:** a `setup:check` script that runs every verify command and fails on a mismatch, so the ledger can't go stale.
 
@@ -141,6 +146,8 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
 
 **Lesson:** tests that spawn git or repo scripts must clear inherited environment variables (`GIT_*`, and CI event variables such as `GITHUB_EVENT_NAME`, `GITHUB_EVENT_PATH` and `GITHUB_OUTPUT`). Git exports `GIT_DIR` and `GIT_INDEX_FILE` to hooks, and always does so in linked worktrees. Without the cleanup, tests' temporary repos act on the real repository and fail only under `git commit`. Write one shared `cleanEnv()` helper and use it everywhere.
 
+**Lesson:** when a tool's install step fails or times out in CI (a browser for end-to-end tests, a native toolchain), first check whether the runner image changed under it. `ubuntu-latest` moves to a new Ubuntu release, and a pinned tool may not support it yet. Bump the tool before raising timeouts or adding caches: in the first build, a cache and a longer timeout fixed nothing, and the upgrade fixed it at once.
+
 ### Layer 5: Subagents (`.claude/agents/`)
 
 **Purpose:** split the work so each step has a narrow job. A reviewer that doesn't see the author's reasoning catches more.
@@ -171,7 +178,7 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
 - One skill per repeatable task, each with a `description` that says when to use it. Good first skills:
   - `write-spec`: a draft spec from the template; a human approves it.
   - `open-pr`:
-    1. Run the check and the in-session reviewer (spec path and base ref only); fix blocking findings.
+    1. Run the check and the in-session reviewer (spec path and base ref only); fix blocking findings. Fix should-fix findings too, or list each one left under the PR's Risks with a reason.
     2. Add any new human step to the setup ledger.
     3. Branch and commit.
     4. Write the PR body from the template.
@@ -234,6 +241,7 @@ Add a harness test that parses `.mcp.json` and checks each server's read-only se
   - Reviewer checklist for the human: signed commits, no secrets, migration SQL read before labelling, docs updated;
   - a footer saying a human merges.
 - CI jobs: `check`, plus `integration` and `e2e` if those tiers exist.
+- If the project ships a build artifact (a container image, a bundle, a binary), CI **builds and smoke-tests it on every PR**: start it and request a few real routes. PR runs never log in, push or deploy. In one of the first projects the production image served unbuilt source, and nothing noticed, because only the dev server was ever tested.
 - **Review in session by default.** The PR skill runs the read-only reviewer subagent before the commit, with only the spec path and the base ref, and puts its verdict in the PR body. It costs no CI run.
 - An **AI reviewer workflow** only if the human wants it, and **opt-in per PR** (for example when a label is added). Ask about cost first: a reviewer on every push, paid per token, was too expensive for one maintainer and failed silently when credits ran out. Run it on the maintainer's subscription token (`claude setup-token`, `CLAUDE_CODE_OAUTH_TOKEN`) if the action supports it. The workflow, for example `anthropics/claude-code-action`:
   - runs on the opt-in trigger, and skips drafts and forks;
@@ -257,6 +265,9 @@ Add a harness test that parses `.mcp.json` and checks each server's read-only se
 - Hosted CI runners can't run the agent's local sandbox: bubblewrap starts, but every sandboxed command fails because the runner blocks nested user namespaces. Design the CI reviewer with the sandbox off **from the start**, with a settings flag on the command line, and say why in the guardrails spec. An action's `settings` input may rank below project settings, so check which one actually wins.
 - With the sandbox off, the reviewer's tool allowlist is the only fence. Deny the package manager and the runtime (`pnpm`, `npm`, `npx`, `node`, or your stack's equivalents), so the reviewer never runs code from the PR, and never install dependencies in that job.
 - If the repo uses SHA-256 object IDs, `actions/checkout` must be v7 or later, and some `gh` commands, such as `gh pr update-branch`, may fail on it.
+- **Merge queue:** if the human turns one on, every workflow behind a required check must also trigger on `merge_group`, or queued PRs wait forever. A check that reads PR data (labels, the PR number) needs a separate path for the queue event, which has none. Add the triggers in their own PR, merged before the queue rule. Queue a stacked PR only after its base has merged and been retargeted.
+- **Should-fix findings don't disappear.** Fix them before hand-over, or list each one under Risks. Findings left only in a session were merged unread and needed a follow-up PR.
+- A PR that adds or removes a language needs a human change to code scanning's language list (CodeQL default setup). List it under Risks and on the ledger.
 - Commit signing: if the ruleset requires signed commits, set up signing once (an SSH signing key added on GitHub **as a signing key**, not only as an authentication key) and verify it on a test PR. Don't let anyone get used to an admin bypass.
 
 ### Layer 10: Guardrails
@@ -312,7 +323,7 @@ A new worktree needs a dependency install first.
   - review rounds;
   - review comments from the bot.
   It flags PRs that needed a human fix. It must exit non-zero when it fails, including when run through the package manager.
-- A **weekly workflow** (for example Mondays) that runs the collector and opens a "Retro: week of <date>" issue. No AI model runs there. Use the smallest permissions: contents read, issues write, pull-requests read, actions read.
+- A **weekly workflow** (for example Mondays; monthly suits a repository with only a few PRs a week, as one of the first projects found) that runs the collector and opens a "Retro: week of <date>" issue. No AI model runs there. Use the smallest permissions: contents read, issues write, pull-requests read, actions read.
 - A `retro` skill. A human runs it, reading the issue. The skill:
   1. collects the data;
   2. **asks the human which tasks they fixed or steered by hand**, because nothing else records hook lockouts, rejected plans or chat corrections;
