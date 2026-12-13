@@ -63,7 +63,7 @@ pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 
 - Spec first: only implement specs with `status: approved`.
 - Tests are named after criteria: `describe('<spec-slug>')`, `it('AC-n: …')`.
 - Acceptance criteria are never renumbered.
-- One layer or feature per PR. Unrelated fixes get their own PR.
+- One slice per PR. Every spec has a Slices table (`docs/specs/README.md`, Slice rules). Unrelated fixes get their own PR.
 - Every package under `packages/` has `typecheck` and `test` scripts. `pnpm check` fails naming the `package.json` if one is missing.
 - A new package needs `pnpm install` before `pnpm check`, so its dependencies and the lockfile are in place. CI installs with `--frozen-lockfile`.
 - Toolchain is pinned: Node in `.nvmrc`, pnpm in `packageManager`, dev dependencies at exact versions (`.npmrc` `save-exact`). TypeScript stays below 6.1 until typescript-eslint supports newer.
@@ -110,6 +110,8 @@ Every cap on an agent run lives here. Change it here and where it is set, togeth
 | `after-edit` hook timeout                                  | 90 s   | `.claude/settings.json`           |
 | `stop-check` hook timeout                                  | 300 s  | `.claude/settings.json`           |
 | CI job timeout                                             | 15 min | `.github/workflows/ci.yml`        |
+| Core lines per slice                                       | 400    | `packages/harness/src/specs.ts`   |
+| Acceptance criteria per slice                              | 5      | `packages/harness/src/specs.ts`   |
 
 ## Subagents
 

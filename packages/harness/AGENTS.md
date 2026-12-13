@@ -15,7 +15,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | ---------------------------- | --------------------------------------------------------------------------------------------- |
 | `src/repo.ts`                | `repoRoot`: absolute path of the repository root.                                             |
 | `src/markdown.ts`            | Frontmatter, heading and table parsers for the docs tests.                                    |
-| `src/specs.ts`               | `checkSpecIndex()`: specs index matches spec files and statuses.                              |
+| `src/specs.ts`               | `checkSpecIndex()`: index matches spec files; `checkSpecSlices()`: Slices tables and budgets. |
 | `src/packages.ts`            | Package checks: network guard loaded, one `cleanEnv`, no harness imports.                     |
 | `src/skills.ts`              | `checkSkills()`: skill frontmatter, sections, backticked repo paths exist.                    |
 | `src/mcp.ts`                 | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                               |
@@ -30,6 +30,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `test/fixtures/guardrails/`  | Bad `.claude/settings.json` variants; `cases.json` lists them.                                |
 | `test/fixtures/pr-loop/`     | PR bodies for `scripts/pr-spec-path.mjs`; `spec-lines.json` lists the cases.                  |
 | `test/fixtures/retro/`       | `--input` JSON for `scripts/retro-collect.mjs`; `README.md` lists the expected counts.        |
+| `test/fixtures/slices/`      | Spec directories for `checkSpecSlices()`; `README.md` lists the cases.                        |
 | `test/fixtures/setup-check/` | Fake `gh` and recorded `gh api` scenarios for `scripts/setup-check.mjs`; see its `README.md`. |
 | `vitest.config.ts`           | Fast config: excludes `*.e2e.test.ts`.                                                        |
 | `vitest.e2e.config.ts`       | Drill config: long timeouts, one file at a time.                                              |
@@ -46,6 +47,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/guardrails.md` → `test/guardrails.test.ts`, `test/credentials.test.ts` (checkers: `src/guardrails.ts`, `src/credentials.ts`)
 - `docs/specs/learning-loop.md` → `test/retro.test.ts`, `test/retro-collect.test.ts`, `test/retro-collect.e2e.test.ts` (script: `scripts/retro-collect.mjs`)
 - `docs/specs/setup-check.md` → `test/setup-check.test.ts` (script: `scripts/setup-check.mjs`)
+- `docs/specs/vertical-slices.md` → `test/vertical-slices.test.ts` (checker: `src/specs.ts`)
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
 
 ## Gotchas

@@ -22,6 +22,15 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 - Tests: `describe('<slug>', …)` containing `it('AC-n: …', …)`, so `grep -rn "AC-n:"` finds the proof.
 - **Live procedure:** a criterion only a human or a live system can check (a CI run, a GitHub setting). The spec gives the exact commands and expected output. Until results are recorded, the index shows `approved (AC-n pending after merge)`.
 
+## Slice rules
+
+- Every spec has a `## Slices` table after its criteria: `#`, `ACs`, `What ships`, `Est. core lines`. One slice is one PR.
+- Each criterion (not struck through) is in exactly one slice. A slice names only criteria the spec has.
+- Slice 1 is the **walking skeleton**: the thinnest path that touches every part the spec needs. Its `What ships` starts with `Walking skeleton:`.
+- Budgets are the `AGENTS.md` Limits rows `Core lines per slice` and `Acceptance criteria per slice`. Over budget: split the slice.
+- Core lines are additions plus deletions, without lockfiles and `test/fixtures/` files.
+- `checkSpecSlices()` in `packages/harness/src/specs.ts` checks these rules in `pnpm check`. Specs written before slices are exempt by name (`LEGACY_UNSLICED`).
+
 ## Status values
 
 | Status        | Meaning                                                |
@@ -46,3 +55,4 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 | [guardrails](guardrails.md)                 | harness | root, harness             | approved (AC-9 step 8, AC-14 pending after merge; AC-14 passed before merge) |
 | [learning-loop](learning-loop.md)           | harness | root, harness             | implemented                                                                  |
 | [setup-check](setup-check.md)               | harness | root, harness             | implemented                                                                  |
+| [vertical-slices](vertical-slices.md)       | harness | root, harness             | approved                                                                     |

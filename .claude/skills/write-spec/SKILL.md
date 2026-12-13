@@ -34,15 +34,20 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
    - cover failure paths, not only the happy path;
    - each names the test file that proves it;
    - a criterion only a human or a live system can check is a **live procedure**: give the exact commands and the expected output.
-7. Write **Open questions**, each with a default that applies if nobody answers. Write **Dependencies**.
-8. Add a row to the index in `docs/specs/README.md` with status `draft`.
-9. Run `pnpm format`, then `pnpm check`. The spec index test fails if the row and the file disagree.
-10. Ask the human to approve. Show:
+7. Group the criteria into **Slices** (the Slices table, Slice rules in `docs/specs/README.md`):
+   - every criterion that is not struck through goes in exactly one slice;
+   - slice 1 is the walking skeleton: the thinnest end-to-end path; its What ships starts with `Walking skeleton:`;
+   - each slice stays within the `AGENTS.md` Limits budgets (`Core lines per slice`, `Acceptance criteria per slice`); split one that doesn't.
+8. Write **Open questions**, each with a default that applies if nobody answers. Write **Dependencies**.
+9. Add a row to the index in `docs/specs/README.md` with status `draft`.
+10. Run `pnpm format`, then `pnpm check`. The spec index test fails if the row and the file disagree; the slice check fails on a bad Slices table.
+11. Ask the human to approve. Show:
     - the spec path and a one-paragraph summary;
+    - the Slices table, so the human approves the slice order and slice 1;
     - each open question with its options and your recommended default;
     - any human-only step the spec needs (a secret, a label, a repository setting), with the exact commands the human will run.
-11. When the human approves, set `status: approved`, write their answers under **Decisions** with today's date (YYYY-MM-DD), update the index row, and run `pnpm check` again.
-12. If the human asks for changes, edit the spec, keep it `draft`, and ask again.
+12. When the human approves, set `status: approved`, write their answers under **Decisions** with today's date (YYYY-MM-DD), update the index row, and run `pnpm check` again.
+13. If the human asks for changes, edit the spec, keep it `draft`, and ask again.
 
 ## Never
 
@@ -57,6 +62,7 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
 - The request contradicts `AGENTS.md`, `docs/harness-plan.md` or another approved spec. Name both and ask which wins.
 - A criterion cannot be proved by any test tier and cannot be written as a live procedure.
 - The request is really two changes. Propose two specs.
+- A slice is over budget and cannot be split into smaller end-to-end slices. Show it and ask.
 - `pnpm check` fails for a reason unrelated to the spec.
 
 ## Report
@@ -65,6 +71,7 @@ Tell the human, in this order:
 
 - the spec path and its status (`draft`, waiting for approval; or `approved` with the decision date);
 - the acceptance criteria, one line each;
+- the Slices table;
 - the open questions, each with options and the recommended default;
 - human-only steps, each with the exact commands to run;
 - the last line of `pnpm check`.
