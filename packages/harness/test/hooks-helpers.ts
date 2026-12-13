@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { repoRoot } from "../src/repo.js";
@@ -34,6 +35,73 @@ export interface HookFixtures {
 export function loadFixtures(name: "secrets" | "merge"): HookFixtures {
   const path = join(import.meta.dirname, "fixtures/hooks", `${name}.json`);
   return JSON.parse(readFileSync(path, "utf8")) as HookFixtures;
+}
+
+/** One `git push` case from `test/fixtures/hooks/review.json`. */
+export interface ReviewCase {
+  tool_name: string;
+  tool_input: { command: string };
+  /** Where the hook input's `cwd` points: the test repo (default) or its parent, which is not a repo. */
+  from?: "repo" | "parent";
+  /** A substring of the deny reason (deny cases only). */
+  reason?: string;
+  note?: string;
+}
+
+export interface ReviewFixtures {
+  deny: ReviewCase[];
+  allow: ReviewCase[];
+}
+
+/** Loads `test/fixtures/hooks/review.json`. */
+export function loadReviewFixtures(): ReviewFixtures {
+  const path = join(import.meta.dirname, "fixtures/hooks/review.json");
+  return JSON.parse(readFileSync(path, "utf8")) as ReviewFixtures;
+}
+
+export interface GitRepo {
+  dir: string;
+  /** Runs git in the repo (with `cleanEnv()`); throws on a non-zero exit. Returns trimmed stdout. */
+  git: (...args: string[]) => string;
+}
+
+/**
+ * A git repo on branch `feature` with one commit (`.gitignore` listing
+ * `.claude/reviews/`, and `a.txt`). Made in `dir` if given, else in a new temp
+ * directory that is pushed onto `tmpDirs` for the caller to remove.
+ */
+export function makeGitRepo(tmpDirs: string[], dir?: string): GitRepo {
+  let repo: string;
+  if (dir === undefined) {
+    repo = mkdtempSync(join(tmpdir(), "review-"));
+    tmpDirs.push(repo);
+  } else {
+    repo = dir;
+    mkdirSync(repo, { recursive: true });
+  }
+  const git = (...args: string[]): string => {
+    const r = spawnSync(
+      "git",
+      [
+        "-c",
+        "user.name=harness",
+        "-c",
+        "user.email=harness@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
+        ...args,
+      ],
+      { cwd: repo, env: cleanEnv(), encoding: "utf8" },
+    );
+    if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  git("init", "-q", "-b", "feature");
+  writeFileSync(join(repo, ".gitignore"), ".claude/reviews/\n");
+  writeFileSync(join(repo, "a.txt"), "one\n");
+  git("add", ".gitignore", "a.txt");
+  git("commit", "-q", "--no-verify", "-m", "baseline");
+  return { dir: repo, git };
 }
 
 /** PreToolUse hook input for a fixture case, the shape Claude Code sends on stdin. */
@@ -123,6 +191,8 @@ export function stdoutJson(result: HookResult): Record<string, unknown> | undefi
 
 /** Type of `.claude/hooks/secrets-guard.mjs`. */
 export type SecretsGuard = typeof import("../../../.claude/hooks/secrets-guard.mjs");
+/** Type of `.claude/hooks/review-gate.mjs`. */
+export type ReviewGate = typeof import("../../../.claude/hooks/review-gate.mjs");
 /** Type of `.claude/hooks/merge-guard.mjs`. */
 export type MergeGuard = typeof import("../../../.claude/hooks/merge-guard.mjs");
 
@@ -134,3 +204,5 @@ export const loadSecretsGuard = (): Promise<SecretsGuard> =>
   import("../../../.claude/hooks/secrets-guard.mjs");
 export const loadMergeGuard = (): Promise<MergeGuard> =>
   import("../../../.claude/hooks/merge-guard.mjs");
+export const loadReviewGate = (): Promise<ReviewGate> =>
+  import("../../../.claude/hooks/review-gate.mjs");
