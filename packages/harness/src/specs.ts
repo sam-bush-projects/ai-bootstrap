@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseFrontmatter, tableUnder } from "./markdown.js";
+import { parseFrontmatter, sectionText, tableUnder } from "./markdown.js";
 
 export const SPEC_STATUSES = ["draft", "approved", "implemented", "superseded"] as const;
 
@@ -36,6 +36,85 @@ export function checkSpecIndex(specsDir: string): string[] {
       errors.push(`${file}: not listed in the Index table of docs/specs/README.md`);
     } else if (listed !== status) {
       errors.push(`${slug}: index says "${listed}" but frontmatter says "${status}"`);
+    }
+  }
+  return errors;
+}
+
+/** Specs that existed before slices: exempt by name until they are next changed. */
+export const LEGACY_UNSLICED = [
+  "harness-foundation",
+  "fast-feedback",
+  "test-pyramid",
+  "subagents",
+  "skills",
+  "hooks",
+  "mcp",
+  "pr-loop",
+  "guardrails",
+  "learning-loop",
+  "setup-check",
+] as const;
+
+// Core lines per slice: 400, Acceptance criteria per slice: 5 (AGENTS.md Limits; the checker reads them from there).
+function budget(agentsMd: string, limit: string): number {
+  const row = tableUnder(agentsMd, "Limits").find((r) => r["Limit"] === limit);
+  return Number.parseInt(row?.["Value"] ?? "", 10);
+}
+
+/**
+ * Checks each spec's `## Slices` table: every live criterion in exactly one
+ * slice, no unknown criteria, each slice within the AGENTS.md Limits budgets,
+ * and slice 1 a walking skeleton. Specs in LEGACY_UNSLICED are skipped.
+ */
+export function checkSpecSlices(specsDir: string, agentsMd: string): string[] {
+  const maxLines = budget(agentsMd, "Core lines per slice");
+  const maxCriteria = budget(agentsMd, "Acceptance criteria per slice");
+  if (Number.isNaN(maxLines) || Number.isNaN(maxCriteria)) {
+    return [
+      "AGENTS.md: Limits has no slice budgets (Core lines per slice, Acceptance criteria per slice)",
+    ];
+  }
+  const legacy = new Set<string>(LEGACY_UNSLICED);
+  const errors: string[] = [];
+  const files = readdirSync(specsDir).filter((f) => f.endsWith(".md") && !NOT_SPECS.has(f));
+  for (const file of files.sort()) {
+    if (legacy.has(file.slice(0, -".md".length))) continue;
+    const text = readFileSync(join(specsDir, file), "utf8");
+    const slices = tableUnder(text, "Slices");
+    if (slices.length === 0) {
+      errors.push(`${file}: no Slices table`);
+      continue;
+    }
+    const criteria = sectionText(text, "Acceptance criteria")
+      .split("\n")
+      .map((l) => /^- \*\*(AC-\d+)\b/.exec(l)?.[1])
+      .filter((id): id is string => id !== undefined);
+    const seen = new Map<string, number>();
+    for (const slice of slices) {
+      const n = slice["#"] ?? "?";
+      const acs = (slice["ACs"] ?? "").match(/AC-\d+/g) ?? [];
+      for (const ac of acs) {
+        if (!criteria.includes(ac)) errors.push(`${file}: slice ${n}: unknown criterion ${ac}`);
+        else seen.set(ac, (seen.get(ac) ?? 0) + 1);
+      }
+      if (acs.length > maxCriteria) {
+        errors.push(`${file}: slice ${n}: ${acs.length} criteria (budget ${maxCriteria})`);
+      }
+      const lines = Number.parseInt(slice["Est. core lines"] ?? "", 10);
+      if (!(lines <= maxLines)) {
+        errors.push(
+          `${file}: slice ${n}: ${slice["Est. core lines"]} core lines (budget ${maxLines})`,
+        );
+      }
+      if (n === "1" && !(slice["What ships"] ?? "").startsWith("Walking skeleton:")) {
+        errors.push(`${file}: slice 1: What ships does not start with "Walking skeleton:"`);
+      }
+    }
+    for (const ac of criteria) {
+      const count = seen.get(ac) ?? 0;
+      if (count === 0) errors.push(`${file}: ${ac} is in no slice`);
+      if (count > 1) errors.push(`${file}: ${ac} is in more than one slice`);
     }
   }
   return errors;
