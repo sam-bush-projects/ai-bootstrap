@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readLimit } from "../../../scripts/core-lines.mjs";
 import { parseFrontmatter, sectionText, tableUnder } from "./markdown.js";
 
 export const SPEC_STATUSES = ["draft", "approved", "implemented", "superseded"] as const;
@@ -58,8 +59,7 @@ export const LEGACY_UNSLICED = [
 
 // Core lines per slice: 400, Acceptance criteria per slice: 5 (AGENTS.md Limits; the checker reads them from there).
 function budget(agentsMd: string, limit: string): number {
-  const row = tableUnder(agentsMd, "Limits").find((r) => r["Limit"] === limit);
-  return Number.parseInt(row?.["Value"] ?? "", 10);
+  return readLimit(agentsMd, limit);
 }
 
 /**

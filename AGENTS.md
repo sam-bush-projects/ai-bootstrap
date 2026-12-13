@@ -19,6 +19,7 @@ pnpm test:e2e             # every package's e2e tests (harness drills ~30 s); al
 grep -rn "AC-3:" packages # find the test that proves a criterion
 pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh signed in)
 pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh signed in)
+pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over budget or >1 spec
 ```
 
 ## Architecture map
@@ -48,6 +49,8 @@ pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 
 | `.claude/settings.json`            | Hooks, sandbox and permission rules. See Hooks and Guardrails.                        |
 | `scripts/retro-collect.mjs`        | Weekly retro data from `gh api`, behind `pnpm retro:collect`. See Learning loop.      |
 | `scripts/setup-check.mjs`          | Checks the human setup ledger against GitHub, behind `pnpm setup:check`.              |
+| `scripts/slice-size.mjs`           | Core lines and specs touched by a change, behind `pnpm slice:size`.                   |
+| `scripts/core-lines.mjs`           | The core-lines rule and the Limits reader, shared by `slice-size` and `specs.ts`.     |
 | `.github/workflows/retro.yml`      | Opens the weekly `Retro: week of <date>` issue. See Learning loop.                    |
 | `docs/retros/`                     | Retro files, `_template.md` and the lessons log (`README.md`).                        |
 
@@ -216,7 +219,7 @@ Token (human only):
 
 Spec: `docs/specs/pr-loop.md`. A human merges every PR. Agents never merge, approve or enable auto-merge.
 
-- **Template:** `.github/pull_request_template.md`. Every PR body fills it in, with exactly one `Spec: docs/specs/<slug>.md` line. The `open-pr` skill writes the same headings.
+- **Template:** `.github/pull_request_template.md`. Every PR body fills it in, with exactly one `Spec: docs/specs/<slug>.md` line and a `Slice: <n> of <m>` line. The `open-pr` skill writes the same headings.
 - **Review in session (default):** `open-pr` runs the `reviewer` subagent in session before the commit, with only the spec path and the base ref, and puts its verdict in the PR body under Commands run. It costs no CI run.
 - **AI reviewer (opt-in example):** `.github/workflows/ai-review.yml` runs the `reviewer` agent only when a non-draft PR from this repository gets the `ai-review` label, and keeps one comment per PR. To review again, remove the label and add it back. It is advisory, not a required check. A missing or invalid `Spec:` line fails it with a `pr-spec-path:` message.
 - The AI reviewer loads `.claude/` and `AGENTS.md` from the **base branch**: a change to the reviewer reaches CI only after it merges. Check its comments against the committed diff.
