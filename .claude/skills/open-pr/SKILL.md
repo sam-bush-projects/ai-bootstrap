@@ -75,6 +75,8 @@ You take a finished, checked change to an open pull request. A human merges it. 
    git push origin <branch>
    ```
 
+   The `review-gate` hook denies the push unless the step 2 review passed on exactly the content you push. Any fix after that review, including step 11 fixes, needs a new review round before the push.
+
 8. Open the PR with the REST API (gh pr commands may be unavailable here). Fill in the template, `.github/pull_request_template.md`, section by section; the body below has the same headings. Fill in every section; write "None" where one does not apply. The `Spec:` line must name the spec exactly, or the AI review job fails:
 
    ```sh

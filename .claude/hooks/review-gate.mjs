@@ -3,7 +3,7 @@
 // in-session review (written by review-record). Fails closed. Not a security boundary.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fromCommandName, gitSubcommand, parseCommands } from "./lib/shell.mjs";
 import { isMain, runGuard } from "./lib/protocol.mjs";
 
@@ -22,19 +22,25 @@ function git(cwd, args) {
   return r.stdout.trim();
 }
 
+/** Flags that push more than one ref. */
+const MANY_REFS = ["--all", "--branches", "--mirror", "--tags"];
+
 /**
- * The source refs a `git push` pushes: HEAD without a refspec, else each source.
+ * The source refs a `git push` pushes: HEAD without a refspec, else each
+ * source. Deletions (`:dst`, `--delete`, `-d`) push no content.
  * @param {string[]} args Arguments after `push`.
  */
 function pushSources(args) {
   /** @type {string[]} */
   const positional = [];
+  let deleting = false;
   for (let j = 0; j < args.length; j++) {
     const a = /** @type {string} */ (args[j]);
     if (a === "--") {
       positional.push(...args.slice(j + 1));
       break;
     }
+    if (a === "--delete" || /^-[nfuqv46]*d[nfuqv46]*$/.test(a)) deleting = true;
     if (a.startsWith("-")) {
       if (["--repo", "--receive-pack", "--exec", "--push-option", "-o"].includes(a)) j++;
       continue;
@@ -42,8 +48,25 @@ function pushSources(args) {
     positional.push(a);
   }
   const refspecs = positional.slice(1);
+  if (deleting) return [];
   if (refspecs.length === 0) return ["HEAD"];
   return refspecs.map((r) => r.replace(/^\+/, "").split(":")[0] ?? "").filter((src) => src !== "");
+}
+
+/**
+ * The directory git runs in after its global options (`-C <dir>`, applied in turn).
+ * @param {string[]} args Arguments after `git`.
+ * @param {string} cwd
+ */
+function gitDir(args, cwd) {
+  let dir = cwd;
+  for (let j = 0; j < args.length && /** @type {string} */ (args[j]).startsWith("-"); j++) {
+    const opt = /** @type {string} */ (args[j]);
+    if (/^--(git-dir|work-tree)/.test(opt)) throw new Error(`${opt} is not supported`);
+    if (opt === "-C") dir = resolve(dir, args[++j] ?? "");
+    else if (["-c", "--namespace"].includes(opt)) j++;
+  }
+  return dir;
 }
 
 /**
@@ -56,15 +79,33 @@ export function decide(input) {
   const command = input.tool_input?.command;
   if (typeof command !== "string") throw new Error("tool_input.command is not a string");
 
+  /** The directory the next command runs in; null after a `cd` it can't follow. */
+  let cwd = /** @type {string | null} */ (input.cwd ?? process.cwd());
   for (const words of parseCommands(command)) {
     const [name, ...args] = fromCommandName(words.filter((w) => !w.redirect).map((w) => w.text));
+    if (name === "cd") {
+      cwd =
+        cwd !== null && args.length === 1 && args[0] !== "-" ? resolve(cwd, args[0] ?? "") : null;
+      continue;
+    }
     if (name?.split("/").pop() !== "git") continue;
     const sub = gitSubcommand(args);
     if (sub[0] !== "push") continue;
+    if (cwd === null) throw new Error("cd to a directory the guard cannot follow");
 
-    const cwd = input.cwd ?? process.cwd();
-    const top = git(cwd, ["rev-parse", "--show-toplevel"]);
-    for (const src of pushSources(sub.slice(1))) {
+    const many = sub.find((a) => MANY_REFS.includes(a));
+    if (many) {
+      return {
+        allow: false,
+        reason:
+          `review-gate: denied: git push ${many} pushes more than one ref, and each needs its own review: ` +
+          "push one branch (git push origin <branch>).",
+      };
+    }
+    const sources = pushSources(sub.slice(1));
+    if (sources.length === 0) continue;
+    const top = git(gitDir(args, cwd), ["rev-parse", "--show-toplevel"]);
+    for (const src of sources) {
       const tree = git(top, ["rev-parse", `${src}^{tree}`]);
       if (!existsSync(join(top, ".claude", "reviews", `${tree}.json`))) {
         return {

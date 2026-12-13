@@ -4,6 +4,7 @@
 # itself, then pipes stdin into .claude/hooks/<hook>.mjs.
 #
 # - AI_BOOTSTRAP_HOOKS=off: every hook allows at once (the unlock).
+# - AI_BOOTSTRAP_REVIEW_GATE=off: review-gate alone allows at once.
 # - HARNESS_NODE: path to a node binary, tried first.
 # - HARNESS_NODE_DIRS: test-only. A colon-separated list of directories that
 #   replaces the fallback directories (/opt/node*/bin, /usr/local/bin).
@@ -21,6 +22,11 @@ case $hook in
 esac
 
 if [ "${AI_BOOTSTRAP_HOOKS:-}" = "off" ]; then
+  cat >/dev/null 2>&1
+  exit 0
+fi
+
+if [ "$hook" = review-gate ] && [ "${AI_BOOTSTRAP_REVIEW_GATE:-}" = "off" ]; then
   cat >/dev/null 2>&1
   exit 0
 fi

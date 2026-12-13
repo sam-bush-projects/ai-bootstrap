@@ -4,13 +4,21 @@ import { join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { repoRoot } from "../src/repo.js";
-import { decision, preToolUse, runHook, stdoutJson, type HookName } from "./hooks-helpers.js";
+import {
+  decision,
+  makeGitRepo,
+  preToolUse,
+  runHook,
+  stdoutJson,
+  type HookName,
+} from "./hooks-helpers.js";
 
 const readOf = (file_path: string) => preToolUse({ tool_name: "Read", tool_input: { file_path } });
 
 /** Variables a version manager or an unlock could use to find node or skip the hooks. */
 const NODE_FINDERS = [
   "AI_BOOTSTRAP_HOOKS",
+  "AI_BOOTSTRAP_REVIEW_GATE",
   "HARNESS_NODE",
   "HARNESS_NODE_DIRS",
   "NVM_DIR",
@@ -127,5 +135,33 @@ describe("hooks", () => {
     });
     expect(unlocked.status, decision(unlocked).output).toBe(0);
     expect(unlocked.stderr.trim()).toBe("");
+  });
+
+  it("AC-7: AI_BOOTSTRAP_REVIEW_GATE=off lets run.sh review-gate allow an unreviewed push; unset it denies; merge-guard still denies a push to main", () => {
+    // A temp repo with one commit and no review record, never the real checkout.
+    const { dir } = makeGitRepo(tmpDirs);
+    const push = (command: string) =>
+      preToolUse({ tool_name: "Bash", tool_input: { command } }, dir);
+    const base = { ...envWithoutNodeHints(), CLAUDE_PROJECT_DIR: dir };
+    const off = { ...base, AI_BOOTSTRAP_REVIEW_GATE: "off" };
+
+    const unlocked = runHook("review-gate", push("git push origin feature"), {
+      cwd: dir,
+      env: off,
+    });
+    expect(unlocked.status, decision(unlocked).output).toBe(0);
+    expect(unlocked.stderr.trim()).toBe("");
+
+    const locked = decision(
+      runHook("review-gate", push("git push origin feature"), { cwd: dir, env: base }),
+    );
+    expect(locked.denied, locked.output).toBe(true);
+    expect(locked.reason).toMatch(/^review-gate: denied: no passing in-session review/);
+
+    const main = decision(
+      runHook("merge-guard", push("git push origin main"), { cwd: dir, env: off }),
+    );
+    expect(main.denied, main.output).toBe(true);
+    expect(main.reason).not.toBe("");
   });
 });

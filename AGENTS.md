@@ -162,7 +162,7 @@ Six hooks in `.claude/hooks/`, registered in `.claude/settings.json`. Spec: `doc
 - Every hook runs through `.claude/hooks/run.sh <hook>`, which finds `node` without the user's profile: `HARNESS_NODE`, `PATH`, the `.nvmrc` version under fnm, nvm, asdf or Volta, then `/opt/node*/bin` and `/usr/local/bin`.
 - `HARNESS_NODE=/path/to/node` points the launcher at a node binary. `HARNESS_NODE_DIRS` is **test-only**: it replaces the fallback directories so tests can hide node.
 - No node found: the three guards deny, the other three hooks warn and allow.
-- **Unlock** (a human only, if the guards break): start Claude Code with `AI_BOOTSTRAP_HOOKS=off`, or rename `.claude/settings.json` from a human's own shell or the GitHub web editor. An agent cannot set the variable: hooks inherit Claude Code's environment, not a Bash command's.
+- **Unlock** (a human only, if the guards break): start Claude Code with `AI_BOOTSTRAP_HOOKS=off`, or rename `.claude/settings.json` from a human's own shell or the GitHub web editor. `AI_BOOTSTRAP_REVIEW_GATE=off` turns off `review-gate` alone (human only, same reason). An agent cannot set either variable: hooks inherit Claude Code's environment, not a Bash command's.
 - Known false positives: any Bash command that names `.env` outside a heredoc (write commit messages with `git commit -F - <<'EOF'`); `git push` with no refspec outside a git repo.
 - Known gaps (merge-guard does not catch):
   - merges through `gh api --input -` or `-F query=@file`;
@@ -170,6 +170,11 @@ Six hooks in `.claude/hooks/`, registered in `.claude/settings.json`. Spec: `doc
   - wrapper options with values, such as `sudo -u x gh pr merge 1`;
   - `gh pr review --approve=true`, and lowercase `event=approve` in `gh api`;
   - a `git push` with no refspec only checks whether the current branch is `main`; `git push --all`, or an upstream of `main` under `push.default=upstream`, is not caught.
+- Known gaps (review-gate; unlock with `AI_BOOTSTRAP_REVIEW_GATE=off`):
+  - `cd` is followed in order, even inside a subshell, so `(cd x && …) && git push` is checked in `x`; `pushd` is not followed;
+  - commands inside `bash -c "…"`, and pushes through git aliases or scripts, are not seen;
+  - `--git-dir` and `--work-tree` are denied, not resolved;
+  - any passing reviewer run counts, whatever spec and base ref it was given.
 - Fixtures: `packages/harness/test/fixtures/hooks/`. Add a case there when a guard gets something wrong.
 
 ## Connected tools
