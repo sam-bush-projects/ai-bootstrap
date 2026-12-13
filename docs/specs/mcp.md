@@ -148,7 +148,7 @@ Product-owner decisions, dated.
 
 Filled in after merge for AC-6: date, command, result.
 
-**AC-6 (2026-12-13):** passed, on the maintainer's `claude` VM. Deviation from step 1: the token was not loaded with `read -rs`. A `claude` function in the maintainer's `~/.bashrc` sets `GITHUB_MCP_PAT` for the Claude Code process when it starts in this repo; the shell itself never has the variable. Where that function reads the token from was not checked in this run.
+**AC-6 (2026-12-13):** passed, on the maintainer's `claude` VM. Deviation from step 1: the token was not loaded with `read -rs`. A `claude` function in the maintainer's `~/.bashrc` sets `GITHUB_MCP_PAT` for the Claude Code process when it starts in this repo; the shell itself never has the variable. It reads the token from `~/.config/claude-mcp/github-token`; the product owner kept that file with read denies (`AGENTS.md`, Connected tools, 2026-12-13).
 
 1. The server was approved in an earlier session, so no prompt appeared.
 2. `/mcp` → `github`: `✔ connected`, `✔ authenticated`, config location `.mcp.json`, 25 tools.
