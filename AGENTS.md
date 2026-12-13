@@ -189,6 +189,17 @@ Token (human only):
   ```
 
 - Never put the token in a file: not `.mcp.json`, not a dotfile, not `~/.bashrc`, not shell history.
+- One exception (product owner, 2026-12-13): a token file outside every repo, such as `~/.config/claude-mcp/github-token`, read by a `claude` shell function at launch. It needs `chmod 600`, and the human's `~/.claude/settings.json` must deny reading it:
+
+  ```json
+  {
+    "permissions": { "deny": ["Read(~/.config/claude-mcp/**)"] },
+    "sandbox": { "filesystem": { "denyRead": ["~/.config/claude-mcp/"] } }
+  }
+  ```
+
+  Excluded commands (`gh`, `git push`, …) run outside the sandbox and can still read it.
+
 - Without `GITHUB_MCP_PAT` the server does not connect; the rest of the session works. Cloud sessions have no token and use `gh` as before.
 
 ## Pull requests
