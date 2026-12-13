@@ -29,7 +29,7 @@ Use the ruleset file, not the GitHub UI. The UI is easy to leave half-saved, and
 | Sandbox dependencies (Linux)                       | `sudo apt-get install -y bubblewrap socat`                                                                                                                                     | `command -v bwrap socat`                                                       | done on the `claude` VM                                                            |
 | Ubuntu 24.04+: let `bwrap` create user namespaces  | Give `bwrap` an AppArmor profile with `userns` (Ubuntu's [user namespace restriction](https://discourse.ubuntu.com/t/understanding-apparmor-user-namespace-restriction/58007)) | In a sandboxed Claude session, `git status` works                              | done on the `claude` VM                                                            |
 | Cloud environment, single-repo sessions            | Add `apt-get install -y bubblewrap socat` to the environment's setup script                                                                                                    | A new cloud session on `main` starts                                           | not needed for claude.ai project threads, which don't load `.claude/settings.json` |
-| GitHub MCP token                                   | `read -rs GITHUB_MCP_PAT && export GITHUB_MCP_PAT` in the shell that starts Claude Code (token scopes in `AGENTS.md`, Connected tools)                                         | `/mcp` in Claude Code shows `github` connected                                 | not done                                                                           |
+| GitHub MCP token                                   | `read -rs GITHUB_MCP_PAT && export GITHUB_MCP_PAT` in the shell that starts Claude Code (token scopes in `AGENTS.md`, Connected tools)                                         | `/mcp` in Claude Code shows `github` connected                                 | done 2026-12-13                                                                    |
 | Remove an unexpected `.claude/settings.local.json` | Delete it if you didn't create it: it can auto-approve MCP servers                                                                                                             | `ls .claude/settings.local.json` fails                                         | check on each machine                                                              |
 
 ## Pending live procedures
@@ -38,12 +38,12 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 
 | Spec          | Criterion   | Needs                                                   | State                                               |
 | ------------- | ----------- | ------------------------------------------------------- | --------------------------------------------------- |
-| hooks         | AC-13       | A local session on `main` with the hooks loaded         | pending                                             |
-| mcp           | AC-6        | A local session with `GITHUB_MCP_PAT` set               | pending                                             |
+| hooks         | AC-13       | A local session on `main` with the hooks loaded         | done 2026-12-13                                     |
+| mcp           | AC-6        | A local session with `GITHUB_MCP_PAT` set               | done 2026-12-13                                     |
 | pr-loop       | AC-8 case 4 | The CI reviewer turned on (row above)                   | pending; skip while the reviewer is off             |
 | pr-loop       | AC-9        | The ruleset applied from the file                       | done 2026-12-13                                     |
-| guardrails    | AC-9        | A local sandboxed session (the `claude` VM)             | pending; the VM thread saw it work, not recorded    |
-| guardrails    | AC-10       | Secret scanning and push protection on                  | ready to run: both settings are on                  |
+| guardrails    | AC-9        | A local sandboxed session (the `claude` VM)             | done 2026-12-13 except step 8 (pending)             |
+| guardrails    | AC-10       | Secret scanning and push protection on                  | done 2026-12-13                                     |
 | learning-loop | AC-11       | `retro` label, `gh workflow run retro.yml`              | done 2026-12-13                                     |
 | learning-loop | AC-12       | A retro run with the `retro` skill                      | done 2026-12-13 (`docs/retros/2026-W50.md`, PR #19) |
 | setup-check   | AC-7        | `pnpm setup:check` where `gh` is signed in, after merge | done 2026-12-13: 5 ok, 0 fail, exit 0               |

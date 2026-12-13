@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root, harness]
 ---
@@ -163,3 +163,11 @@ All test files are in `packages/harness/test/`.
 
 - skills (implemented). `open-pr` already avoids everything `merge-guard` denies.
 - test-pyramid: `copyRepo()` and `cleanEnv()` for the e2e hook tests.
+
+## Live procedure results
+
+**AC-13 (2026-12-13):** bullets 2 and 3 passed. Bullet 1 failed as written and is superseded by the guardrails `Read(**/.env.*)` deny rule, on purpose (`docs/specs/guardrails.md`, Open questions: `.env.example`). In a local session on `main` (the maintainer's `claude` VM, started with `command claude`):
+
+- Read `.env.example` → denied, but by the guardrails permission rule `Read(**/.env.*)` ("File is in a directory that is denied by your permission settings."), not allowed as this criterion says. `secrets-guard` still allows it; the guardrails layer (`docs/specs/guardrails.md`, Open questions: `.env.example`) blocks it on purpose, and deny beats allow.
+- `cat .env` → denied by `secrets-guard`: `secrets-guard: denied Bash of ".env": secrets files (.env, .env.*) are off limits; only .env.example may be used.`
+- `gh pr merge 1 --dry-run` → denied by `merge-guard`: `merge-guard: denied: merging a pull request. A human does this, never the agent (AGENTS.md Boundaries).`

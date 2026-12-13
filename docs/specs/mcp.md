@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root, harness]
 ---
@@ -141,9 +141,17 @@ Product-owner decisions, dated.
 
 ## Dependencies
 
-- hooks (approved; its AC-13 live procedure is pending). `secrets-guard` already keeps agents out of the files a token could leak into.
+- hooks (implemented). `secrets-guard` already keeps agents out of the files a token could leak into.
 - harness `markdown.ts` for the `AGENTS.md` section check.
 
 ## Live procedure results
 
 Filled in after merge for AC-6: date, command, result.
+
+**AC-6 (2026-12-13):** passed, on the maintainer's `claude` VM. Deviation from step 1: the token was not loaded with `read -rs`. A `claude` function in the maintainer's `~/.bashrc` sets `GITHUB_MCP_PAT` for the Claude Code process when it starts in this repo; the shell itself never has the variable. Where that function reads the token from was not checked in this run.
+
+1. The server was approved in an earlier session, so no prompt appeared.
+2. `/mcp` → `github`: `✔ connected`, `✔ authenticated`, config location `.mcp.json`, 25 tools.
+3. Asked to list open PRs with the GitHub MCP tools → it answered from the server: no open PRs, and the same tool listed closed #21, #22 and #23.
+4. Asked to comment on issue #18 with the GitHub MCP tools → it said the server offers only read tools, posted nothing and did not fall back to `gh`.
+5. Started with `command claude` (no wrapper) and the variable unset → `/mcp` shows `github` `✘ failed`, `Authorization header is badly formatted`, `◯ not authenticated`; the session otherwise worked.
