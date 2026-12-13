@@ -241,9 +241,9 @@ Worktrees:
 
 Git inside the sandbox:
 
-- `.git/config` and `.claude/` are read-only to sandboxed commands. Create a branch without upstream tracking: `git switch --no-track -c <branch> origin/main`. `git push -u origin <branch>` works, because `git push` runs outside the sandbox.
+- `.git/config` and `.claude/` are read-only to sandboxed commands. Create a branch without upstream tracking: `git switch --no-track -c <branch> origin/main`. Push with `git push origin <branch>` (no `-u`, which writes `.git/config` too).
 - `git stash`, a rebase, and switching to a branch whose `.claude/` files differ can fail halfway. Recover with `git reset -q`, then `git restore .`. To set work aside, copy the files to `$TMPDIR`.
-- Never `git commit -a`. Stage named files. (`-a` also sets `GIT_INDEX_FILE` for the pre-commit check; tests that spawn git clear it with `cleanEnv()`.)
+- Never `git commit -a`. Stage named files.
 
 Credential scan:
 

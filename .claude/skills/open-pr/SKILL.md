@@ -72,7 +72,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
 7. Push the branch:
 
    ```sh
-   git push -u origin <branch>
+   git push origin <branch>
    ```
 
 8. Open the PR with the REST API (gh pr commands may be unavailable here). Fill in the template, `.github/pull_request_template.md`, section by section; the body below has the same headings. Fill in every section; write "None" where one does not apply. The `Spec:` line must name the spec exactly, or the AI review job fails:
