@@ -6,7 +6,7 @@
 
 ## Status
 
-- **Exists:** this file, `CLAUDE.md`, the spec system (`docs/specs/`), the harness plan (`docs/harness-plan.md`), the human setup ledger (`docs/setup.md`), the check command, the pre-commit hook, CI, `packages/harness`, `packages/test-utils` (network guard, `cleanEnv()`), the test tiers (`docs/testing.md`), the subagents (`.claude/agents/`), the skills (`.claude/skills/`), the hooks (`.claude/hooks/`, `.claude/settings.json`), the read-only GitHub MCP server (`.mcp.json`), the PR loop (PR template, AI reviewer, CODEOWNERS, ruleset file), the guardrails (sandbox, permission rules, credential scan) and the learning loop (retro collector, weekly retro workflow, `retro` skill, `docs/retros/`).
+- **Exists:** this file, `CLAUDE.md`, the spec system (`docs/specs/`), the harness plan (`docs/harness-plan.md`), the human setup ledger (`docs/setup.md`), the check command, the pre-commit hook, CI, `packages/harness`, `packages/test-utils` (network guard, `cleanEnv()`), the test tiers (`docs/testing.md`), the subagents (`.claude/agents/`), the skills (`.claude/skills/`), the hooks (`.claude/hooks/`, `.claude/settings.json`), the read-only GitHub MCP server (`.mcp.json`), the PR loop (PR template, AI reviewer, CODEOWNERS, ruleset file), the guardrails (sandbox, permission rules, credential scan) and the learning loop (retro collector, weekly retro workflow, `retro` skill, `docs/retros/`) and the setup check (`pnpm setup:check`).
 - **Planned:** everything else, one layer per PR, in the order in `docs/harness-plan.md`. Commands below marked _planned_ do not work yet.
 
 ## Commands
@@ -18,6 +18,7 @@ pnpm format               # fix formatting (Prettier)
 pnpm test:e2e             # every package's e2e tests (harness drills ~30 s); also in CI
 grep -rn "AC-3:" packages # find the test that proves a criterion
 pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh signed in)
+pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh signed in)
 ```
 
 ## Architecture map
@@ -46,6 +47,7 @@ pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date 
 | `.claude/hooks/`                   | Hooks: `run.sh` launcher, `secrets-guard`, `merge-guard`, `after-edit`, `stop-check`. |
 | `.claude/settings.json`            | Hooks, sandbox and permission rules. See Hooks and Guardrails.                        |
 | `scripts/retro-collect.mjs`        | Weekly retro data from `gh api`, behind `pnpm retro:collect`. See Learning loop.      |
+| `scripts/setup-check.mjs`          | Checks the human setup ledger against GitHub, behind `pnpm setup:check`.              |
 | `.github/workflows/retro.yml`      | Opens the weekly `Retro: week of <date>` issue. See Learning loop.                    |
 | `docs/retros/`                     | Retro files, `_template.md` and the lessons log (`README.md`).                        |
 

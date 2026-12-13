@@ -1,5 +1,5 @@
 ---
-status: draft # draft | approved | implemented | superseded
+status: approved # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 ---
@@ -61,7 +61,7 @@ Each has a default answer that applies if nobody answers.
 
 Product-owner decisions, dated.
 
-- None yet.
+- 2026-12-13: approved with every default: `template` is checked, with `--no-template` to skip; no CI run, the `retro` skill runs it in session; no secrets check while the CI reviewer is off.
 
 ## Dependencies
 

@@ -19,7 +19,7 @@ The harness learns from its own mistakes here. You collect the week's facts, ask
 ## Steps
 
 1. Collect the data. Read the latest `Retro:` issue (labelled `retro`), for example with `gh issue list --label retro --limit 1`. If there is none, run `pnpm retro:collect --since <YYYY-MM-DD>`. In a sandboxed session the sandbox hides `GH_TOKEN` and `GITHUB_TOKEN`, so the collector may fail there; then ask the human to run it where `gh` is signed in, or to paste the issue.
-   Then read `docs/setup.md` and run its Verify commands that `gh` can answer. A row still "not done" or "wrong", or a live procedure pending for more than a week, is a finding.
+   Then run `pnpm setup:check`. Each `fail` line, and each `info live-procedures` line pending for more than a week, is a finding. The sandbox hides `GH_TOKEN`, so it may fail with a `setup-check:` error in session; then ask the human to run it where `gh` is signed in and paste the output.
 2. **Ask the human which tasks they fixed or steered by hand** this week. Nothing else records hook lockouts, rejected plans or chat corrections. Also ask about each row flagged `human fix` or `red CI`.
 3. For each hand fix and each flagged PR, find the **root cause**: the missing rule, skill step or test that let it happen, not just the symptom. Read the PR's diff, commits and CI logs to confirm it.
 4. Write `docs/retros/<YYYY>-W<ww>.md` (ISO year and week) from `docs/retros/_template.md`. Fill in every section; write "None" where a section is empty.
