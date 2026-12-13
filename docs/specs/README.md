@@ -45,4 +45,4 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 | [pr-loop](pr-loop.md)                       | harness | root, harness             | approved (AC-8 case 4 pending after merge)                                   |
 | [guardrails](guardrails.md)                 | harness | root, harness             | approved (AC-9, AC-10, AC-14 pending after merge; AC-14 passed before merge) |
 | [learning-loop](learning-loop.md)           | harness | root, harness             | implemented                                                                  |
-| [setup-check](setup-check.md)               | harness | root, harness             | draft                                                                        |
+| [setup-check](setup-check.md)               | harness | root, harness             | approved (AC-7 pending after merge)                                          |

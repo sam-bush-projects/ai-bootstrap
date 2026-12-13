@@ -4,11 +4,12 @@ Every step only a human can do, in one place. An agent never does these steps; i
 
 - A PR that needs a new human step adds a row here, as well as listing it under Risks.
 - State is as last verified. Update the date when you check.
+- `pnpm setup:check` checks the repository settings below (ruleset, secret scanning, template flag, labels) and lists pending live procedures. Run it where `gh` is signed in; the sandbox hides `GH_TOKEN`.
 - A project that copies the template replaces `sbush92/ai-bootstrap` and `@sbush92` first (see `README.md`).
 
 ## Repository settings
 
-Last verified 2026-12-13 against `sbush92/ai-bootstrap`.
+Last verified 2026-12-13 against `sbush92/ai-bootstrap`, with `pnpm setup:check`.
 
 | Step                                       | Command (human)                                                                                                                                                                                                                | Verify (anyone)                                                                                                                                                                  | State                                                 |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
@@ -35,13 +36,14 @@ Use the ruleset file, not the GitHub UI. The UI is easy to leave half-saved, and
 
 A spec stays `approved (… pending after merge)` until these are recorded in it. Each needs the setting or the machine named. Run them before starting the next layer, or note here why not.
 
-| Spec          | Criterion   | Needs                                           | State                                               |
-| ------------- | ----------- | ----------------------------------------------- | --------------------------------------------------- |
-| hooks         | AC-13       | A local session on `main` with the hooks loaded | pending                                             |
-| mcp           | AC-6        | A local session with `GITHUB_MCP_PAT` set       | pending                                             |
-| pr-loop       | AC-8 case 4 | The CI reviewer turned on (row above)           | pending; skip while the reviewer is off             |
-| pr-loop       | AC-9        | The ruleset applied from the file               | done 2026-12-13                                     |
-| guardrails    | AC-9        | A local sandboxed session (the `claude` VM)     | pending; the VM thread saw it work, not recorded    |
-| guardrails    | AC-10       | Secret scanning and push protection on          | pending                                             |
-| learning-loop | AC-11       | `retro` label, `gh workflow run retro.yml`      | done 2026-12-13                                     |
-| learning-loop | AC-12       | A retro run with the `retro` skill              | done 2026-12-13 (`docs/retros/2026-W50.md`, PR #19) |
+| Spec          | Criterion   | Needs                                                   | State                                               |
+| ------------- | ----------- | ------------------------------------------------------- | --------------------------------------------------- |
+| hooks         | AC-13       | A local session on `main` with the hooks loaded         | pending                                             |
+| mcp           | AC-6        | A local session with `GITHUB_MCP_PAT` set               | pending                                             |
+| pr-loop       | AC-8 case 4 | The CI reviewer turned on (row above)                   | pending; skip while the reviewer is off             |
+| pr-loop       | AC-9        | The ruleset applied from the file                       | done 2026-12-13                                     |
+| guardrails    | AC-9        | A local sandboxed session (the `claude` VM)             | pending; the VM thread saw it work, not recorded    |
+| guardrails    | AC-10       | Secret scanning and push protection on                  | pending                                             |
+| learning-loop | AC-11       | `retro` label, `gh workflow run retro.yml`              | done 2026-12-13                                     |
+| learning-loop | AC-12       | A retro run with the `retro` skill                      | done 2026-12-13 (`docs/retros/2026-W50.md`, PR #19) |
+| setup-check   | AC-7        | `pnpm setup:check` where `gh` is signed in, after merge | pending                                             |
