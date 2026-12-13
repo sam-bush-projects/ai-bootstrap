@@ -1,0 +1,47 @@
+# Human setup ledger
+
+Every step only a human can do, in one place. An agent never does these steps; it gives the command, and after the human runs it, checks the result with the Verify command and updates this file.
+
+- A PR that needs a new human step adds a row here, as well as listing it under Risks.
+- State is as last verified. Update the date when you check.
+- A project that copies the template replaces `sbush92/ai-bootstrap` and `@sbush92` first (see `README.md`).
+
+## Repository settings
+
+Last verified 2026-12-13 against `sbush92/ai-bootstrap`.
+
+| Step                                       | Command (human)                                                                                                                                                                                                                | Verify (anyone)                                                                                                                                                                  | State                                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Mark the repo as a template                | `gh api -X PATCH repos/sbush92/ai-bootstrap -F is_template=true`                                                                                                                                                               | `gh api repos/sbush92/ai-bootstrap --jq .is_template` prints `true`                                                                                                              | not done                                                                                 |
+| Apply the `main` ruleset from the file     | No ruleset yet: `gh api -X POST repos/sbush92/ai-bootstrap/rulesets --input docs/github/ruleset-main.json`. One made in the UI: `gh api -X PUT repos/sbush92/ai-bootstrap/rulesets/<id> --input docs/github/ruleset-main.json` | `gh api repos/sbush92/ai-bootstrap/rulesets/<id> --jq '[.rules[].type], .bypass_actors'` lists `deletion`, `non_fast_forward`, `pull_request`, `required_status_checks` and `[]` | wrong: UI ruleset `29421429` has only `deletion`, `non_fast_forward` and an admin bypass |
+| Secret scanning and push protection        | `gh api -X PATCH repos/sbush92/ai-bootstrap -f "security_and_analysis[secret_scanning][status]=enabled" -f "security_and_analysis[secret_scanning_push_protection][status]=enabled"`                                           | `gh api repos/sbush92/ai-bootstrap --jq .security_and_analysis` shows both `enabled`                                                                                             | not done                                                                                 |
+| `retro` label                              | `gh label create retro`                                                                                                                                                                                                        | `gh label list --search retro`                                                                                                                                                   | done                                                                                     |
+| CI AI reviewer (optional, costs your plan) | `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`; `gh label create ai-review`; `gh workflow enable ai-review.yml`                                                                                            | `gh secret list` names the secret; `gh workflow list` shows `ai-review` active                                                                                                   | off by choice: workflow disabled, no secret, no label                                    |
+
+Use the ruleset file, not the GitHub UI. The UI is easy to leave half-saved, and the file is what pr-loop AC-9 tests.
+
+## Machines and sessions
+
+| Step                                               | Command (human)                                                                                                                                                                | Verify                                                                         | State                                                                              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Node and pnpm on the bare `PATH` (pre-commit hook) | Link `node` and `pnpm` into `~/.local/bin`, or point `SIMPLE_GIT_HOOKS_RC` at a file that exports `PATH`                                                                       | `env -i PATH=/usr/bin:/bin sh -c 'command -v pnpm'` (or commit a no-op change) | done on the `claude` VM                                                            |
+| Sandbox dependencies (Linux)                       | `sudo apt-get install -y bubblewrap socat`                                                                                                                                     | `command -v bwrap socat`                                                       | done on the `claude` VM                                                            |
+| Ubuntu 24.04+: let `bwrap` create user namespaces  | Give `bwrap` an AppArmor profile with `userns` (Ubuntu's [user namespace restriction](https://discourse.ubuntu.com/t/understanding-apparmor-user-namespace-restriction/58007)) | In a sandboxed Claude session, `git status` works                              | done on the `claude` VM                                                            |
+| Cloud environment, single-repo sessions            | Add `apt-get install -y bubblewrap socat` to the environment's setup script                                                                                                    | A new cloud session on `main` starts                                           | not needed for claude.ai project threads, which don't load `.claude/settings.json` |
+| GitHub MCP token                                   | `read -rs GITHUB_MCP_PAT && export GITHUB_MCP_PAT` in the shell that starts Claude Code (token scopes in `AGENTS.md`, Connected tools)                                         | `/mcp` in Claude Code shows `github` connected                                 | not done                                                                           |
+| Remove an unexpected `.claude/settings.local.json` | Delete it if you didn't create it: it can auto-approve MCP servers                                                                                                             | `ls .claude/settings.local.json` fails                                         | check on each machine                                                              |
+
+## Pending live procedures
+
+A spec stays `approved (… pending after merge)` until these are recorded in it. Each needs the setting or the machine named. Run them before starting the next layer, or note here why not.
+
+| Spec          | Criterion   | Needs                                           | State                                            |
+| ------------- | ----------- | ----------------------------------------------- | ------------------------------------------------ |
+| hooks         | AC-13       | A local session on `main` with the hooks loaded | pending                                          |
+| mcp           | AC-6        | A local session with `GITHUB_MCP_PAT` set       | pending                                          |
+| pr-loop       | AC-8 case 4 | The CI reviewer turned on (row above)           | pending; skip while the reviewer is off          |
+| pr-loop       | AC-9        | The ruleset applied from the file               | pending                                          |
+| guardrails    | AC-9        | A local sandboxed session (the `claude` VM)     | pending; the VM thread saw it work, not recorded |
+| guardrails    | AC-10       | Secret scanning and push protection on          | pending                                          |
+| learning-loop | AC-11       | `retro` label, `gh workflow run retro.yml`      | done 2026-12-13                                  |
+| learning-loop | AC-12       | A retro run with the `retro` skill              | done 2026-12-13 (`docs/retros/2026-W50.md`)      |

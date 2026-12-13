@@ -13,6 +13,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
 - The spec the change implements, in `docs/specs/`. Its acceptance criteria go into the PR body.
 - `.claude/agents/reviewer.md`: the in-session review in step 2.
 - `.github/workflows/ci.yml`: what CI runs, so you know which check failed and how to reproduce it.
+- `docs/setup.md`: the human setup ledger. New human steps go there too.
 
 ## Steps
 
@@ -25,6 +26,8 @@ You take a finished, checked change to an open pull request. A human merges it. 
    ```
 
    `pnpm check` must end with `check: passed (…)`. Keep that line for the PR body. Read the diff for secrets and for files that do not belong to this change.
+
+   If the change needs a new human setup step or leaves a live procedure for after merge, add its row to `docs/setup.md` now, so it outlives the PR's Risks section.
 
 2. Review in session. Run the `reviewer` subagent with only the spec path and the base ref (for example `docs/specs/<slug>.md` and origin/main); never pass it a summary or your reasoning. If `implement-spec` already ran it and the diff has not changed since its last round, reuse that round. If it reports blocking findings, stop: fix them through `implement-spec` (at most 2 review rounds), or ask the human. Keep its verdict and the round count for the PR body's Commands run section. The CI reviewer (`.github/workflows/ai-review.yml`) runs only when the human adds the `ai-review` label.
 
@@ -130,7 +133,16 @@ You take a finished, checked change to an open pull request. A human merges it. 
     gh api repos/{owner}/{repo}/commits/$(git rev-parse HEAD)/check-runs --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv'
     ```
 
-11. If a check fails, read its log, reproduce it locally, fix the cause, run `pnpm check`, then commit (steps 4 to 6) and push again. Never amend or force-push a pushed commit. Stop after 2 CI fix rounds that are still red, and ask the human.
+11. Before you push a fix to an open PR (a failed check, or a review finding raised after hand-over), mark it draft so it can't be merged half-fixed, and tell the human you did:
+
+    ```sh
+    gh pr ready <number> --undo
+    ```
+
+    Mark it ready again (`gh pr ready <number>`) once the fix is pushed and its checks are green.
+
+    If a check fails, read its log, reproduce it locally, fix the cause, run `pnpm check`, then commit (steps 4 to 6) and push again. Never amend or force-push a pushed commit. Stop after 2 CI fix rounds that are still red, and ask the human.
+
 12. When CI is green, hand over: the PR link, the last line of `pnpm check`, and every step only a human can do (merge, secrets, labels, settings, live procedures after merge), each with the exact commands to run.
 
 ## Never
