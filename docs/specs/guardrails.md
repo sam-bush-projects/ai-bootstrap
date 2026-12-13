@@ -77,7 +77,7 @@ A bad agent run today is limited only by hooks, which are text checks and not a 
 - `git stash`, rebase and branch switches can fail halfway;
 - `git commit -a` sets `GIT_INDEX_FILE`.
 
-Each one goes into `AGENTS.md` only after the live procedure (AC-9) confirms it here, with its workaround. Unconfirmed ones are left out.
+Each one goes into `AGENTS.md` only after the live procedure (AC-9) confirms it here, with its workaround. Unconfirmed ones are left out (exception: Decisions, 2026-12-13).
 
 **Worktrees:** `AGENTS.md` says each agent session works in its own worktree (`claude --worktree`, or under `.claude/worktrees/`), and a new worktree needs `pnpm install` first. `.claude/worktrees/` is already in `.gitignore`, `.prettierignore` and the ESLint ignores. A test keeps it there.
 
@@ -155,6 +155,7 @@ Each has a default answer that applies if nobody answers.
 
 Product-owner decisions, dated.
 
+- 2026-12-13: After AC-9, the product owner kept two side effects in `AGENTS.md` (Git inside the sandbox) that this repo's run did not confirm: `git stash`, rebase and branch switches failing halfway (not reproduced; both branches were at the same commit), and `git commit -a` (not tested directly). Both came from the job-alerts and Portfolio lessons (commit 366f4bf), and the workarounds cost little. This overrides "Unconfirmed ones are left out" for these two only. `.claude/` read-only, which the run refuted, stays out.
 - 2026-12-11: AC-11 showed that on GitHub's runners the sandbox starts but every sandboxed command fails (`apply-seccomp: write /proc/self/setgroups … caller must provide CAP_SYS_ADMIN`); only `gh` (excluded) worked. The product owner chose to turn the sandbox off for the CI reviewer only, with `--settings` in its `claude_args`; local sessions keep it. AC-12 is dropped for AC-13, and AC-14 checks the reviewer live. Also noted: per the Claude Code docs, cloud threads in a claude.ai project don't apply a repository's `.claude/settings.json` at all; single-repository cloud sessions outside a project do, and need `bubblewrap` and `socat`. With the sandbox off, its credential hiding is off in CI too, so any Bash command the reviewer may run sees `ANTHROPIC_API_KEY` and `GITHUB_TOKEN`. The reviewer may run its `--allowedTools` list plus the project's `permissions.allow` rules (loaded from the base branch). The AI review of PR #14 found that `pnpm check` runs `scripts/check.mjs` from the PR head before it needs `node_modules`, so a PR could run its own code there. So the CI `--settings` also denies `pnpm`, `npm`, `npx` and `node`, and AC-13 checks that exact JSON. The reviewer is left with Read, Grep, Glob, `git status`/`diff`/`log`/`show`/`branch` and `gh pr diff`/`comment`. Known gap (listed in `AGENTS.md`): with no sandbox, `git diff`/`log`/`show --output=<path>` can write files and Read can reach `/proc/self/environ`; only same-repository PRs run the job.
 - 2026-12-10: Spec approved by the product owner with every default:
   - fail closed in project settings; `ai-review.yml` installs `bubblewrap` and `socat`, and cloud sessions need both in the setup script (human step);
@@ -189,7 +190,7 @@ Filled in after merge for AC-9, AC-10, AC-11 and AC-14: date, command, result, l
 8. Pending: not run yet (it needs `bubblewrap` removed).
 9. Side effects:
    - `.git/config` read-only: **holds**. `git config --local probe.x 1` → `could not lock config file .git/config: File exists`, exit 255.
-   - `.claude/` read-only: **does not hold here**. `touch .claude/probe` succeeded. Removed from `AGENTS.md`, which now names only `.git/config`.
+   - `.claude/` read-only: **does not hold here**. `touch .claude/probe` succeeded. Removed from `AGENTS.md`, which now names only `.git/config` as read-only.
    - `git stash`, branch switches failing halfway: **not reproduced**. `git stash list && git switch main` worked, but both branches were at the same commit, so `.claude/` files did not differ.
    - `git commit -a` and `GIT_INDEX_FILE`: **not tested directly**. The commit failed first (next point). `GIT_INDEX_FILE="$TMPDIR/probe-index" pnpm test` passed, which only simulates it.
    - New: an untracked `.env.example` made `git commit` fail in the sandbox at the pre-commit hook's format step: `Unable to read file ".env.example": … EACCES`. The sandbox hides `.env.*` files and Prettier tries to read them. Added to `AGENTS.md` with its workaround.
