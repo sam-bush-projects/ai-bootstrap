@@ -172,3 +172,9 @@ Filled in after merge for AC-8 and AC-9: date, command, result, link.
 **AC-8, case 2 (2026-12-10):** passed. PR #11 opened as a draft. A push while it was a draft ran `ai-review` as skipped ([run](https://github.com/sbush92/ai-bootstrap/actions/runs/48469835810)).
 
 **AC-8, case 3 (2026-12-10):** passed. PR #11 went ready for review with no `Spec:` line. `ai-review` failed with ``pr-spec-path: no `Spec: docs/specs/<slug>.md` line in the PR body``, and no comment was posted ([run](https://github.com/sbush92/ai-bootstrap/actions/runs/48469941893)).
+
+**AC-9 (2026-12-13):** passed ([ruleset](https://github.com/sbush92/ai-bootstrap/rules/29421429)).
+
+1. Ruleset 29421429 is applied to `~DEFAULT_BRANCH`. `gh api repos/sbush92/ai-bootstrap/rulesets/29421429` shows it `active` with no bypass actors and four rules: `deletion`, `non_fast_forward`, `pull_request` and `required_status_checks` (`check`, strict). That matches `docs/github/ruleset-main.json`. It was first made by hand in the web UI and then set from the file's rules with `gh api -X PUT`, because the UI offered no check to pick.
+2. The maintainer ran `git push origin HEAD:main` with an empty commit from a throwaway branch. It was rejected: `GH013: Repository rule violations found for refs/heads/main`, with "Changes must be made through a pull request" and "Required status check "check" is expected".
+3. The maintainer reported, without a link, that they had seen GitHub block the merge of a PR whose `check` was not yet green. The record does not say whether the check was red or still running.
