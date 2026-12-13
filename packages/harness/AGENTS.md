@@ -48,7 +48,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/guardrails.md` → `test/guardrails.test.ts`, `test/credentials.test.ts` (checkers: `src/guardrails.ts`, `src/credentials.ts`)
 - `docs/specs/learning-loop.md` → `test/retro.test.ts`, `test/retro-collect.test.ts`, `test/retro-collect.e2e.test.ts` (script: `scripts/retro-collect.mjs`)
 - `docs/specs/setup-check.md` → `test/setup-check.test.ts` (script: `scripts/setup-check.mjs`)
-- `docs/specs/vertical-slices.md` → `test/vertical-slices.test.ts` (checker: `src/specs.ts`)
+- `docs/specs/vertical-slices.md` → `test/vertical-slices.test.ts`, `test/slice-size.test.ts` (checker: `src/specs.ts`; scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
 
 ## Gotchas

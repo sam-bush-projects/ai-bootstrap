@@ -5,6 +5,7 @@
 ## Spec
 
 Spec: docs/specs/<slug>.md
+Slice: <n> of <m>
 
 ## Acceptance criteria
 

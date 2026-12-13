@@ -301,4 +301,59 @@ describe("vertical-slices", () => {
       "a reviewer step flags an invariant re-implemented in a handler under Should fix",
     ).toBe(true);
   });
+  it("AC-8: open-pr step 1 runs pnpm slice:size and stops to ask the human on exit 1", () => {
+    const steps = numberedItems(sectionText(read(".claude/skills/open-pr/SKILL.md"), "Steps"));
+    const step1 = steps[0] ?? "";
+    expect(step1, "open-pr has a step 1").not.toBe("");
+    expect(step1, "step 1 runs `pnpm slice:size`").toContain("pnpm slice:size");
+    expect(step1, "step 1 names exit 1").toMatch(/exits? (with |code )?1\b/i);
+    expect(step1, "step 1 stops on exit 1").toMatch(/\bstop/i);
+    expect(step1, "step 1 asks the human").toMatch(/\bask\b[^.]*\bhuman\b/i);
+  });
+
+  it("AC-8: the PR template has a `Slice: <n> of <m>` line under its Spec section", () => {
+    const spec = sectionText(read(".github/pull_request_template.md"), "Spec");
+    expect(spec, "PR template has ## Spec").not.toBe("");
+    expect(
+      spec.split("\n").map((l) => l.trim()),
+      "Spec section has the line `Slice: <n> of <m>`",
+    ).toContain("Slice: <n> of <m>");
+  });
+
+  it("AC-8: package.json has slice:size and the AGENTS.md Commands block lists it", () => {
+    const pkg = JSON.parse(read("package.json")) as { scripts?: Record<string, string> };
+    expect(pkg.scripts?.["slice:size"], "package.json scripts.slice:size").toBe(
+      "node scripts/slice-size.mjs",
+    );
+    const commands = sectionText(read("AGENTS.md"), "Commands");
+    expect(
+      commands.split("\n").some((l) => l.startsWith("pnpm slice:size")),
+      "AGENTS.md Commands has a line starting `pnpm slice:size`",
+    ).toBe(true);
+  });
+
+  it("AC-9: the reviewer finds the slice from the Slices table, reports slice-discipline problems under Should fix, and in CI measures with git diff --numstat", () => {
+    const steps = numberedItems(sectionText(read(".claude/agents/reviewer.md"), "Steps"));
+    expect(steps.length, "reviewer has numbered Steps").toBeGreaterThan(0);
+    expect(
+      steps.some((s) => s.includes("Slices table") && /\bslice\b/i.test(s)),
+      "a reviewer step finds the slice the diff implements from the spec's Slices table",
+    ).toBe(true);
+    expect(
+      steps.some(
+        (s) =>
+          s.includes("Should fix") &&
+          /\boutside\b/i.test(s) &&
+          /criteri/i.test(s) &&
+          /second concern/i.test(s) &&
+          /core lines/i.test(s) &&
+          /budget/i.test(s),
+      ),
+      "a reviewer step reports changes outside the slice's criteria, a second concern, and core lines over budget, under Should fix",
+    ).toBe(true);
+    expect(
+      steps.some((s) => /\bCI\b/.test(s) && s.includes("git diff --numstat")),
+      "a reviewer step says in CI to measure with `git diff --numstat`",
+    ).toBe(true);
+  });
 });

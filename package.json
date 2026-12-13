@@ -17,6 +17,7 @@
     "test:e2e": "pnpm -r --if-present run test:e2e",
     "retro:collect": "node scripts/retro-collect.mjs",
     "setup:check": "node scripts/setup-check.mjs",
+    "slice:size": "node scripts/slice-size.mjs",
     "prepare": "simple-git-hooks"
   },
   "simple-git-hooks": {

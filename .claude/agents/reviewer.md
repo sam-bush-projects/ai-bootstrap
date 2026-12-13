@@ -23,6 +23,8 @@ You review a change you did not write, against the spec it claims to implement. 
 4. Run `pnpm check`. Quote its last line.
 5. Look for: behaviour the spec does not ask for, edited or weakened tests, broken dependency rules from `AGENTS.md`, docs not updated, secrets, network access from tests.
 6. Flag any shared invariant (pricing math, state transitions, permissions) re-implemented in a handler instead of called from its domain module. Report it under Should fix.
+7. Find the slice the diff implements from the spec's Slices table: the row whose ACs match the criteria the diff proves.
+8. Check slice discipline. Report under Should fix: changes outside that slice's criteria, a second concern in the diff (an unrelated fix or refactor), and core lines over the `Core lines per slice` budget in the `AGENTS.md` Limits table. Measure core lines with `git diff --numstat <base>...HEAD`: additions plus deletions, excluding lockfiles (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`) and files under any `test/fixtures/` directory. Measure the same way in CI, where `pnpm` is denied.
 
 ## Never
 

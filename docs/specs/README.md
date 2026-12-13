@@ -29,6 +29,7 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 - Slice 1 is the **walking skeleton**: the thinnest path that touches every part the spec needs. Its `What ships` starts with `Walking skeleton:`.
 - Budgets are the `AGENTS.md` Limits rows `Core lines per slice` and `Acceptance criteria per slice`. Over budget: split the slice.
 - Core lines are additions plus deletions, without lockfiles and `test/fixtures/` files.
+- `pnpm slice:size` measures a change's core lines and the specs it touches; `open-pr` stops and asks the human when it exits 1.
 - `checkSpecSlices()` in `packages/harness/src/specs.ts` checks these rules in `pnpm check`. Specs written before slices are exempt by name (`LEGACY_UNSLICED`).
 
 ## Status values
