@@ -85,6 +85,7 @@ The in-session `reviewer` is a step in `open-pr` and `implement-spec`, but nothi
 - 2026-12-13: Approved as written, with every open question's default: only Blocking findings stop the push; untracked files count as reviewed content; records never expire; the gate applies to every push, including fixes on an open PR.
 - 2026-12-13: Slice 1 plan approved, with AC-8 (handback fallback) moved into slice 1 and AC-4 into slice 2, because subagents here hand their report back through `SubagentHandback`; without AC-8, slice 1 would deny every push.
 - 2026-12-13: Slice 1 shipped at about 580 core lines (estimate 390; about half is tests). The maintainer chose one PR over a split, with the overrun listed under the PR's Risks. The table keeps the estimate, since `checkSpecSlices()` rejects an estimate over budget.
+- 2026-12-13: Slice 2 plan approved, option A: AC-10 gets a row in `docs/setup.md` Pending live procedures; AC-9 checks only that the human setup table has no row for this spec. The gate also follows `cd <dir>` and `git -C <dir>`; `--git-dir` and `--work-tree` deny.
 
 ## Dependencies
 

@@ -60,7 +60,7 @@ When `.github/workflows/ai-review.yml` runs you on a pull request:
 
 ### Blocking
 
-- `file:line` — problem, and why it blocks
+- `file:line` — problem, and why it blocks (if none, write exactly `- None`)
 
 ### Should fix
 
