@@ -40,9 +40,9 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 | [test-pyramid](test-pyramid.md)             | harness | root, test-utils, harness | implemented                                                                  |
 | [subagents](subagents.md)                   | harness | root, harness             | implemented                                                                  |
 | [skills](skills.md)                         | harness | root, harness             | implemented                                                                  |
-| [hooks](hooks.md)                           | harness | root, harness             | approved (AC-13 pending after merge)                                         |
-| [mcp](mcp.md)                               | harness | root, harness             | approved (AC-6 pending after merge)                                          |
+| [hooks](hooks.md)                           | harness | root, harness             | implemented                                                                  |
+| [mcp](mcp.md)                               | harness | root, harness             | implemented                                                                  |
 | [pr-loop](pr-loop.md)                       | harness | root, harness             | approved (AC-8 case 4 pending after merge)                                   |
-| [guardrails](guardrails.md)                 | harness | root, harness             | approved (AC-9, AC-10, AC-14 pending after merge; AC-14 passed before merge) |
+| [guardrails](guardrails.md)                 | harness | root, harness             | approved (AC-9 step 8, AC-14 pending after merge; AC-14 passed before merge) |
 | [learning-loop](learning-loop.md)           | harness | root, harness             | implemented                                                                  |
 | [setup-check](setup-check.md)               | harness | root, harness             | implemented                                                                  |

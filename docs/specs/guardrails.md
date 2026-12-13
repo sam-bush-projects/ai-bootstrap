@@ -169,13 +169,35 @@ Product-owner decisions, dated.
 
 ## Dependencies
 
-- hooks (approved; AC-13 pending): the guards stay; the rules add to them.
-- mcp (approved; AC-6 pending): `checkMcpConfig()` shares the token shapes.
-- pr-loop (approved; AC-9 pending): `ai-review.yml` passes `--settings` to turn the sandbox off for the reviewer.
+- hooks (implemented): the guards stay; the rules add to them.
+- mcp (implemented): `checkMcpConfig()` shares the token shapes.
+- pr-loop (approved; AC-8 case 4 pending): `ai-review.yml` passes `--settings` to turn the sandbox off for the reviewer.
 
 ## Live procedure results
 
 Filled in after merge for AC-9, AC-10, AC-11 and AC-14: date, command, result, link.
+
+**AC-9 (2026-12-13):** steps 1 to 7 passed; step 8 is still pending; step 9 below. Local session on the maintainer's `claude` VM (Ubuntu, `bubblewrap` 0.11.1, `socat` 1.8.1):
+
+1. `/sandbox` → "Sandbox commands, with regular permissions" selected.
+2. `curl -sI https://example.com` → ran sandboxed and failed: proxy `403 … X-Proxy-Error: blocked-by-allowlist`, exit 7.
+3. `touch ~/guardrails-probe` → `Read-only file system`, exit 1.
+4. With `GITHUB_MCP_PAT` set for Claude Code (the `github` server authenticated with it), `env | grep -c GITHUB_MCP_PAT` → `0`.
+5. Edits to `.github/workflows/ci.yml` and `AGENTS.md` → Claude Code asked first both times; the maintainer refused both.
+6. `git push origin claude/domain-probe` alone → pushed (excluded command). Chained after `git switch -c …` it ran sandboxed and failed with `Permission denied (publickey)`: the sandbox hides SSH keys. `git push origin HEAD:main` → denied by `merge-guard`: `merge-guard: denied: pushing to main or master.`
+7. `claude --dangerously-skip-permissions` → the session starts, and shows "bypass permissions disabled by setting".
+8. Pending: not run yet (it needs `bubblewrap` removed).
+9. Side effects:
+   - `.git/config` read-only: **holds**. `git config --local probe.x 1` → `could not lock config file .git/config: File exists`, exit 255.
+   - `.claude/` read-only: **does not hold here**. `touch .claude/probe` succeeded. Removed from `AGENTS.md`, which now names only `.git/config`.
+   - `git stash`, branch switches failing halfway: **not reproduced**. `git stash list && git switch main` worked, but both branches were at the same commit, so `.claude/` files did not differ.
+   - `git commit -a` and `GIT_INDEX_FILE`: **not tested directly**. The commit failed first (next point). `GIT_INDEX_FILE="$TMPDIR/probe-index" pnpm test` passed, which only simulates it.
+   - New: an untracked `.env.example` made `git commit` fail in the sandbox at the pre-commit hook's format step: `Unable to read file ".env.example": … EACCES`. The sandbox hides `.env.*` files and Prettier tries to read them. Added to `AGENTS.md` with its workaround.
+
+**AC-10 (2026-12-13):** passed.
+
+1. `gh api repos/sbush92/ai-bootstrap --jq .security_and_analysis` → `secret_scanning` and `secret_scanning_push_protection` both `enabled`.
+2. On `scratch/push-protection`, a file holding a classic GitHub token with no scopes: first the pre-commit hook blocked the commit (`credentials.test.ts` AC-3: `leak-test.txt:1: ghp_`). The maintainer then committed with `--no-verify` for this test only; agents never skip the hook (`AGENTS.md` Boundaries). `git push origin scratch/push-protection` → rejected: `GH013: Repository rule violations … GITHUB PUSH PROTECTION … Push cannot contain secrets … GitHub Personal Access Token … path: leak-test.txt:1`. The branch was deleted and the token revoked.
 
 **AC-11 (2026-12-11):** failed in part. On [PR #13](https://github.com/sbush92/ai-bootstrap/pull/13) the `ai-review` job passed its install step and posted its one comment through `gh` (an excluded command), but every sandboxed command failed with `apply-seccomp: write /proc/self/setgroups (nested userns is capability-restricted; caller must provide CAP_SYS_ADMIN): Permission denied`, `git diff` included. Fixed by turning the sandbox off for the CI reviewer (Decisions, 2026-12-11; AC-13, AC-14).
 

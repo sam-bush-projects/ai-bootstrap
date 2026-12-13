@@ -243,9 +243,10 @@ Worktrees:
 
 Git inside the sandbox:
 
-- `.git/config` and `.claude/` are read-only to sandboxed commands. Create a branch without upstream tracking: `git switch --no-track -c <branch> origin/main`. Push with `git push origin <branch>` (no `-u`, which writes `.git/config` too).
+- `.git/config` is read-only to sandboxed commands. Create a branch without upstream tracking: `git switch --no-track -c <branch> origin/main`. Push with `git push origin <branch>` (no `-u`, which writes `.git/config` too).
 - `git stash`, a rebase, and switching to a branch whose `.claude/` files differ can fail halfway. Recover with `git reset -q`, then `git restore .`. To set work aside, copy the files to `$TMPDIR`.
 - Never `git commit -a`. Stage named files.
+- An untracked `.env.*` file in the repo, even `.env.example`, makes the pre-commit hook fail in the sandbox: the sandbox hides it, and Prettier's format step can't read it. Delete it before committing.
 
 Credential scan:
 
