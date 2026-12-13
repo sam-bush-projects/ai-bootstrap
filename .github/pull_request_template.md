@@ -26,6 +26,7 @@ None.
 ## Risks
 
 - Skipped checks and manual steps: <!-- list, or None -->.
+- Reviewer should-fix findings not fixed here, each with a reason or follow-up: <!-- list, or None -->.
 - Human setup (secrets, labels, repository settings), each with the exact commands to run: <!-- list, or None -->.
 
 ## Reviewer checklist

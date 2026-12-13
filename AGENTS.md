@@ -206,6 +206,9 @@ Spec: `docs/specs/pr-loop.md`. A human merges every PR. Agents never merge, appr
 
 - Merge only after every check has **finished** and is green. A check still running is not a pass.
 - While an agent fixes an open PR (red check, review finding), it marks the PR draft, so it can't be merged half-fixed (`open-pr` step 11).
+- Should-fix findings the PR doesn't fix go under its **Risks**, each with a reason or a follow-up, so the human sees them before merging (`open-pr` step 2). Unlisted, they were merged and needed a follow-up PR (job-alerts #41).
+- **Merge queue (if a human turns one on):** the queue re-runs required checks on a `merge_group` event. Every workflow behind a required check must also trigger on `merge_group`, or queued PRs wait forever. Add the trigger in its own PR, merged before the queue is on. Queue a stacked PR only after its base has merged and GitHub has retargeted it to `main`.
+- A PR that adds or removes a language lists the CodeQL default-setup change under Risks, if code scanning is on: it is a repository setting, so a human makes it.
 - Every repository setting (ruleset, secret scanning, secrets, labels, workflow state, template flag) is a human step. Give the exact command and keep its row in `docs/setup.md` current. Apply the ruleset from the file, not the GitHub UI; to replace a UI-made one, `PUT` the file to `rulesets/<id>`.
 - A project that copies the template follows `README.md` (Use it for a new project): it replaces `@sbush92` and `sbush92/ai-bootstrap` in the files listed there, then does `docs/setup.md`.
 
@@ -235,6 +238,12 @@ Worktrees:
 
 - Each agent session works in its own worktree: `claude --worktree`, or a worktree under `.claude/worktrees/` (ignored by git, Prettier and ESLint).
 - Run `pnpm install` first in a new worktree.
+
+Git inside the sandbox:
+
+- `.git/config` and `.claude/` are read-only to sandboxed commands. Create a branch without upstream tracking: `git switch --no-track -c <branch> origin/main`. `git push -u origin <branch>` works, because `git push` runs outside the sandbox.
+- `git stash`, a rebase, and switching to a branch whose `.claude/` files differ can fail halfway. Recover with `git reset -q`, then `git restore .`. To set work aside, copy the files to `$TMPDIR`.
+- Never `git commit -a`. Stage named files. (`-a` also sets `GIT_INDEX_FILE` for the pre-commit check; tests that spawn git clear it with `cleanEnv()`.)
 
 Credential scan:
 

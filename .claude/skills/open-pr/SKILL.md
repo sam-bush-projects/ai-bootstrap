@@ -29,16 +29,16 @@ You take a finished, checked change to an open pull request. A human merges it. 
 
    If the change needs a new human setup step or leaves a live procedure for after merge, add its row to `docs/setup.md` now, so it outlives the PR's Risks section.
 
-2. Review in session. Run the `reviewer` subagent with only the spec path and the base ref (for example `docs/specs/<slug>.md` and origin/main); never pass it a summary or your reasoning. If `implement-spec` already ran it and the diff has not changed since its last round, reuse that round. If it reports blocking findings, stop: fix them through `implement-spec` (at most 2 review rounds), or ask the human. Keep its verdict and the round count for the PR body's Commands run section. The CI reviewer (`.github/workflows/ai-review.yml`) runs only when the human adds the `ai-review` label.
+2. Review in session. Run the `reviewer` subagent with only the spec path and the base ref (for example `docs/specs/<slug>.md` and origin/main); never pass it a summary or your reasoning. If `implement-spec` already ran it and the diff has not changed since its last round, reuse that round. If it reports blocking findings, stop: fix them through `implement-spec` (at most 2 review rounds), or ask the human. Keep its verdict and the round count for the PR body's Commands run section. Fix its should-fix findings now, or list each one you leave under the PR's Risks with a reason or a follow-up: findings that are only in a session were merged unread. The CI reviewer (`.github/workflows/ai-review.yml`) runs only when the human adds the `ai-review` label.
 
 3. Get a branch based on current main:
 
    ```sh
    git fetch origin main
-   git switch -c <branch> origin/main
+   git switch --no-track -c <branch> origin/main
    ```
 
-   Uncommitted changes move with you. If the session must keep its own branch name and that branch's previous PR is merged, first check that `git log --oneline origin/main..HEAD` prints nothing, then reset that branch to main with `git switch -C <session-branch> origin/main`. If it prints commits, stop and ask the human.
+   `--no-track` matters: the sandbox makes `.git/config` read-only, so a tracking branch fails halfway. Uncommitted changes move with you. If the session must keep its own branch name and that branch's previous PR is merged, first check that `git log --oneline origin/main..HEAD` prints nothing, then reset that branch to main with `git switch --no-track -C <session-branch> origin/main`. If it prints commits, stop and ask the human.
 
 4. Stage the files by name. Never stage everything:
 
@@ -107,6 +107,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
    ## Risks
 
    - Skipped checks and manual steps: <list, or None>.
+   - Reviewer should-fix findings not fixed here, each with a reason or follow-up: <list, or None>.
    - Human setup (secrets, labels, repository settings), each with the exact commands to run: <list, or None>.
 
    ## Reviewer checklist
@@ -150,7 +151,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
 - Never merge a PR, approve a PR, or enable auto-merge. A human merges.
 - Never force-push, and never push to `main`.
 - Never skip the pre-commit hook (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS=1`).
-- Never stage with `git add -A` or `git add .`, and never commit secrets or files outside the change.
+- Never stage with `git add -A`, `git add .` or `git commit -a`, and never commit secrets or files outside the change.
 - Never reuse a commit message file from an earlier commit.
 - Never run destructive git (`reset --hard` on shared work, branch deletion, history rewrites) without the human's approval.
 - Never commit, push or open a PR unless the human asked for it.
