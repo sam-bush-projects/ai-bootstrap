@@ -56,6 +56,31 @@ function bullets(section: string): string[] {
   return section.split(/\n(?=- )/).filter((item) => item.trim().startsWith("- "));
 }
 
+/**
+ * Text from the `## heading` line to the end of the file. For Report format sections,
+ * whose code fence holds `## ` lines that would end sectionText().
+ */
+function textFrom(markdown: string, heading: string): string {
+  const lines = markdown.split("\n");
+  const start = lines.findIndex((l) => l.trim() === `## ${heading}`);
+  return start === -1 ? "" : lines.slice(start + 1).join("\n");
+}
+
+/** Header cells of the first table after the line `marker`. Empty if either is absent. */
+function tableHeaderAfter(text: string, marker: string): string[] {
+  const lines = text.split("\n");
+  const start = lines.findIndex((l) => l.trim() === marker);
+  if (start === -1) return [];
+  const header = lines.slice(start + 1).find((l) => l.trim().startsWith("|"));
+  if (!header) return [];
+  return header
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((c) => c.trim());
+}
+
 const BAD_CASES: Array<{ dir: string; wanted: string[] }> = [
   { dir: "no-table", wanted: ["no-table.md", "no Slices table"] },
   { dir: "unsliced-ac", wanted: ["unsliced-ac.md", "AC-7", "in no slice"] },
@@ -175,6 +200,105 @@ describe("vertical-slices", () => {
     expect(
       stops.some((b) => /\bslice\b/i.test(b) && /budget/i.test(b)),
       "Stop and report if lists a slice over budget",
+    ).toBe(true);
+  });
+  it("AC-6: the planner plans per slice in red, green, docs order; the test-writer and implementer take the slice; implement-spec loops, commits on the human's yes and stops before the next slice", () => {
+    const planner = read(".claude/agents/planner.md");
+    const plannerSteps = numberedItems(sectionText(planner, "Steps"));
+    expect(plannerSteps.length, "planner has numbered Steps").toBeGreaterThan(0);
+    const ordered = plannerSteps.find((s) => {
+      const lower = s.toLowerCase();
+      const [red, green, docs] = ["red", "green", "docs"].map((w) =>
+        lower.search(new RegExp(`\\b${w}\\b`)),
+      );
+      return /\bslices?\b/i.test(s) && red! >= 0 && green! > red! && docs! > green!;
+    });
+    expect(
+      ordered,
+      'one planner step plans files per slice, naming "red", "green", "docs" in that order',
+    ).toBeDefined();
+    expect(
+      textFrom(planner, "Report format"),
+      "planner Report format has a ### Slice heading",
+    ).toMatch(/^### Slice\b/m);
+
+    for (const agent of ["test-writer", "implementer"]) {
+      const inputs = sectionText(read(`.claude/agents/${agent}.md`), "Inputs");
+      expect(inputs, `${agent} has ## Inputs`).not.toBe("");
+      expect(inputs, `${agent} Inputs name the slice`).toMatch(/\bslice\b/i);
+    }
+
+    const steps = numberedItems(
+      sectionText(read(".claude/skills/implement-spec/SKILL.md"), "Steps"),
+    );
+    expect(steps.length, "implement-spec has numbered Steps").toBeGreaterThan(0);
+    expect(
+      steps.some((s) => /for each slice/i.test(s)),
+      'an implement-spec step loops "for each slice"',
+    ).toBe(true);
+    expect(
+      steps.some(
+        (s) =>
+          /\bslice\b/i.test(s) &&
+          /\bcommit/i.test(s) &&
+          /\bask/i.test(s) &&
+          s.includes("`open-pr`"),
+      ),
+      "an implement-spec step asks the human, then commits the slice through `open-pr`",
+    ).toBe(true);
+    expect(
+      steps.some((s) => /\bstop/i.test(s) && /\bask/i.test(s) && /next slice/i.test(s)),
+      "an implement-spec step stops and asks before the next slice",
+    ).toBe(true);
+  });
+
+  it("AC-6: implement-spec still runs the four agents in order, gives the reviewer only the spec path and the base ref, and caps review at 2 rounds (skills AC-7)", () => {
+    const steps = sectionText(read(".claude/skills/implement-spec/SKILL.md"), "Steps");
+    const agents = ["planner", "test-writer", "implementer", "reviewer"];
+    const positions = agents.map((a) => steps.indexOf(`\`${a}\``));
+    expect(
+      positions.every((p) => p >= 0),
+      "all four agents named",
+    ).toBe(true);
+    expect(
+      [...positions].sort((a, b) => a - b),
+      "agents in order",
+    ).toEqual(positions);
+    expect(steps, "reviewer gets only the spec path and the base ref").toMatch(
+      /only the spec path and the base ref/i,
+    );
+    expect(steps).toContain("2 review rounds");
+  });
+
+  it("AC-14: AGENTS.md keeps shared invariants in domain modules, the planner reports an Invariants table, and the reviewer flags a re-implemented invariant under Should fix", () => {
+    const rules = bullets(sectionText(read("AGENTS.md"), "Dependency rules"));
+    expect(
+      rules.some(
+        (b) =>
+          /\binvariants?\b/i.test(b) &&
+          /\bdomain\b/i.test(b) &&
+          /\bhandlers?\b/i.test(b) &&
+          /never re-implement/i.test(b),
+      ),
+      "a Dependency rule: invariants live in domain modules; handlers never re-implement them",
+    ).toBe(true);
+
+    const header = tableHeaderAfter(
+      textFrom(read(".claude/agents/planner.md"), "Report format"),
+      "### Invariants",
+    );
+    expect(header.length, "planner Report format has ### Invariants with a table").toBeGreaterThan(
+      0,
+    );
+    for (const cell of ["Invariant", "Domain module", "Slices"])
+      expect(header, `Invariants table has a ${cell} column`).toContain(cell);
+
+    const reviewerSteps = numberedItems(sectionText(read(".claude/agents/reviewer.md"), "Steps"));
+    expect(
+      reviewerSteps.some(
+        (s) => /invariant/i.test(s) && /handler/i.test(s) && s.includes("Should fix"),
+      ),
+      "a reviewer step flags an invariant re-implemented in a handler under Should fix",
     ).toBe(true);
   });
 });

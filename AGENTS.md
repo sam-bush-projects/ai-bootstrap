@@ -56,6 +56,7 @@ pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 
 - `packages/harness` may read any file in the repo. No other package may import it (`test-config.test.ts` enforces this).
 - Any package may use `@ai-bootstrap/test-utils` as a dev dependency. `test-utils` imports no workspace package.
 - Product packages (added by projects that copy the template) never import harness code.
+- Shared invariants (pricing math, state transitions, permissions) live in domain modules. Slice handlers call them and never re-implement them.
 
 ## Conventions
 
@@ -118,9 +119,11 @@ Every cap on an agent run lives here. Change it here and where it is set, togeth
 Four agents in `.claude/agents/`, run by the main session in this order. Spec: `docs/specs/subagents.md`.
 
 1. `planner` (read-only): gets the approved spec path, returns a plan with an AC → test map. **A human approves the plan** before step 2.
-2. `test-writer`: gets the spec and the plan, writes failing `AC-n:` tests and shows they fail for the right reason.
-3. `implementer`: gets the spec, the plan and the test report, changes source until `pnpm check` passes. Never edits tests, fixtures or criteria.
+2. `test-writer`: gets the spec, the plan and the slice, writes failing `AC-n:` tests and shows they fail for the right reason.
+3. `implementer`: gets the spec, the plan, the slice and the test report, changes source until `pnpm check` passes. Never edits tests, fixtures or criteria.
 4. `reviewer` (read-only): gets **only** the spec path and the base ref. Never pass it a summary, the plan or your reasoning.
+
+The plan is approved once. Steps 2–4 then run once per slice, one slice at a time (`implement-spec`).
 
 Rules for the main session:
 
