@@ -15,6 +15,10 @@ import { fileURLToPath } from "node:url";
  * @property {string} [tool_name]
  * @property {Record<string, unknown>} [tool_input]
  * @property {boolean} [stop_hook_active]
+ * @property {string} [agent_type]
+ * @property {string} [agent_id]
+ * @property {string} [last_assistant_message]
+ * @property {string} [agent_transcript_path]
  */
 
 /**

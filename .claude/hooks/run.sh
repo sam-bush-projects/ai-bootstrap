@@ -12,8 +12,8 @@
 hook=$1
 
 case $hook in
-  secrets-guard | merge-guard) guard=1 ;;
-  after-edit | stop-check) guard=0 ;;
+  secrets-guard | merge-guard | review-gate) guard=1 ;;
+  after-edit | stop-check | review-record) guard=0 ;;
   *)
     echo "hooks: unknown hook '$hook'" >&2
     exit 2

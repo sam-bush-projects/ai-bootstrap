@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 phase: harness
 packages: [root, harness]
 ---
@@ -68,10 +68,10 @@ The in-session `reviewer` is a step in `open-pr` and `implement-spec`, but nothi
 
 ## Slices
 
-| #   | ACs                           | What ships                                                                                                                                        | Est. core lines |
-| --- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| 1   | AC-1, AC-2, AC-3, AC-4, AC-5  | Walking skeleton: a passing reviewer run records the tree, and `git push origin <branch>` is denied without a matching record. Wired in settings. | 390             |
-| 2   | AC-6, AC-7, AC-8, AC-9, AC-10 | Every push form, the gate's own unlock, the handback fallback, docs, and the live check on the VM.                                                | 300             |
+| #   | ACs                           | What ships                                                                                                                                                                                 | Est. core lines |
+| --- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
+| 1   | AC-1, AC-2, AC-3, AC-5, AC-8  | Walking skeleton: a passing reviewer run records the tree (from its final message or its handback), and `git push origin <branch>` is denied without a matching record. Wired in settings. | 390             |
+| 2   | AC-4, AC-6, AC-7, AC-9, AC-10 | New content needs a new review, every push form, the gate's own unlock, docs, and the live check on the VM.                                                                                | 300             |
 
 ## Open questions
 
@@ -82,7 +82,9 @@ The in-session `reviewer` is a step in `open-pr` and `implement-spec`, but nothi
 
 ## Decisions
 
-- None yet.
+- 2026-12-13: Approved as written, with every open question's default: only Blocking findings stop the push; untracked files count as reviewed content; records never expire; the gate applies to every push, including fixes on an open PR.
+- 2026-12-13: Slice 1 plan approved, with AC-8 (handback fallback) moved into slice 1 and AC-4 into slice 2, because subagents here hand their report back through `SubagentHandback`; without AC-8, slice 1 would deny every push.
+- 2026-12-13: Slice 1 shipped at about 580 core lines (estimate 390; about half is tests). The maintainer chose one PR over a split, with the overrun listed under the PR's Risks. The table keeps the estimate, since `checkSpecSlices()` rejects an estimate over budget.
 
 ## Dependencies
 

@@ -56,4 +56,4 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 | [learning-loop](learning-loop.md)           | harness | root, harness             | implemented                                                                  |
 | [setup-check](setup-check.md)               | harness | root, harness             | implemented                                                                  |
 | [vertical-slices](vertical-slices.md)       | harness | root, harness             | approved                                                                     |
-| [pre-push-review](pre-push-review.md)       | harness | root, harness             | draft                                                                        |
+| [pre-push-review](pre-push-review.md)       | harness | root, harness             | approved                                                                     |

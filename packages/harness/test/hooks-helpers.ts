@@ -4,8 +4,15 @@ import { join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { repoRoot } from "../src/repo.js";
 
-/** The four hooks in `.claude/hooks/`, by the name `run.sh` takes. */
-export const HOOKS = ["secrets-guard", "merge-guard", "after-edit", "stop-check"] as const;
+/** The hooks in `.claude/hooks/`, by the name `run.sh` takes. */
+export const HOOKS = [
+  "secrets-guard",
+  "merge-guard",
+  "after-edit",
+  "stop-check",
+  "review-record",
+  "review-gate",
+] as const;
 export type HookName = (typeof HOOKS)[number];
 
 /** One hand-written hook input from `test/fixtures/hooks/*.json`. */

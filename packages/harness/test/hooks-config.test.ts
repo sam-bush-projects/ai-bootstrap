@@ -1,9 +1,11 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { describe, expect, it } from "vitest";
 import { sectionText } from "../src/markdown.js";
 import { repoRoot } from "../src/repo.js";
-import { HOOKS } from "./hooks-helpers.js";
+import { decision, HOOKS, preToolUse, runHook } from "./hooks-helpers.js";
 
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 
@@ -13,6 +15,8 @@ const EXPECTED = [
   { event: "PreToolUse", tools: ["Bash"], hook: "merge-guard" },
   { event: "PostToolUse", tools: ["Edit", "Write"], hook: "after-edit" },
   { event: "Stop", tools: [], hook: "stop-check" },
+  { event: "SubagentStop", tools: ["reviewer"], hook: "review-record" },
+  { event: "PreToolUse", tools: ["Bash"], hook: "review-gate" },
 ];
 
 /** The launcher command, relative to the project directory (plan decision 2). */
@@ -31,7 +35,7 @@ interface Settings {
 }
 
 describe("hooks", () => {
-  it("AC-1: settings.json registers exactly the four hooks with their events and matchers, each through .claude/hooks/run.sh <hook>", () => {
+  it("AC-1: settings.json registers exactly the six hooks with their events and matchers, each through .claude/hooks/run.sh <hook>", () => {
     const settings = JSON.parse(read(".claude/settings.json")) as Settings;
     expect(settings.hooks, ".claude/settings.json has no hooks key").toBeTypeOf("object");
 
@@ -67,7 +71,7 @@ describe("hooks", () => {
     }
   });
 
-  it("AC-12: the AGENTS.md Hooks section names the four hooks, says they are not a security boundary, and gives the unlock", () => {
+  it("AC-12: the AGENTS.md Hooks section names the six hooks, says they are not a security boundary, and gives the unlock", () => {
     const section = sectionText(read("AGENTS.md"), "Hooks");
     expect(section, "AGENTS.md has a Hooks section").not.toBe("");
     for (const hook of HOOKS) expect(section).toContain(hook);
@@ -75,5 +79,50 @@ describe("hooks", () => {
     expect(section).toContain("AI_BOOTSTRAP_HOOKS=off");
     expect(section).toContain(".claude/settings.json");
     expect(section).toMatch(/renam/i);
+  });
+
+  it("AC-5: settings.json runs review-record on SubagentStop for reviewer and review-gate on PreToolUse for Bash, .gitignore lists .claude/reviews/, and review-gate denies when no node is found", () => {
+    const settings = JSON.parse(read(".claude/settings.json")) as Settings;
+    const commandsFor = (event: string, matcher: string) =>
+      (settings.hooks?.[event] ?? [])
+        .filter((g) => g.matcher === matcher)
+        .flatMap((g) => (g.hooks ?? []).map((h) => h.command));
+    expect(commandsFor("SubagentStop", "reviewer")).toContain(
+      '"$CLAUDE_PROJECT_DIR"/.claude/hooks/run.sh review-record',
+    );
+    expect(commandsFor("PreToolUse", "Bash")).toContain(
+      '"$CLAUDE_PROJECT_DIR"/.claude/hooks/run.sh review-gate',
+    );
+    const ignored = read(".gitignore")
+      .split("\n")
+      .map((l) => l.trim());
+    expect(ignored).toContain(".claude/reviews/");
+
+    // No node reachable: the gate fails closed like the other guards.
+    const empty = mkdtempSync(join(tmpdir(), "hooks-nonode-"));
+    try {
+      const env: NodeJS.ProcessEnv = {
+        ...cleanEnv(),
+        PATH: "/usr/bin:/bin",
+        HOME: empty,
+        HARNESS_NODE: join(empty, "missing/node"),
+        HARNESS_NODE_DIRS: empty,
+      };
+      for (const key of ["NVM_DIR", "FNM_DIR", "VOLTA_HOME", "ASDF_DIR"]) {
+        delete env[key];
+      }
+      delete env.AI_BOOTSTRAP_HOOKS;
+      const result = decision(
+        runHook(
+          "review-gate",
+          preToolUse({ tool_name: "Bash", tool_input: { command: "git push origin feature" } }),
+          { env },
+        ),
+      );
+      expect(result.denied, result.output).toBe(true);
+      expect(result.reason).toContain("AI_BOOTSTRAP_HOOKS=off");
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
+    }
   });
 });

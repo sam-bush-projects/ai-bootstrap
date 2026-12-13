@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 .claude/worktrees/
+.claude/reviews/
 *.log
 .env
 .env.*

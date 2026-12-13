@@ -3,7 +3,7 @@
 // force-pushing. Looks only at commands in command position; quoted text and
 // heredoc bodies are ignored. Fails closed. Not a security boundary.
 import { spawnSync } from "node:child_process";
-import { parseCommands } from "./lib/shell.mjs";
+import { fromCommandName, gitSubcommand, parseCommands } from "./lib/shell.mjs";
 import { isMain, runGuard } from "./lib/protocol.mjs";
 
 /** @typedef {import("./lib/protocol.mjs").HookInput} HookInput */
@@ -38,29 +38,6 @@ const API_PATTERNS = /** @type {Array<[Kind, RegExp]>} */ ([
   ["merge", /\/pulls\/\d+\/merge\b|mergePullRequest/],
   ["approve", /\bevent\s*[=:]\s*"?APPROVE\b/],
 ]);
-
-/** Commands that run the command after them. */
-const WRAPPERS = new Set(["env", "command", "exec", "nohup", "time", "sudo", "xargs"]);
-
-const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
-
-/**
- * The words of a command from its command name on: leading assignments,
- * redirections and wrappers such as `env` are skipped.
- * @param {string[]} words
- */
-function fromCommandName(words) {
-  let i = 0;
-  while (i < words.length) {
-    const w = /** @type {string} */ (words[i]);
-    if (ASSIGNMENT.test(w)) i++;
-    else if (WRAPPERS.has(w.split("/").pop() ?? w)) {
-      i++;
-      while (i < words.length && /** @type {string} */ (words[i]).startsWith("-")) i++;
-    } else break;
-  }
-  return words.slice(i);
-}
 
 /**
  * @param {string} branch
@@ -175,12 +152,8 @@ function checkCommand(words, currentBranch) {
   if (program === "gh") return checkGh(skipGhGlobalFlags(args));
 
   if (program === "git") {
-    let j = 0;
-    while (j < args.length && /** @type {string} */ (args[j]).startsWith("-")) {
-      const opt = /** @type {string} */ (args[j]);
-      j += ["-C", "-c", "--git-dir", "--work-tree", "--namespace"].includes(opt) ? 2 : 1;
-    }
-    if (args[j] === "push") return checkPush(args.slice(j + 1), currentBranch);
+    const sub = gitSubcommand(args);
+    if (sub[0] === "push") return checkPush(sub.slice(1), currentBranch);
   }
   return undefined;
 }
