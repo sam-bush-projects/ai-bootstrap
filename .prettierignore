@@ -4,7 +4,7 @@ dist/
 coverage/
 .claude/worktrees/
 
-# Verbatim copy of the original brief.
+# The bootstrap prompt: hand-formatted, kept out of Prettier.
 docs/harness-bootstrap-prompt.md
 
 # Local Claude Code settings, never committed.

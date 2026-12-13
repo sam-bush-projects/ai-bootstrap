@@ -40,8 +40,9 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 | [test-pyramid](test-pyramid.md)             | harness | root, test-utils, harness | implemented                                                                  |
 | [subagents](subagents.md)                   | harness | root, harness             | implemented                                                                  |
 | [skills](skills.md)                         | harness | root, harness             | implemented                                                                  |
-| [hooks](hooks.md)                           | harness | root, harness             | approved                                                                     |
+| [hooks](hooks.md)                           | harness | root, harness             | approved (AC-13 pending after merge)                                         |
 | [mcp](mcp.md)                               | harness | root, harness             | approved (AC-6 pending after merge)                                          |
 | [pr-loop](pr-loop.md)                       | harness | root, harness             | approved (AC-8 case 4, AC-9 pending after merge)                             |
 | [guardrails](guardrails.md)                 | harness | root, harness             | approved (AC-9, AC-10, AC-14 pending after merge; AC-14 passed before merge) |
-| [learning-loop](learning-loop.md)           | harness | root, harness             | approved (AC-11, AC-12 pending after merge)                                  |
+| [learning-loop](learning-loop.md)           | harness | root, harness             | implemented                                                                  |
+| [setup-check](setup-check.md)               | harness | root, harness             | draft                                                                        |
