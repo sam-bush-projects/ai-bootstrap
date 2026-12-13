@@ -44,7 +44,7 @@ pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 
 | `docs/github/ruleset-main.json`    | Ruleset for `main`. The maintainer applies it; see Pull requests.                     |
 | `.claude/agents/`                  | Subagents: `planner`, `test-writer`, `implementer`, `reviewer`.                       |
 | `.claude/skills/`                  | Skills: `write-spec`, `implement-spec`, `add-package`, `open-pr`, `retro`.            |
-| `.claude/hooks/`                   | Hooks: `run.sh` launcher, `secrets-guard`, `merge-guard`, `after-edit`, `stop-check`. |
+| `.claude/hooks/`                   | Hooks: `run.sh` launcher and the six hooks in Hooks.                                  |
 | `.claude/settings.json`            | Hooks, sandbox and permission rules. See Hooks and Guardrails.                        |
 | `scripts/retro-collect.mjs`        | Weekly retro data from `gh api`, behind `pnpm retro:collect`. See Learning loop.      |
 | `scripts/setup-check.mjs`          | Checks the human setup ledger against GitHub, behind `pnpm setup:check`.              |
@@ -148,18 +148,20 @@ Five skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`
 
 ## Hooks
 
-Four hooks in `.claude/hooks/`, registered in `.claude/settings.json`. Spec: `docs/specs/hooks.md`. They prevent accidents. They are **not a security boundary**: a determined command can get past a text check.
+Six hooks in `.claude/hooks/`, registered in `.claude/settings.json`. Spec: `docs/specs/hooks.md`. They prevent accidents. They are **not a security boundary**: a determined command can get past a text check.
 
 | Hook            | Runs on                                   | Does                                                                                      | Fails         |
 | --------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- | ------------- |
 | `secrets-guard` | PreToolUse: Read, Edit, Write, Grep, Bash | Denies `.env` and `.env.*` (not `.env.example`), and globs that could match them.         | closed (deny) |
 | `merge-guard`   | PreToolUse: Bash                          | Denies merge, auto-merge, approve, push to `main`/`master`, force-push.                   | closed (deny) |
 | `after-edit`    | PostToolUse: Edit, Write                  | Prettier on the file; `tsc` for a `.ts` under `packages/<p>/`, errors as `path:line:col`. | open (warn)   |
+| `review-gate`   | PreToolUse: Bash                          | Denies `git push` unless the pushed tree has a passing in-session review record.          | closed (deny) |
+| `review-record` | SubagentStop: reviewer                    | Records a passing reviewer report for the working tree in `.claude/reviews/`.             | open (warn)   |
 | `stop-check`    | Stop                                      | Dirty tree: runs `pnpm check` and blocks the stop once if it fails.                       | open (warn)   |
 
 - Every hook runs through `.claude/hooks/run.sh <hook>`, which finds `node` without the user's profile: `HARNESS_NODE`, `PATH`, the `.nvmrc` version under fnm, nvm, asdf or Volta, then `/opt/node*/bin` and `/usr/local/bin`.
 - `HARNESS_NODE=/path/to/node` points the launcher at a node binary. `HARNESS_NODE_DIRS` is **test-only**: it replaces the fallback directories so tests can hide node.
-- No node found: the guards deny, the other two hooks warn and allow.
+- No node found: the three guards deny, the other three hooks warn and allow.
 - **Unlock** (a human only, if the guards break): start Claude Code with `AI_BOOTSTRAP_HOOKS=off`, or rename `.claude/settings.json` from a human's own shell or the GitHub web editor. An agent cannot set the variable: hooks inherit Claude Code's environment, not a Bash command's.
 - Known false positives: any Bash command that names `.env` outside a heredoc (write commit messages with `git commit -F - <<'EOF'`); `git push` with no refspec outside a git repo.
 - Known gaps (merge-guard does not catch):

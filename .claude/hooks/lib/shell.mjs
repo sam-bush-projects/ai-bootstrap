@@ -216,3 +216,40 @@ export function expandBraces(word) {
   }
   return [word];
 }
+
+/** Commands that run the command after them. */
+const WRAPPERS = new Set(["env", "command", "exec", "nohup", "time", "sudo", "xargs"]);
+
+const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
+
+/**
+ * The words of a command from its command name on: leading assignments,
+ * redirections and wrappers such as `env` are skipped.
+ * @param {string[]} words
+ */
+export function fromCommandName(words) {
+  let i = 0;
+  while (i < words.length) {
+    const w = /** @type {string} */ (words[i]);
+    if (ASSIGNMENT.test(w)) i++;
+    else if (WRAPPERS.has(w.split("/").pop() ?? w)) {
+      i++;
+      while (i < words.length && /** @type {string} */ (words[i]).startsWith("-")) i++;
+    } else break;
+  }
+  return words.slice(i);
+}
+
+/**
+ * The git arguments from the subcommand on: global options such as `-C <dir>`
+ * and `-c <k=v>` are skipped.
+ * @param {string[]} args
+ */
+export function gitSubcommand(args) {
+  let j = 0;
+  while (j < args.length && /** @type {string} */ (args[j]).startsWith("-")) {
+    const opt = /** @type {string} */ (args[j]);
+    j += ["-C", "-c", "--git-dir", "--work-tree", "--namespace"].includes(opt) ? 2 : 1;
+  }
+  return args.slice(j);
+}

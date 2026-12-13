@@ -86,14 +86,27 @@ describe("hooks", () => {
         hook_event_name: "Stop",
         stop_hook_active: false,
       },
+      "review-gate": preToolUse({
+        tool_name: "Bash",
+        tool_input: { command: "git push origin feature" },
+      }),
+      "review-record": {
+        session_id: "test",
+        transcript_path: "/dev/null",
+        cwd: repoRoot,
+        hook_event_name: "SubagentStop",
+        agent_type: "reviewer",
+        agent_id: "agent-1",
+        last_assistant_message: "",
+      },
     };
 
-    for (const hook of ["secrets-guard", "merge-guard"] as const) {
+    for (const hook of ["secrets-guard", "merge-guard", "review-gate"] as const) {
       const result = decision(runHook(hook, inputs[hook], { env }));
       expect(result.denied, `${hook}: ${result.output}`).toBe(true);
       expect(result.reason, hook).toContain("AI_BOOTSTRAP_HOOKS=off");
     }
-    for (const hook of ["after-edit", "stop-check"] as const) {
+    for (const hook of ["after-edit", "stop-check", "review-record"] as const) {
       const result = runHook(hook, inputs[hook], { env });
       expect(result.status, `${hook}: ${decision(result).output}`).toBe(0);
       const out = stdoutJson(result);

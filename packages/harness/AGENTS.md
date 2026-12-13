@@ -25,7 +25,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `test/*.test.ts`             | Fast tests. Run in `pnpm check`.                                                              |
 | `test/*.e2e.test.ts`         | Slow drills. Run in `pnpm test:e2e` and CI.                                                   |
 | `test/hooks-helpers.ts`      | `runHook()` runs `.claude/hooks/run.sh` like Claude Code; fixture loaders.                    |
-| `test/fixtures/hooks/`       | Hand-written deny and allow cases for `secrets-guard` and `merge-guard`.                      |
+| `test/fixtures/hooks/`       | Guard deny and allow cases, and the `review-record` transcript.                               |
 | `test/fixtures/mcp/`         | Hand-written good and bad `.mcp.json` configs; `cases.json` lists the bad ones.               |
 | `test/fixtures/guardrails/`  | Bad `.claude/settings.json` variants; `cases.json` lists them.                                |
 | `test/fixtures/pr-loop/`     | PR bodies for `scripts/pr-spec-path.mjs`; `spec-lines.json` lists the cases.                  |
@@ -42,6 +42,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/subagents.md` → `test/agents.test.ts` (checker: `src/agents.ts`)
 - `docs/specs/skills.md` → `test/skills.test.ts` (checker: `src/skills.ts`)
 - `docs/specs/hooks.md` → `test/hooks-*.test.ts`, `test/hooks-*.e2e.test.ts` (hooks: `.claude/hooks/`)
+- `docs/specs/pre-push-review.md` → `test/hooks-review.test.ts`, `test/hooks-config.test.ts` (hooks: `review-record`, `review-gate`)
 - `docs/specs/mcp.md` → `test/mcp.test.ts`, `test/mcp-config.test.ts` (checker: `src/mcp.ts`)
 - `docs/specs/pr-loop.md` → `test/pr-loop.test.ts`, `test/pr-spec-path.test.ts` (script: `scripts/pr-spec-path.mjs`)
 - `docs/specs/guardrails.md` → `test/guardrails.test.ts`, `test/credentials.test.ts` (checkers: `src/guardrails.ts`, `src/credentials.ts`)
