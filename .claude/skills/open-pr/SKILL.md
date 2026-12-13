@@ -38,7 +38,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
    git switch --no-track -c <branch> origin/main
    ```
 
-   `--no-track` matters: the sandbox makes `.git/config` read-only, so a tracking branch fails halfway. Uncommitted changes move with you. If the session must keep its own branch name and that branch's previous PR is merged, first check that `git log --oneline origin/main..HEAD` prints nothing, then reset that branch to main with `git switch --no-track -C <session-branch> origin/main`. If it prints commits, stop and ask the human.
+   `--no-track` matters: the sandbox makes the repository's git config read-only, so a tracking branch fails halfway. Uncommitted changes move with you. If the session must keep its own branch name and that branch's previous PR is merged, first check that `git log --oneline origin/main..HEAD` prints nothing, then reset that branch to main with `git switch --no-track -C <session-branch> origin/main`. If it prints commits, stop and ask the human.
 
 4. Stage the files by name. Never stage everything:
 
