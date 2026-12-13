@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root, harness]
 ---
@@ -153,4 +153,4 @@ Product-owner decisions, dated.
 Filled in after merge for AC-11 and AC-12: date, command, result, link.
 
 - **AC-11, 2026-12-13:** the `retro` label existed. The maintainer ran `gh workflow run retro.yml`. [Run 49141024226](https://github.com/sbush92/ai-bootstrap/actions/runs/49141024226) succeeded and opened [#18 Retro: week of 2026-12-06](https://github.com/sbush92/ai-bootstrap/issues/18). Its table lists 17 PRs, which matches the 17 PRs merged from 2026-12-09 to 2026-12-12. Passed.
-- **AC-12, 2026-12-13:** the `retro` skill ran in a claude.ai project thread on issue #18. Hand fixes came from the build threads, and the maintainer was asked to add any that were missed. It wrote `docs/retros/2026-W50.md` and added lessons log rows to `docs/retros/README.md`. Its PR is recorded here once open.
+- **AC-12, 2026-12-13:** the `retro` skill ran in a claude.ai project thread on issue #18. Hand fixes came from the build threads, and the maintainer was asked to add any that were missed. It wrote `docs/retros/2026-W50.md` and added lessons log rows to `docs/retros/README.md`. It opened [PR #19](https://github.com/sbush92/ai-bootstrap/pull/19) through `open-pr`. Passed.
