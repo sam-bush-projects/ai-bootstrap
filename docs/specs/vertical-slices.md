@@ -51,7 +51,7 @@ The template's workflow treats a spec as one batch. The spec template has no sli
   - Specs named in `LEGACY_UNSLICED`, the specs that exist when this merges, are skipped. Budgets are read from the `AGENTS.md` Limits table, not hard-coded.
 - **`pnpm slice:size [--base <ref>]`** (default base `origin/main`) diffs the base against the working tree. It prints one line, `slice-size: <n> core lines (budget <b>), specs touched: <list or none>`. It exits 0 within budget with at most one spec touched, 1 when over budget or touching more than one spec, and 2 with one `slice-size:` line on stderr when git fails. Changes to `docs/specs/README.md` don't count as touching a spec.
 - **Golden slice section:** `AGENTS.md` `## Golden slice` lists the reference spec and its files, one per line, as backticked paths, each tagged with a role from `spec`, `domain`, `handler`, `test`, `doc`. `checkGoldenSlice()` checks that every listed path exists, that the roles include `spec`, `domain`, `handler` and `test`, and that the spec passes `checkSpecSlices()`.
-- **Per-slice build:** `implement-spec` gets the plan approved once, then for each slice runs `test-writer` (that slice's criteria only), checks the tests fail for the right reason, runs `implementer`, runs `pnpm check`, runs `reviewer`, and stops. The human chooses: open this slice's PR, or go on to the next slice on a branch stacked on this one.
+- **Per-slice build:** `implement-spec` gets the plan approved once, then for each slice runs `test-writer` (that slice's criteria only), checks the tests fail for the right reason, runs `implementer`, runs `pnpm check`, runs `reviewer`, and stops. It asks the human whether to commit the slice; on yes it commits through `open-pr` (stage named files, `git commit -F -`). The human chooses: open this slice's PR, or go on to the next slice on a branch stacked on this one.
 
 ## Acceptance criteria
 
@@ -89,8 +89,8 @@ The template's workflow treats a spec as one batch. The spec template has no sli
   `docs/examples/sliced-feature-spec.md` passes `checkSpecSlices()`, and its slice 1 is a walking skeleton. — `vertical-slices.test.ts`
 
 - **AC-12 (live procedure):** After slice 4 merges, the maintainer runs `pnpm retro:collect --since <slice 1 merge date>`. Every PR for this spec shows `Core lines` ≤ 400 and no `follow-up` flag. Results recorded below.
-- **AC-13:** Given `AGENTS.md`, when `checkGoldenSlice()` runs, then every path in the `Golden slice` section exists, the roles include `spec`, `domain`, `handler` and `test`, and the named spec passes `checkSpecSlices()`. Given fixtures with a missing path, a missing `domain` role, or a spec with no walking skeleton, it returns one message each, naming the problem. The `write-spec` Read first and the `planner` Steps name the golden slice, and the planner copies its file structure. — `vertical-slices.test.ts`
-- **AC-14:** Given `AGENTS.md`, when the test reads Dependency rules, then a rule says shared invariants live in domain modules and slice handlers call them, never re-implement them. The `planner` Report format has an `### Invariants` table (invariant, domain module, slices that use it). The `reviewer` Steps flag an invariant re-implemented in a handler, under Should fix. In the golden-slice example, the handler imports its rule from the domain file and has no copy of it. — `vertical-slices.test.ts`
+- **AC-13:** Given `AGENTS.md`, when `checkGoldenSlice()` runs, then every path in the `Golden slice` section exists, the roles include `spec`, `domain`, `handler` and `test`, and the named spec passes `checkSpecSlices()`. Given fixtures with a missing path, a missing `domain` role, or a spec with no walking skeleton, it returns one message each, naming the problem. The `write-spec` Read first and the `planner` Steps name the golden slice, and the planner copies its file structure. In the golden-slice example, the handler imports its rule from the domain file and has no copy of it. — `vertical-slices.test.ts`
+- **AC-14:** Given `AGENTS.md`, when the test reads Dependency rules, then a rule says shared invariants live in domain modules and slice handlers call them, never re-implement them. The `planner` Report format has an `### Invariants` table (invariant, domain module, slices that use it). The `reviewer` Steps flag an invariant re-implemented in a handler, under Should fix. — `vertical-slices.test.ts`
 
 ## Slices
 
@@ -119,6 +119,7 @@ Each has a default answer that applies if nobody answers.
 Product-owner decisions, dated.
 
 - 2026-12-13: approved with every default: 400 core lines and 5 criteria per slice; `open-pr` stops and asks when over budget; one PR per slice; the reviewer still gets only the spec path and base ref; existing specs exempt by name; layer order kept in the prompt; the golden slice is a tested example under `docs/examples/golden-slice/`; no lint rule in the template.
+- 2026-12-13 (slice 2 plan): the golden-slice handler check moves from AC-14 to AC-13, so slice 2 ships on its own. "Commit each slice" means: ask the human after each slice and, on yes, commit through `open-pr`; agents still commit only when the human asks.
 - 2026-12-13: pair slices with two guardrails: a golden reference slice that new features copy, and shared invariants kept in domain entities, not slice handlers.
 - 2026-12-13: the template's main goal is to make copied projects' agents work in vertical slices, not horizontal layers. The harness's own future changes follow the same rules.
 

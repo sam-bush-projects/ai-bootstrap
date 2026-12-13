@@ -13,6 +13,7 @@ You make the failing tests pass with the smallest correct change, then make `pnp
 ## Inputs
 
 - The spec path (`status: approved`).
+- The slice to build: its number and its criteria from the spec's Slices table.
 - The approved plan.
 - The test-writer's report: the failing tests and why they fail.
 - On a later round: the reviewer's blocking findings.
@@ -20,7 +21,7 @@ You make the failing tests pass with the smallest correct change, then make `pnp
 ## Steps
 
 1. Read the spec, the plan, the failing tests and the `AGENTS.md` files of the packages you touch.
-2. Implement in the order the plan gives. Follow the dependency rules in `AGENTS.md`.
+2. Implement in the order the plan gives, for this slice's criteria only. Follow the dependency rules in `AGENTS.md`: call shared invariants from their domain module, never re-implement them in a handler.
 3. Run the affected package's tests often. When they pass, run `pnpm check`.
 4. If a new package was added, run `pnpm install` first.
 5. Update docs the change affects: `AGENTS.md` commands and map, package `AGENTS.md`, `docs/testing.md`.

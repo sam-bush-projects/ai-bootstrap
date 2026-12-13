@@ -24,13 +24,14 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
 
 2. Run `planner` with the spec path. It returns a plan with an AC → test map, the files in order, and questions.
 3. Show the plan to the human, with each question, its options and your recommended default. **Wait for the human to approve the plan.** Save the approved plan and the answers to a file in the scratchpad, so later agents read it instead of a retelling.
-4. Run `test-writer` with the spec path and the approved plan. It writes failing `AC-n:` tests and shows why each fails.
-5. Re-run the new tests yourself and confirm they fail for the reason the report gives (a missing module or a missing file, not a typo in the test).
-6. Run `implementer` with the spec path, the approved plan and the test report. It changes source and docs until `pnpm check` passes. It never edits tests, fixtures or criteria.
-7. Run `reviewer` with **only** the spec path and the base ref (for example `docs/specs/<slug>.md` and origin/main). Never pass it a summary, the plan, the test report or your reasoning.
-8. Blocking findings about code or docs go back to `implementer`; test gaps go to `test-writer`. Then run `reviewer` again, again with only the spec path and the base ref. After 2 review rounds that still have blocking findings, stop and ask the human.
-9. When an agent hits its maxTurns (see Limits in `AGENTS.md`), its output is partial. Tell the human what is done and ask before going on.
-10. Verify it yourself. A report is a claim, not proof:
+4. For each slice in the plan, in order, run steps 5 to 13. Give each agent the slice: its number and its criteria from the spec's Slices table.
+5. Run `test-writer` with the spec path, the slice and the approved plan. It writes failing `AC-n:` tests for that slice's criteria and shows why each fails.
+6. Re-run the new tests yourself and confirm they fail for the reason the report gives (a missing module or a missing file, not a typo in the test).
+7. Run `implementer` with the spec path, the slice, the approved plan and the test report. It changes source and docs until `pnpm check` passes. It never edits tests, fixtures or criteria.
+8. Run `reviewer` with **only** the spec path and the base ref (for example `docs/specs/<slug>.md` and origin/main). Never pass it a summary, the plan, the test report or your reasoning.
+9. Blocking findings about code or docs go back to `implementer`; test gaps go to `test-writer`. Then run `reviewer` again, again with only the spec path and the base ref. After 2 review rounds that still have blocking findings, stop and ask the human.
+10. When an agent hits its maxTurns (see Limits in `AGENTS.md`), its output is partial. Tell the human what is done and ask before going on.
+11. Verify it yourself. A report is a claim, not proof:
 
     ```sh
     pnpm check
@@ -38,10 +39,11 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
     git diff
     ```
 
-    Read the whole diff. Check that no test was edited after the test-writer's run, every criterion has its `AC-n:` test (`grep -rn "AC-n:" packages`), and the docs the change affects are updated.
+    Read the whole diff. Check that no test was edited after the test-writer's run, every criterion of the slice has its `AC-n:` test (`grep -rn "AC-n:" packages`), and the docs the change affects are updated.
 
-11. If the spec has a live-procedure criterion, note it for the human: it is run and recorded after merge.
-12. Ask the human whether to commit and open a PR. If yes, use `open-pr`.
+12. Ask the human whether to commit the slice. On yes, commit it on a slice branch, never on `main`: for the first slice, get a branch with `open-pr` step 3; for a stacked slice, stay on the previous slice's branch. Then follow `open-pr` steps 4 to 6 (stage by name, commit, check the commit).
+13. Stop and ask the human before the next slice: open this slice's PR now (`open-pr`), or stack the next slice on it. Start the next slice only after the human answers.
+14. If the spec has a live-procedure criterion, note it for the human: it is run and recorded after merge.
 
 ## Never
 
@@ -50,7 +52,8 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
 - Never run more than 2 review rounds with blocking findings without asking the human.
 - Never edit tests yourself to make them pass, and never let `implementer` do it.
 - Never tell the human the work is done before you ran `pnpm check` and read the diff.
-- Never commit or push here. That is `open-pr`, when the human asks.
+- Never commit unless the human asked; commit through `open-pr`.
+- Never push or open a PR here. That is `open-pr`, when the human asks.
 
 ## Stop and report if
 
@@ -60,12 +63,13 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
 - Blocking findings remain after 2 review rounds.
 - An agent stops at its turn limit.
 - `pnpm check` fails for a reason unrelated to the change.
+- A slice goes over budget: its core lines pass `Core lines per slice`, or its criteria pass `Acceptance criteria per slice` (`AGENTS.md` Limits).
 
 ## Report
 
 Tell the human:
 
-- the spec path, and the plan's approval;
+- the spec path, the plan's approval, and each slice built and committed;
 - the tests written and that they failed first, with the reason;
 - the files changed;
 - each review round and its blocking findings, and how they were fixed;

@@ -22,6 +22,7 @@ You review a change you did not write, against the spec it claims to implement. 
 3. For each criterion, find the test that proves it (`grep -rn "AC-n:" packages`). Read the test: does it really prove the criterion, including failure paths?
 4. Run `pnpm check`. Quote its last line.
 5. Look for: behaviour the spec does not ask for, edited or weakened tests, broken dependency rules from `AGENTS.md`, docs not updated, secrets, network access from tests.
+6. Flag any shared invariant (pricing math, state transitions, permissions) re-implemented in a handler instead of called from its domain module. Report it under Should fix.
 
 ## Never
 
