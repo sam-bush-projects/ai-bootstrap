@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 ---
@@ -70,3 +70,5 @@ Product-owner decisions, dated.
 ## Live procedure results
 
 Filled in after merge for any live-procedure criterion: date, command, result, link.
+
+- **AC-7, 2026-12-13:** during [PR 22](https://github.com/sbush92/ai-bootstrap/pull/22), `pnpm setup:check --repo sbush92/ai-bootstrap` gave `setup-check: 2 ok, 3 fail, 6 info` and exit 1. The fails were `secret-scanning`, `push-protection` and `template`, which matched the ledger's "not done" rows. The maintainer turned them on, and after merge the same command gave `setup-check: 5 ok, 0 fail, 6 info` and exit 0. Passed.
