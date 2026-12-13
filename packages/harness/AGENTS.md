@@ -11,29 +11,29 @@ pnpm test:e2e                                  # slow drills, from the repo root
 
 ## Map
 
-| Path                         | What it is                                                                                                   |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `src/repo.ts`                | `repoRoot`: absolute path of the repository root.                                                            |
-| `src/markdown.ts`            | Frontmatter, heading and table parsers for the docs tests.                                                   |
-| `src/specs.ts`               | `checkSpecIndex()`: index matches spec files; `checkSpecSlices()`: Slices tables and budgets.                |
-| `src/packages.ts`            | Package checks: network guard loaded, one `cleanEnv`, no harness imports.                                    |
-| `src/skills.ts`              | `checkSkills()`: skill frontmatter, sections, backticked repo paths exist.                                   |
-| `src/mcp.ts`                 | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                                              |
-| `src/credentials.ts`         | `TOKEN_SHAPES` and `scanCredentials()`. `mcp.ts` takes its prefixes from here.                               |
-| `src/guardrails.ts`          | `checkGuardrails()`: sandbox and permission rules in `.claude/settings.json`.                                |
-| `src/sandbox.ts`             | `copyRepo()`: throwaway copy of the repo (no `.git`, linked `node_modules`).                                 |
-| `test/*.test.ts`             | Fast tests. Run in `pnpm check`.                                                                             |
-| `test/*.e2e.test.ts`         | Slow drills. Run in `pnpm test:e2e` and CI.                                                                  |
-| `test/hooks-helpers.ts`      | `runHook()` runs `.claude/hooks/run.sh` like Claude Code; fixture loaders.                                   |
-| `test/fixtures/hooks/`       | Hand-written deny and allow cases for `secrets-guard` and `merge-guard`, and the `review-record` transcript. |
-| `test/fixtures/mcp/`         | Hand-written good and bad `.mcp.json` configs; `cases.json` lists the bad ones.                              |
-| `test/fixtures/guardrails/`  | Bad `.claude/settings.json` variants; `cases.json` lists them.                                               |
-| `test/fixtures/pr-loop/`     | PR bodies for `scripts/pr-spec-path.mjs`; `spec-lines.json` lists the cases.                                 |
-| `test/fixtures/retro/`       | `--input` JSON for `scripts/retro-collect.mjs`; `README.md` lists the expected counts.                       |
-| `test/fixtures/slices/`      | Spec directories for `checkSpecSlices()`; `README.md` lists the cases.                                       |
-| `test/fixtures/setup-check/` | Fake `gh` and recorded `gh api` scenarios for `scripts/setup-check.mjs`; see its `README.md`.                |
-| `vitest.config.ts`           | Fast config: excludes `*.e2e.test.ts`.                                                                       |
-| `vitest.e2e.config.ts`       | Drill config: long timeouts, one file at a time.                                                             |
+| Path                         | What it is                                                                                    |
+| ---------------------------- | --------------------------------------------------------------------------------------------- |
+| `src/repo.ts`                | `repoRoot`: absolute path of the repository root.                                             |
+| `src/markdown.ts`            | Frontmatter, heading and table parsers for the docs tests.                                    |
+| `src/specs.ts`               | `checkSpecIndex()`: index matches spec files; `checkSpecSlices()`: Slices tables and budgets. |
+| `src/packages.ts`            | Package checks: network guard loaded, one `cleanEnv`, no harness imports.                     |
+| `src/skills.ts`              | `checkSkills()`: skill frontmatter, sections, backticked repo paths exist.                    |
+| `src/mcp.ts`                 | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                               |
+| `src/credentials.ts`         | `TOKEN_SHAPES` and `scanCredentials()`. `mcp.ts` takes its prefixes from here.                |
+| `src/guardrails.ts`          | `checkGuardrails()`: sandbox and permission rules in `.claude/settings.json`.                 |
+| `src/sandbox.ts`             | `copyRepo()`: throwaway copy of the repo (no `.git`, linked `node_modules`).                  |
+| `test/*.test.ts`             | Fast tests. Run in `pnpm check`.                                                              |
+| `test/*.e2e.test.ts`         | Slow drills. Run in `pnpm test:e2e` and CI.                                                   |
+| `test/hooks-helpers.ts`      | `runHook()` runs `.claude/hooks/run.sh` like Claude Code; fixture loaders.                    |
+| `test/fixtures/hooks/`       | Guard deny and allow cases, and the `review-record` transcript.                               |
+| `test/fixtures/mcp/`         | Hand-written good and bad `.mcp.json` configs; `cases.json` lists the bad ones.               |
+| `test/fixtures/guardrails/`  | Bad `.claude/settings.json` variants; `cases.json` lists them.                                |
+| `test/fixtures/pr-loop/`     | PR bodies for `scripts/pr-spec-path.mjs`; `spec-lines.json` lists the cases.                  |
+| `test/fixtures/retro/`       | `--input` JSON for `scripts/retro-collect.mjs`; `README.md` lists the expected counts.        |
+| `test/fixtures/slices/`      | Spec directories for `checkSpecSlices()`; `README.md` lists the cases.                        |
+| `test/fixtures/setup-check/` | Fake `gh` and recorded `gh api` scenarios for `scripts/setup-check.mjs`; see its `README.md`. |
+| `vitest.config.ts`           | Fast config: excludes `*.e2e.test.ts`.                                                        |
+| `vitest.e2e.config.ts`       | Drill config: long timeouts, one file at a time.                                              |
 
 ## Specs
 
