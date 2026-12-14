@@ -6,17 +6,20 @@
 // Spec: docs/specs/learning-loop.md.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { isCoreFile } from "./core-lines.mjs";
 
 /**
  * @typedef {{ number: number, title: string, body?: string | null, merged_at?: string | null }} Pull
  * @typedef {{ sha: string, commit: { message: string } }} Commit
  * @typedef {{ name?: string, conclusion?: string | null }} CheckRun
  * @typedef {{ user?: { login?: string } | null }} Comment
+ * @typedef {{ filename: string, additions?: number, deletions?: number }} PrFile
  * @typedef {{
  *   pulls: Pull[],
  *   commits: Record<string, Commit[]>,
  *   checkRuns: Record<string, CheckRun[]>,
  *   comments: Record<string, Comment[]>,
+ *   files: Record<string, PrFile[]>,
  * }} RetroData
  */
 
@@ -96,6 +99,7 @@ function readInput(path) {
     commits: data.commits ?? {},
     checkRuns: data.checkRuns ?? {},
     comments: data.comments ?? {},
+    files: data.files ?? {},
   };
 }
 
@@ -166,7 +170,7 @@ function fetchData(repo, since) {
     (/** @type {Pull} */ pr) => mergedSince(pr, since),
   );
   /** @type {RetroData} */
-  const data = { pulls, commits: {}, checkRuns: {}, comments: {} };
+  const data = { pulls, commits: {}, checkRuns: {}, comments: {}, files: {} };
   for (const pr of pulls) {
     /** @type {Commit[]} */
     const commits = ghApi(`repos/${repo}/pulls/${pr.number}/commits?per_page=100`, true);
@@ -176,12 +180,43 @@ function fetchData(repo, since) {
       const pages = ghApi(`repos/${repo}/commits/${sha}/check-runs?filter=all&per_page=100`, true);
       data.checkRuns[sha] = pages.flatMap((page) => page.check_runs ?? []);
     }
+    data.files[pr.number] = fetchFiles(repo, pr.number);
     data.comments[pr.number] = ghApi(
       `repos/${repo}/issues/${pr.number}/comments?per_page=100`,
       true,
     );
   }
   return data;
+}
+
+/**
+ * The files of a PR, paged with `page=N` until a page has fewer than 100.
+ * @param {string} repo
+ * @param {number} number
+ * @returns {PrFile[]}
+ */
+function fetchFiles(repo, number) {
+  /** @type {PrFile[]} */
+  const files = [];
+  for (let page = 1; ; page++) {
+    /** @type {PrFile[]} */
+    const batch = ghApi(`repos/${repo}/pulls/${number}/files?per_page=100&page=${page}`);
+    files.push(...batch);
+    if (batch.length < 100) return files;
+  }
+}
+
+/**
+ * Core lines of a PR (additions plus deletions of core files), or `?` without file stats.
+ * @param {PrFile[] | undefined} files
+ */
+function coreLines(files) {
+  if (!Array.isArray(files) || files.length === 0) return "?";
+  let total = 0;
+  for (const f of files) {
+    if (isCoreFile(f.filename)) total += (f.additions ?? 0) + (f.deletions ?? 0);
+  }
+  return String(total);
 }
 
 /**
@@ -244,7 +279,11 @@ function render(data, since, today) {
     const bots = (data.comments[pr.number] ?? []).filter((c) =>
       (c.user?.login ?? "").endsWith("[bot]"),
     ).length;
-    const flags = [...(humanFix ? ["human fix"] : []), ...(red > 0 ? ["red CI"] : [])];
+    const flags = [
+      ...(humanFix ? ["human fix"] : []),
+      ...(red > 0 ? ["red CI"] : []),
+      ...(/^record\b/i.test(pr.title ?? "") ? ["follow-up"] : []),
+    ];
 
     totals.agent += agent;
     totals.human += human;
@@ -262,6 +301,7 @@ function render(data, since, today) {
       red,
       reviewRounds(pr.body),
       bots,
+      coreLines(data.files[pr.number]),
       flags.join(", "),
     ];
     return `| ${values.join(" | ")} |`;
@@ -271,8 +311,8 @@ function render(data, since, today) {
     `Totals: ${pulls.length} PRs, ${totals.agent} agent commits, ${totals.human} human commits, ` +
       `${totals.runs} CI runs, ${totals.red} red runs, ${totals.bots} bot comments, ${totals.flagged} flagged.`,
     "",
-    "| PR | Title | Agent commits | Human commits | CI runs | Red runs | Review rounds | Bot comments | Flag |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| PR | Title | Agent commits | Human commits | CI runs | Red runs | Review rounds | Bot comments | Core lines | Flag |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...rows,
   );
   return lines.join("\n");

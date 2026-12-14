@@ -35,6 +35,7 @@ pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; e
 | `packages/harness/`                | Dev-only tests that check the harness config itself. See its `AGENTS.md`.             |
 | `packages/*`                       | Workspace packages. Picked up by `pnpm check` with no root config change.             |
 | `packages/test-utils/`             | Shared test helpers: network guard, `cleanEnv()`. See its `AGENTS.md`.                |
+| `docs/examples/`                   | Example sliced product spec; copy its shape, not its content.                         |
 | `docs/testing.md`                  | Test tiers, network guard, how to add a package's tests.                              |
 | `scripts/check.mjs`                | The check runner behind `pnpm check`.                                                 |
 | `.github/workflows/ci.yml`         | CI: `pnpm check` and the harness drills on every PR and push to `main`.               |
@@ -299,7 +300,7 @@ Known gaps:
 
 Spec: `docs/specs/learning-loop.md`. Turns hand fixes into harness rules, once a week.
 
-- **Collector:** `pnpm retro:collect --since YYYY-MM-DD [--repo owner/name]` runs `scripts/retro-collect.mjs`. Read-only, Node built-ins only. It reads merged PRs, their commits, check runs and comments through `gh api` and prints a Markdown table: agent and human commits, CI and red runs, review rounds, bot comments, and a `human fix` / `red CI` flag. Errors are one `retro-collect:` line and exit 1.
+- **Collector:** `pnpm retro:collect --since YYYY-MM-DD [--repo owner/name]` runs `scripts/retro-collect.mjs`. Read-only, Node built-ins only. It reads merged PRs, their commits, check runs and comments through `gh api` and prints a Markdown table: agent and human commits, CI and red runs, review rounds, bot comments, a `Core lines` column (lockfiles and `test/fixtures/` excluded; `?` without file stats), and a `human fix` / `red CI` / `follow-up` flag (`follow-up`: the title starts with `Record`). Errors are one `retro-collect:` line and exit 1.
 - **Weekly issue:** `.github/workflows/retro.yml` runs the collector Mondays at 15:00 UTC (and on `workflow_dispatch`) and opens a `Retro: week of <date>` issue labelled `retro`. It uses only `GITHUB_TOKEN`; no AI model runs in CI. Job timeout: 10 minutes (no agent runs there, so it is not in Limits).
 - **Retro:** a human runs the `retro` skill in session. It reads the issue, asks which tasks were fixed or steered by hand, finds each root cause, writes `docs/retros/<YYYY>-W<ww>.md` and adds to the lessons log in `docs/retros/README.md`. Small fixes go in the retro's PR; behaviour changes go through `write-spec`.
 - **Sandbox:** in a sandboxed session `GH_TOKEN` and `GITHUB_TOKEN` are hidden, so `pnpm retro:collect` may fail locally. Read the weekly issue instead, or run the collector where `gh` is signed in outside the sandbox.
