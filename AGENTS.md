@@ -267,6 +267,7 @@ Worktrees:
 
 - Each agent session works in its own worktree: `claude --worktree`, or a worktree under `.claude/worktrees/` (ignored by git, Prettier and ESLint).
 - Run `pnpm install` first in a new worktree.
+- Start every task from the latest `main`: `git fetch origin main`, branch from `origin/main` (or fast-forward the checkout), then `pnpm install`, before any other work. A stale checkout misses merged hooks and rules, and its `node_modules` no longer matches `package.json`, so the pre-commit check tries to reinstall and fails in the sandbox.
 
 Git inside the sandbox:
 
