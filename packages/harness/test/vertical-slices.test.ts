@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { headings, sectionText, tableUnder } from "../src/markdown.js";
@@ -355,5 +356,65 @@ describe("vertical-slices", () => {
       steps.some((s) => /\bCI\b/.test(s) && s.includes("git diff --numstat")),
       "a reviewer step says in CI to measure with `git diff --numstat`",
     ).toBe(true);
+  });
+
+  /** Text of the prompt from the line starting `startPrefix` up to the next line starting `endPrefix`. */
+  const promptPart = (startPrefix: string, endPrefix: string): string => {
+    const lines = read("docs/harness-bootstrap-prompt.md").split("\n");
+    const start = lines.findIndex((l) => l.startsWith(startPrefix));
+    if (start === -1) return "";
+    const rest = lines.slice(start + 1);
+    const end = rest.findIndex((l) => l.startsWith(endPrefix));
+    return (end === -1 ? rest : rest.slice(0, end)).join("\n");
+  };
+
+  it("AC-11: the bootstrap prompt's version line says 2.2", () => {
+    const prompt = read("docs/harness-bootstrap-prompt.md");
+    expect(prompt, "prompt exists").not.toBe("");
+    const line = prompt.split("\n").find((l) => /\bVersion \d/.test(l)) ?? "";
+    expect(line, "a line names the prompt's version").not.toBe("");
+    expect(line.match(/\bVersion \d+\.\d+/)?.[0], "version line").toBe("Version 2.2");
+  });
+
+  it("AC-11: section 0 says One slice per PR", () => {
+    const section = promptPart("## 0. ", "## 1. ");
+    expect(section, "section 0 found").not.toBe("");
+    expect(section).toContain("One slice per PR");
+  });
+
+  it("AC-11: Layer 2's Build lists the Slices section and the walking skeleton", () => {
+    const layer = promptPart("### Layer 2", "### Layer 3");
+    const build = layer.slice(layer.indexOf("**Build:**"), layer.indexOf("**Lessons:**"));
+    expect(layer, "Layer 2 found").not.toBe("");
+    expect(build.length, "Layer 2 has a Build list").toBeGreaterThan(0);
+    expect(build, "Build lists the Slices section").toMatch(/\bSlices\b/);
+    expect(build, "Build names the walking skeleton").toMatch(/walking skeleton/i);
+  });
+
+  it("AC-11: section 2's workflow loops per slice", () => {
+    const section = promptPart("## 2. ", "## 3. ");
+    expect(section, "section 2 found").not.toBe("");
+    expect(section, "workflow works one slice at a time").toMatch(/\bslice\b/i);
+    expect(section, "workflow loops").toMatch(/\b(each|every|per) slice\b/i);
+  });
+
+  it("AC-11: section 3 lists the slice check", () => {
+    const section = promptPart("## 3. ", "## 4. ");
+    expect(section, "section 3 found").not.toBe("");
+    expect(section, "Harness tests list the slice check").toMatch(/\bslice\b/i);
+  });
+
+  it("AC-11: docs/examples/sliced-feature-spec.md passes checkSpecSlices() and its slice 1 is a walking skeleton", async () => {
+    const example = "docs/examples/sliced-feature-spec.md";
+    expect(existsSync(join(repoRoot, example)), `${example} exists`).toBe(true);
+    const dir = mkdtempSync(join(tmpdir(), "sliced-example-"));
+    copyFileSync(join(repoRoot, example), join(dir, "sliced-feature-spec.md"));
+    const { checkSpecSlices } = await load();
+    expect(checkSpecSlices(dir, read("AGENTS.md"))).toEqual([]);
+
+    const rows = tableUnder(read(example), "Slices");
+    const first = rows.find((r) => r["#"] === "1");
+    expect(first, "slice 1 row").toBeDefined();
+    expect(first?.["What ships"], "slice 1 What ships").toMatch(/^Walking skeleton:/);
   });
 });

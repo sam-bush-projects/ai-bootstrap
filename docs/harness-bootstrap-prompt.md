@@ -2,7 +2,7 @@
 
 You are setting up an **AI-led development harness** in this repository. A harness is the set of files, checks, agents and rules that lets an AI coding agent plan, build, test and verify changes safely. The goal is to make the repository the agent's whole world: everything the agent needs lives in the repo and runs with one command, and a human stays in control of the one irreversible step (merging).
 
-This prompt describes a harness that was built and tested in two repositories (TypeScript projects using Claude Code and GitHub), and is updated by their retros. Version 2.1, 2026-12-13: see `docs/retros/2026-W50.md` in `sbush92/ai-bootstrap` for what changed and why (2.1 adds lessons from the other two projects' PR history). That repository is a worked example of every layer; read it when a layer is unclear. **Don't copy it file for file.** Learn what each layer is for, then design each layer for this repository's language, tools, size and risks. Where this prompt names a tool (pnpm, Vitest, ESLint, husky, Drizzle), use this repository's equivalent.
+This prompt describes a harness that was built and tested in two repositories (TypeScript projects using Claude Code and GitHub), and is updated by their retros. Version 2.2, 2026-12-13: see `docs/retros/2026-W50.md` in `sbush92/ai-bootstrap` for what changed and why (2.1 adds lessons from the other two projects' PR history; 2.2 adds vertical slices). That repository is a worked example of every layer; read it when a layer is unclear. **Don't copy it file for file.** Learn what each layer is for, then design each layer for this repository's language, tools, size and risks. Where this prompt names a tool (pnpm, Vitest, ESLint, husky, Drizzle), use this repository's equivalent.
 
 ---
 
@@ -25,7 +25,7 @@ These rules apply to every step below.
    Commit, push and open PRs only when the human asks.
 5. **Report honestly.** For each step, say what you ran and what the result was. Name skipped checks and anything a human must do by hand: create a label, add a secret, change a ruleset, install a package. Put those under "Risks" in the PR, **and** in the setup ledger (Layer 0), which outlives the PR.
 6. **One decision per question.** Each question names the exact step it approves ("commit and open the PR", "apply the plan"), offers 2–4 options and recommends one. An answer to one question never approves another step. Bundle routine approvals only where the human agrees to it (for example "approve the plan and open the PR when the check passes").
-7. **Keep changes small.** One layer per PR. Leave unrelated fixes for their own PR.
+7. **Keep changes small.** One slice per PR: a thin end-to-end part of a spec, not a whole layer. Leave unrelated fixes for their own PR.
 8. **Keep state in the repo.** A layer can outlive one session or usage window. The spec, the branch and the PR must hold enough state that "continue" is all a new session needs.
 9. **Close a layer before starting the next.** A layer is done when its PR is merged, its live procedures are recorded (or listed on the ledger with a reason), and its human setup is verified. Unverified setup piles up silently.
 
@@ -93,9 +93,11 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
   - Scope In and Out, where each Out item says where it goes instead;
   - Behaviour;
   - Acceptance criteria, naming each criterion's test file;
+  - Slices: a table (`#`, `ACs`, `What ships`, `Est. core lines`) that puts every criterion in exactly one slice. Slice 1 is the walking skeleton, the thinnest path through every part the spec needs;
   - Open questions, each with a default answer;
   - Decisions;
   - Dependencies.
+- Slice rules in the README: one slice is one PR; budgets for core lines (lockfiles and test fixtures excluded) and criteria per slice live in the Limits table; an example sliced spec shows the shape.
 - Name each test after its criterion, such as `it('AC-3: …')`, inside a `describe('<spec-slug>')`, so `grep "AC-3:"` finds the proof.
 - **Only implement `approved` specs.** Every harness layer below also gets its own spec.
 
@@ -343,7 +345,7 @@ A new worktree needs a dependency install first.
 
 ## 2. The workflow, once the harness exists
 
-For each feature:
+For each feature, then for each slice (steps 2 to 7 run once per slice, and the agent stops after each slice to ask the human):
 
 1. `write-spec`: a draft. A human approves it.
 2. `planner`: a plan. In the early phase, a human approves the plan too.
@@ -381,6 +383,7 @@ Keep a dev-only harness package or test folder whose tests check the harness con
 - CODEOWNERS;
 - the credential-shape scan;
 - the setup ledger's rows name commands that exist, and the live-procedure rows match the spec index;
+- every spec has a Slices table within the budgets (the slice check);
 - dependency rules between modules.
 
 These tests are what stop the harness drifting as agents edit it.

@@ -2,13 +2,13 @@
 
 Hand-written `--input` files for `scripts/retro-collect.mjs`. Written on 2026-12-11 for `docs/specs/learning-loop.md` (AC-1 to AC-6). Nothing here was fetched from GitHub or copied from a real PR. The SHAs are 64-hex values (this repo uses SHA-256 object IDs), made up for the fixtures.
 
-| Path                        | What it is                                                                       | Criteria         |
-| --------------------------- | -------------------------------------------------------------------------------- | ---------------- |
-| `week.json`                 | Three PRs merged since 2026-12-07, plus one closed unmerged and one merged older | AC-1, AC-3, AC-4 |
-| `shared-branch.json`        | Two PRs on one branch name, different SHAs; one SHA has a re-run check           | AC-2             |
-| `empty-week.json`           | One PR, merged 2026-12-05, before the window                                     | AC-5             |
-| `template-placeholder.json` | One PR whose body still has the PR template's `Reviewer (in session)` comment    | AC-4             |
-| `not-json.txt`              | Plain text, for the invalid-JSON error                                           | AC-6             |
+| Path                        | What it is                                                                      | Criteria                                |
+| --------------------------- | ------------------------------------------------------------------------------- | --------------------------------------- |
+| `week.json`                 | Four PRs merged since 2026-12-07, plus one closed unmerged and one merged older | AC-1, AC-3, AC-4; vertical-slices AC-10 |
+| `shared-branch.json`        | Two PRs on one branch name, different SHAs; one SHA has a re-run check          | AC-2                                    |
+| `empty-week.json`           | One PR, merged 2026-12-05, before the window                                    | AC-5                                    |
+| `template-placeholder.json` | One PR whose body still has the PR template's `Reviewer (in session)` comment   | AC-4                                    |
+| `not-json.txt`              | Plain text, for the invalid-JSON error                                          | AC-6                                    |
 
 ## Shape of the JSON files
 
@@ -27,22 +27,30 @@ It mirrors the REST responses `gh api` returns, keyed the way the collector fetc
   ],
   "commits": { "1": [{ "sha": "<64 hex>", "commit": { "message": "…" } }] },
   "checkRuns": { "<64 hex>": [{ "name": "check", "conclusion": "success" }] },
-  "comments": { "1": [{ "user": { "login": "github-actions[bot]" } }] }
+  "comments": { "1": [{ "user": { "login": "github-actions[bot]" } }] },
+  "files": { "1": [{ "filename": "src/a.ts", "additions": 3, "deletions": 1 }] }
 }
 ```
 
 ## What `week.json` implies (since 2026-12-07)
 
-| PR   | Agent commits | Human commits | CI runs | Red runs | Review rounds | Bot comments | Flag                |
-| ---- | ------------- | ------------- | ------- | -------- | ------------- | ------------ | ------------------- |
-| #101 | 2             | 0             | 3       | 0        | 2             | 0            | (none)              |
-| #102 | 1             | 1             | 3       | 2        | 1             | 0            | `human fix, red CI` |
-| #103 | 1             | 1             | 2       | 0        | ?             | 1            | (none)              |
+| PR   | Agent commits | Human commits | CI runs | Red runs | Review rounds | Bot comments | Core lines | Flag                |
+| ---- | ------------- | ------------- | ------- | -------- | ------------- | ------------ | ---------- | ------------------- |
+| #101 | 2             | 0             | 3       | 0        | 2             | 0            | 40         | (none)              |
+| #102 | 1             | 1             | 3       | 2        | 1             | 0            | 20         | `human fix, red CI` |
+| #103 | 1             | 1             | 2       | 0        | ?             | 1            | ?          | (none)              |
+| #104 | 1             | 0             | 1       | 0        | ?             | 0            | 10         | `follow-up`         |
 
 - #101: one agent commit marked by `Co-Authored-By: Claude …`, one by `Claude-Session:`. A `skipped` check run counts as a run, not a red run.
 - #102: an agent commit, then a human commit. Its first commit has a `failure` and a `cancelled` run.
 - #103: a human commit (its subject mentions Claude Code but has no trailer), then an agent commit. A human commit before the first agent commit is not a hand fix. No `Reviewer (in session)` line. One `[bot]` comment and one human comment.
-- #100 (`merged_at: null`) and #99 (merged 2026-12-04) are not in the output. Totals: 3 PRs, 4 agent commits, 2 human commits, 8 CI runs, 2 red runs, 1 bot comments, 1 flagged.
+- Core lines come from `files` (REST `pulls/{n}/files` shape), keyed by PR number. Additions plus deletions, minus lockfiles and `test/fixtures/` files.
+  - #101: `packages/x/src/widget.ts` 30+10 counts; `pnpm-lock.yaml` 400+100 and `packages/x/test/fixtures/widget.json` 200 do not: 40.
+  - #102: `parser.ts` 12+3 and `parser.test.ts` 5 (a test file, not a fixture) count: 20.
+  - #103: no `files` entry: `?`.
+  - #104: title starts with `Record`, so `follow-up`. One agent commit, one green check, no comments. 8+2: 10.
+  - #99 has 700 lines but is outside the window.
+- #100 (`merged_at: null`) and #99 (merged 2026-12-04) are not in the output. Totals: 4 PRs, 5 agent commits, 2 human commits, 9 CI runs, 2 red runs, 1 bot comments, 2 flagged.
 
 ## What `shared-branch.json` implies
 
