@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 ---
@@ -68,3 +68,5 @@ Product-owner decisions, dated.
 ## Live procedure results
 
 Filled in after merge for any live-procedure criterion: date, command, result, link.
+
+- **AC-5, 2026-12-16:** after PR 38 merged, ran `node scripts/retro-collect.mjs --since 2026-12-13 --repo sam-bush-projects/ai-bootstrap` in a cloud thread with `gh` signed in. PR 31 shows 1 agent and 0 human commits, PR 34 shows 2 agent and 0 human, and neither has a `human fix` flag (both had it before this change). Passed.
