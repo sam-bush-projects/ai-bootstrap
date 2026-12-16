@@ -6,7 +6,7 @@
 
 ## Status
 
-- **Exists:** this file, `CLAUDE.md`, the spec system (`docs/specs/`), the harness plan (`docs/harness-plan.md`), the human setup ledger (`docs/setup.md`), the check command, the pre-commit hook, CI, `packages/harness`, `packages/test-utils` (network guard, `cleanEnv()`), the test tiers (`docs/testing.md`), the subagents (`.claude/agents/`), the skills (`.claude/skills/`), the hooks (`.claude/hooks/`, `.claude/settings.json`), the read-only GitHub MCP server (`.mcp.json`), the PR loop (PR template, AI reviewer, CODEOWNERS, ruleset file), the guardrails (sandbox, permission rules, credential scan) and the learning loop (retro collector, weekly retro workflow, `retro` skill, `docs/retros/`) and the setup check (`pnpm setup:check`).
+- **Exists:** this file, `CLAUDE.md`, the spec system (`docs/specs/`), the harness plan (`docs/harness-plan.md`), the human setup ledger (`docs/setup.md`), the check command, the pre-commit hook, CI, `packages/harness`, `packages/test-utils` (network guard, `cleanEnv()`), the test tiers (`docs/testing.md`), the subagents (`.claude/agents/`), the skills (`.claude/skills/`), the hooks (`.claude/hooks/`, `.claude/settings.json`), the read-only GitHub MCP server (`.mcp.json`), the PR loop (PR template, AI reviewer, CODEOWNERS, ruleset file), the guardrails (sandbox, permission rules, credential scan) and the learning loop (retro collector, weekly retro workflow, `retro` skill, `docs/retros/`), the setup check (`pnpm setup:check`) and the golden slice (`docs/examples/golden-slice/`).
 - **Planned:** everything else, one layer per PR, in the order in `docs/harness-plan.md`. Commands below marked _planned_ do not work yet.
 
 ## Commands
@@ -35,7 +35,7 @@ pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; e
 | `packages/harness/`                | Dev-only tests that check the harness config itself. See its `AGENTS.md`.             |
 | `packages/*`                       | Workspace packages. Picked up by `pnpm check` with no root config change.             |
 | `packages/test-utils/`             | Shared test helpers: network guard, `cleanEnv()`. See its `AGENTS.md`.                |
-| `docs/examples/`                   | Example sliced product spec; copy its shape, not its content.                         |
+| `docs/examples/`                   | Example sliced spec and the golden slice that builds it. See Golden slice.            |
 | `docs/testing.md`                  | Test tiers, network guard, how to add a package's tests.                              |
 | `scripts/check.mjs`                | The check runner behind `pnpm check`.                                                 |
 | `.github/workflows/ci.yml`         | CI: `pnpm check` and the harness drills on every PR and push to `main`.               |
@@ -61,6 +61,16 @@ pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; e
 - Any package may use `@ai-bootstrap/test-utils` as a dev dependency. `test-utils` imports no workspace package.
 - Product packages (added by projects that copy the template) never import harness code.
 - Shared invariants (pricing math, state transitions, permissions) live in domain modules. Slice handlers call them and never re-implement them.
+
+## Golden slice
+
+The reference slice: new features copy its file structure. A project replaces it with its own first real slice. `checkGoldenSlice()` checks these lines.
+
+- `docs/examples/sliced-feature-spec.md` — spec
+- `docs/examples/golden-slice/domain.ts` — domain
+- `docs/examples/golden-slice/handler.ts` — handler
+- `packages/harness/test/golden-slice.test.ts` — test
+- `docs/examples/golden-slice/README.md` — doc
 
 ## Conventions
 
