@@ -3,14 +3,14 @@
 // runs on those commits and their issue comments through `gh api` (REST), and
 // prints a Markdown summary. `--input` reads the same data from a JSON file and
 // never calls the network. Node built-ins only, so it runs before `pnpm install`.
-// Spec: docs/specs/learning-loop.md.
+// Spec: docs/specs/learning-loop.md; agent commits: docs/specs/agent-commits.md.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { isCoreFile } from "./core-lines.mjs";
 
 /**
  * @typedef {{ number: number, title: string, body?: string | null, merged_at?: string | null }} Pull
- * @typedef {{ sha: string, commit: { message: string } }} Commit
+ * @typedef {{ sha: string, commit: { message: string, author?: { email?: string | null } | null } }} Commit
  * @typedef {{ name?: string, conclusion?: string | null }} CheckRun
  * @typedef {{ user?: { login?: string } | null }} Comment
  * @typedef {{ filename: string, additions?: number, deletions?: number }} PrFile
@@ -25,8 +25,20 @@ import { isCoreFile } from "./core-lines.mjs";
 
 const RED = new Set(["failure", "timed_out", "cancelled"]);
 const AGENT_COMMIT = [/^Co-Authored-By: Claude/im, /^Claude-Session:/m];
+const AGENT_AUTHORS = ["noreply@anthropic.com"];
 
 class RetroError extends Error {}
+
+/**
+ * True when the commit's author email is an agent's, or its message has an agent trailer.
+ * @param {Commit["commit"] | undefined} commit
+ * @returns {boolean}
+ */
+function isAgentCommit(commit) {
+  const email = commit?.author?.email?.toLowerCase();
+  if (email && AGENT_AUTHORS.includes(email)) return true;
+  return AGENT_COMMIT.some((re) => re.test(commit?.message ?? ""));
+}
 
 /**
  * Parses the command line.
@@ -267,8 +279,7 @@ function render(data, since, today) {
     let human = 0;
     let humanFix = false;
     for (const { commit } of commits) {
-      const msg = commit?.message ?? "";
-      if (AGENT_COMMIT.some((re) => re.test(msg))) agent++;
+      if (isAgentCommit(commit)) agent++;
       else {
         human++;
         if (agent > 0) humanFix = true;

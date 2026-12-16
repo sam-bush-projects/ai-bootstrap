@@ -50,7 +50,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
    git status
    ```
 
-5. Commit with the message written in the same command. Never reuse a message file from an earlier commit:
+5. Commit with the message written in the same command. Never reuse a message file from an earlier commit. In a cloud session, commits are already authored as `Claude <noreply@anthropic.com>`:
 
    ```sh
    git commit -F - <<'EOF'
@@ -58,7 +58,14 @@ You take a finished, checked change to an open pull request. A human merges it. 
 
    <Why the change was made, and what it covers. Name the spec.>
 
-   <Attribution lines, if the session gives any.>
+   EOF
+   ```
+
+   In a local session, mark the commit as the agent's with `--author`. The human's key still signs it:
+
+   ```sh
+   git commit --author "Claude <noreply@anthropic.com>" -F - <<'EOF'
+   <same message>
    EOF
    ```
 

@@ -49,3 +49,4 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | setup-check     | AC-7        | `pnpm setup:check` where `gh` is signed in, after merge   | done 2026-12-13: 5 ok, 0 fail, exit 0               |
 | vertical-slices | AC-12       | `pnpm retro:collect` where `gh` is signed in, after merge | failed 2026-12-16 (PR 24 at 441 core lines)         |
 | pre-push-review | AC-10       | A local session on the `claude` VM with the hooks loaded  | pending                                             |
+| agent-commits   | AC-5        | `pnpm retro:collect` after merge, `gh` signed in          | pending                                             |

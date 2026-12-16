@@ -207,3 +207,37 @@ describe("vertical-slices", () => {
     expect(result.stdout, detail(result)).toContain("2 flagged.");
   });
 });
+
+describe("agent-commits", () => {
+  it("AC-1: a commit authored by noreply@anthropic.com with no trailer counts as an agent commit", () => {
+    const result = collectOk("agent-author.json");
+    const r = row(result.stdout, 201);
+    expect(r, `row for #201\n${detail(result)}`).toBeDefined();
+    expect(r?.["Agent commits"], `#201 agent commits\n${detail(result)}`).toBe("1");
+    expect(r?.["Human commits"], "#201 human commits").toBe("0");
+  });
+
+  it("AC-2: a Co-Authored-By: Claude trailer still marks an agent commit; a commit with neither is human", () => {
+    const result = collectOk("agent-author.json");
+    const r = row(result.stdout, 202);
+    expect(r, `row for #202\n${detail(result)}`).toBeDefined();
+    expect(r?.["Agent commits"], `#202 trailer commit is agent\n${detail(result)}`).toBe("1");
+    expect(r?.["Human commits"], "#202 commit with neither is human").toBe("1");
+  });
+
+  it("AC-3: an author-only agent commit then a human commit is flagged `human fix`, matching the author email in any case", () => {
+    const result = collectOk("agent-author.json");
+    const r = row(result.stdout, 203);
+    expect(r?.["Agent commits"], `#203 agent commits\n${detail(result)}`).toBe("1");
+    expect(r?.["Human commits"], "#203 human commits").toBe("1");
+    expect(r?.Flag, `#203 flag\n${detail(result)}`).toBe("human fix");
+  });
+
+  it("AC-3: a PR with only author-only agent commits has no `human fix` flag", () => {
+    const result = collectOk("agent-author.json");
+    const r = row(result.stdout, 204);
+    expect(r?.["Agent commits"], `#204 agent commits\n${detail(result)}`).toBe("2");
+    expect(r?.["Human commits"], "#204 human commits").toBe("0");
+    expect(NO_FLAG, `#204 flag\n${detail(result)}`).toContain(r?.Flag);
+  });
+});
