@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root, harness]
 ---
@@ -94,4 +94,8 @@ The in-session `reviewer` is a step in `open-pr` and `implement-spec`, but nothi
 
 ## Live procedure results
 
-Filled in after merge.
+- **AC-10, 2026-12-16:** on the `claude` VM in `~/repositories/ai-bootstrap`, in a Claude Code session started in the repo (hooks and sandbox loaded), on a scratch branch `scratch/review-gate-live` from `origin/main` with one new file, committed as `c993f19`.
+  - Push without a review: denied with `review-gate: denied: no passing in-session review of the content you are pushing (tree 1548e7c). Run the reviewer subagent with only the spec path and the base ref, fix any blocking findings, commit, and push again.`
+  - The `reviewer`, given only the spec path and `origin/main`, reported `complete` with no blocking findings. `ls .claude/reviews/` then showed one file, `1548e7c2…22cd.json`, matching the tree in the denial.
+  - The second `git push origin scratch/review-gate-live` succeeded (`* [new branch]`). `git push origin --delete scratch/review-gate-live` was allowed without a record, and both scratch branches were deleted.
+  - Passed.

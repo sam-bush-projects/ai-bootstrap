@@ -48,5 +48,5 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | learning-loop   | AC-12       | A retro run with the `retro` skill                        | done 2026-12-13 (`docs/retros/2026-W50.md`, PR #19) |
 | setup-check     | AC-7        | `pnpm setup:check` where `gh` is signed in, after merge   | done 2026-12-13: 5 ok, 0 fail, exit 0               |
 | vertical-slices | AC-12       | `pnpm retro:collect` where `gh` is signed in, after merge | failed 2026-12-16 (PR 24 at 441 core lines)         |
-| pre-push-review | AC-10       | A local session on the `claude` VM with the hooks loaded  | pending                                             |
+| pre-push-review | AC-10       | A local session on the `claude` VM with the hooks loaded  | done 2026-12-16                                     |
 | agent-commits   | AC-5        | `pnpm retro:collect` after merge, `gh` signed in          | done 2026-12-16                                     |
