@@ -33,10 +33,10 @@ Shoppers who order many of one item pay full price. The shop wants a bulk discou
 
 ## Acceptance criteria
 
-- **AC-1:** Given a line of 10 units at 1000 cents, when `applyBulkDiscount` runs, then the discount is 1000 cents. — `domain.test.ts`
-- **AC-2:** Given a line of 9 units, when it runs, then the discount is 0. — `domain.test.ts`
-- **AC-3:** Given two lines, when `POST /orders/price` runs, then `totalCents` and `discountCents` sum the lines. — `handler.test.ts`
-- **AC-4:** Given a line with quantity 0, when `POST /orders/price` runs, then the response is 400. — `handler.test.ts`
+- **AC-1:** Given a line of 10 units at 1000 cents, when `applyBulkDiscount` runs, then the discount is 1000 cents. — `packages/harness/test/golden-slice.test.ts`
+- **AC-2:** Given a line of 9 units, when it runs, then the discount is 0. — `packages/harness/test/golden-slice.test.ts`
+- **AC-3:** Given two lines, when `POST /orders/price` runs, then `totalCents` and `discountCents` sum the lines. — `packages/harness/test/golden-slice.test.ts`
+- **AC-4:** Given a line with quantity 0, when `POST /orders/price` runs, then the response is 400. — `packages/harness/test/golden-slice.test.ts`
 - **AC-5:** Given a priced order, when the summary renders, then it shows a discount line only when `discountCents` is above 0. — `summary.test.tsx`
 
 ## Slices
