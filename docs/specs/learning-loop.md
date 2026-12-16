@@ -81,7 +81,7 @@ The harness has rules, skills, hooks and checks, but nothing turns its own mista
 
 All test files are in `packages/harness/test/`. Fixtures are in `packages/harness/test/fixtures/retro/`.
 
-- **AC-1:** Given the fixture `week.json` (three merged PRs), when `retro-collect.mjs --since 2026-12-07 --input week.json` runs (with `cleanEnv()`), then it exits 0, prints the `## Retro data:` heading, and prints a row per PR with the agent commits, human commits, CI runs, red runs, review rounds and bot comments the fixture implies. — `retro-collect.test.ts`
+- **AC-1:** Given the fixture `week.json` (four merged PRs), when `retro-collect.mjs --since 2026-12-07 --input week.json` runs (with `cleanEnv()`), then it exits 0, prints the `## Retro data:` heading, and prints a row per PR with the agent commits, human commits, CI runs, red runs, review rounds and bot comments the fixture implies. — `retro-collect.test.ts`
 - **AC-2:** Given a fixture where two PRs share one branch name, and one commit has a re-run check, when the collector runs, then each PR's CI runs count only the check runs on its own commit SHAs. — `retro-collect.test.ts`
 - **AC-3:** Given a PR whose human commit comes after an agent commit, then its row is flagged `human fix`. Given a PR with only agent commits and no red runs, then its row has no flag. — `retro-collect.test.ts`
 - **AC-4:** Given a PR body with no `Reviewer (in session)` line, then its review rounds show `?`. Given `round 2 of 2`, they show `2`. — `retro-collect.test.ts`
@@ -140,6 +140,7 @@ Product-owner decisions, dated.
   - check runs are fetched with `filter=all`, so re-runs count;
   - commits are read in API order;
   - a future `--since` is valid and finds no PRs, and a repository that cannot be found is a `retro-collect:` error.
+- 2026-12-16: vertical-slices AC-10 (PR 31) added a fourth PR to `week.json` and a `Core lines` column before Flag. AC-1 now says four merged PRs; its test already checks them.
 
 ## Dependencies
 
