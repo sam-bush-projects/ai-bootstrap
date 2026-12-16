@@ -59,4 +59,5 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 | [vertical-slices](vertical-slices.md)               | harness | root, harness             | implemented (AC-12 failed: slice 1 over budget)                              |
 | [pre-push-review](pre-push-review.md)               | harness | root, harness             | implemented                                                                  |
 | [agent-commits](agent-commits.md)                   | harness | root, harness             | implemented                                                                  |
+| [agent-setup](agent-setup.md)                       | harness | root, harness             | draft                                                                        |
 | [merge-main-before-push](merge-main-before-push.md) | harness | root, harness             | approved                                                                     |
