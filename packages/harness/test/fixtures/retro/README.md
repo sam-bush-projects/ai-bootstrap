@@ -9,6 +9,7 @@ Hand-written `--input` files for `scripts/retro-collect.mjs`. Written on 2026-12
 | `empty-week.json`           | One PR, merged 2026-12-05, before the window                                    | AC-5                                    |
 | `template-placeholder.json` | One PR whose body still has the PR template's `Reviewer (in session)` comment   | AC-4                                    |
 | `not-json.txt`              | Plain text, for the invalid-JSON error                                          | AC-6                                    |
+| `agent-author.json`         | Four PRs whose commits differ by author email and trailer                       | agent-commits AC-1 to AC-3              |
 
 ## Shape of the JSON files
 
@@ -58,3 +59,16 @@ It mirrors the REST responses `gh api` returns, keyed the way the collector fetc
 - #110: one commit, whose `check` failed and was re-run green: 2 CI runs, 1 red.
 - #111: two commits, with 2 and 1 check runs (one `timed_out`): 3 CI runs, 1 red.
 - Matching by branch name would give both PRs 5 runs.
+
+## What `agent-author.json` implies (since 2026-12-07)
+
+Written on 2026-12-16 for `docs/specs/agent-commits.md` (AC-1 to AC-3). Commits carry `commit.author.email`, as in REST `pulls/{n}/commits`.
+
+| PR   | Agent commits | Human commits | Flag        | Why                                                                                    |
+| ---- | ------------- | ------------- | ----------- | -------------------------------------------------------------------------------------- |
+| #201 | 1             | 0             | (none)      | Author `noreply@anthropic.com`, no trailer (AC-1)                                      |
+| #202 | 1             | 1             | `human fix` | `Co-Authored-By: Claude` trailer with a human email; then a commit with neither (AC-2) |
+| #203 | 1             | 1             | `human fix` | Author `NoReply@Anthropic.com` (case-insensitive), then a human commit (AC-3)          |
+| #204 | 2             | 0             | (none)      | Only author-only agent commits (AC-3)                                                  |
+
+All check runs are green. Totals: 4 PRs, 5 agent commits, 2 human commits, 2 flagged.

@@ -213,3 +213,16 @@ describe("skills", () => {
     }
   });
 });
+
+describe("agent-commits", () => {
+  it('AC-4: open-pr step 5 commits local sessions with --author "Claude <noreply@anthropic.com>" and names no Co-Authored-By trailer', () => {
+    const steps = sectionText(skill("open-pr"), "Steps");
+    const start = steps.indexOf("5. ");
+    const end = steps.indexOf("6. ", start);
+    expect(start, "Steps has a step 5").toBeGreaterThanOrEqual(0);
+    expect(end, "Steps has a step 6 after it").toBeGreaterThan(start);
+    const step5 = steps.slice(start, end);
+    expect(step5).toContain('--author "Claude <noreply@anthropic.com>"');
+    expect(step5).not.toContain("Co-Authored-By");
+  });
+});
