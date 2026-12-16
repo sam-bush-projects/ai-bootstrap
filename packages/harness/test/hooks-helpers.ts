@@ -67,7 +67,8 @@ export interface GitRepo {
 
 /**
  * A git repo on branch `feature` with one commit (`.gitignore` listing
- * `.claude/reviews/`, and `a.txt`). Made in `dir` if given, else in a new temp
+ * `.claude/reviews/`, and `a.txt`), and a `refs/remotes/origin/main` ref at
+ * that commit, so `review-gate` sees the branch as up to date. Made in `dir` if given, else in a new temp
  * directory that is pushed onto `tmpDirs` for the caller to remove.
  */
 export function makeGitRepo(tmpDirs: string[], dir?: string): GitRepo {
@@ -101,6 +102,7 @@ export function makeGitRepo(tmpDirs: string[], dir?: string): GitRepo {
   writeFileSync(join(repo, "a.txt"), "one\n");
   git("add", ".gitignore", "a.txt");
   git("commit", "-q", "--no-verify", "-m", "baseline");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
   return { dir: repo, git };
 }
 
