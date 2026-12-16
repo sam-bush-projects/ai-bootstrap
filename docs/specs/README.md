@@ -56,5 +56,5 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 | [guardrails](guardrails.md)                 | harness | root, harness             | approved (AC-9 step 8, AC-14 pending after merge; AC-14 passed before merge) |
 | [learning-loop](learning-loop.md)           | harness | root, harness             | implemented                                                                  |
 | [setup-check](setup-check.md)               | harness | root, harness             | implemented                                                                  |
-| [vertical-slices](vertical-slices.md)       | harness | root, harness             | approved (slice 5 to build; AC-12 pending after merge)                       |
+| [vertical-slices](vertical-slices.md)       | harness | root, harness             | approved (AC-12 pending after merge)                                         |
 | [pre-push-review](pre-push-review.md)       | harness | root, harness             | approved (AC-10 pending after merge)                                         |

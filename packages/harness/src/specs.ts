@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { readLimit } from "../../../scripts/core-lines.mjs";
 import { parseFrontmatter, sectionText, tableUnder } from "./markdown.js";
 
@@ -115,6 +116,42 @@ export function checkSpecSlices(specsDir: string, agentsMd: string): string[] {
       const count = seen.get(ac) ?? 0;
       if (count === 0) errors.push(`${file}: ${ac} is in no slice`);
       if (count > 1) errors.push(`${file}: ${ac} is in more than one slice`);
+    }
+  }
+  return errors;
+}
+
+const GOLDEN_LINE = /^- `([^`]+)` — (spec|domain|handler|test|doc)\b/;
+const GOLDEN_REQUIRED = ["spec", "domain", "handler", "test"] as const;
+
+/**
+ * Checks the `## Golden slice` section of `agentsMd`: every listed path exists
+ * under `root`, the spec, domain, handler and test roles are all listed, and the
+ * spec passes checkSpecSlices(). Messages start with "golden slice:".
+ */
+export function checkGoldenSlice(root: string, agentsMd: string): string[] {
+  const lines = sectionText(agentsMd, "Golden slice")
+    .split("\n")
+    .map((l) => GOLDEN_LINE.exec(l.trim()))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .map((m) => ({ path: m[1]!, role: m[2]! }));
+  const errors: string[] = [];
+  for (const { path, role } of lines) {
+    if (!existsSync(join(root, path)))
+      errors.push(`golden slice: ${path} (${role}) does not exist`);
+  }
+  for (const role of GOLDEN_REQUIRED) {
+    if (!lines.some((l) => l.role === role)) errors.push(`golden slice: no ${role} role`);
+  }
+  for (const { path } of lines.filter((l) => l.role === "spec")) {
+    const full = join(root, path);
+    if (!existsSync(full)) continue;
+    const dir = mkdtempSync(join(tmpdir(), "golden-slice-"));
+    try {
+      copyFileSync(full, join(dir, basename(path)));
+      for (const problem of checkSpecSlices(dir, agentsMd)) errors.push(`golden slice: ${problem}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   }
   return errors;

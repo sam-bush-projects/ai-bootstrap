@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { headings, sectionText, tableUnder } from "../src/markdown.js";
 import { repoRoot } from "../src/repo.js";
@@ -81,6 +81,30 @@ function tableHeaderAfter(text: string, marker: string): string[] {
     .split("|")
     .map((c) => c.trim());
 }
+
+/** checkGoldenSlice() from src/specs.ts. Loaded per test, so each test fails on its own. */
+const loadGolden = async () => {
+  const mod = (await import("../src/specs.js")) as Record<string, unknown>;
+  const check = mod["checkGoldenSlice"];
+  expect(typeof check, "src/specs.ts exports checkGoldenSlice()").toBe("function");
+  return check as (root: string, agentsMd: string) => string[];
+};
+const goldenFixtures = join(repoRoot, "packages/harness/test/fixtures/golden-slice");
+
+/** `- \`<path>\` — <role>` lines of the `## Golden slice` section. */
+function goldenLines(agentsMd: string): Array<{ path: string; role: string }> {
+  return sectionText(agentsMd, "Golden slice")
+    .split("\n")
+    .map((l) => /^- `([^`]+)` — (spec|domain|handler|test|doc)\b/.exec(l.trim()))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .map((m) => ({ path: m[1]!, role: m[2]! }));
+}
+
+const GOLDEN_CASES: Array<{ dir: string; wanted: string[] }> = [
+  { dir: "missing-path", wanted: ["docs/walkthrough.md", "does not exist"] },
+  { dir: "missing-domain", wanted: ["domain", "role"] },
+  { dir: "no-skeleton", wanted: ["order-discounts.md", "Walking skeleton:"] },
+];
 
 const BAD_CASES: Array<{ dir: string; wanted: string[] }> = [
   { dir: "no-table", wanted: ["no-table.md", "no Slices table"] },
@@ -416,5 +440,105 @@ describe("vertical-slices", () => {
     const first = rows.find((r) => r["#"] === "1");
     expect(first, "slice 1 row").toBeDefined();
     expect(first?.["What ships"], "slice 1 What ships").toMatch(/^Walking skeleton:/);
+  });
+
+  it("AC-13: the repo's AGENTS.md Golden slice section lists spec, domain, handler and test, and passes checkGoldenSlice()", async () => {
+    const agentsMd = read("AGENTS.md");
+    const lines = goldenLines(agentsMd);
+    expect(
+      lines.length,
+      "AGENTS.md has ## Golden slice with `- `<path>` — <role>` lines",
+    ).toBeGreaterThan(0);
+    const roles = lines.map((l) => l.role);
+    for (const role of ["spec", "domain", "handler", "test"])
+      expect(roles, `Golden slice has a ${role} line`).toContain(role);
+
+    const checkGoldenSlice = await loadGolden();
+    expect(checkGoldenSlice(repoRoot, agentsMd)).toEqual([]);
+  });
+
+  for (const c of GOLDEN_CASES) {
+    it(`AC-13: the golden-slice ${c.dir} fixture gives exactly one message containing ${c.wanted.join(", ")}`, async () => {
+      const root = join(goldenFixtures, c.dir);
+      const checkGoldenSlice = await loadGolden();
+      const problems = checkGoldenSlice(root, readFileSync(join(root, "AGENTS.md"), "utf8"));
+      expect(problems, `${c.dir}: exactly one message`).toHaveLength(1);
+      expect(problems[0], `${c.dir}: message starts with "golden slice:"`).toMatch(
+        /^golden slice:/,
+      );
+      for (const text of c.wanted)
+        expect(problems[0], `${c.dir}: message names "${text}"`).toContain(text);
+    });
+  }
+
+  it("AC-13: write-spec Read first and the planner Steps name the golden slice, and the planner copies its file structure", () => {
+    const readFirst = sectionText(read(".claude/skills/write-spec/SKILL.md"), "Read first");
+    expect(readFirst, "write-spec has ## Read first").not.toBe("");
+    expect(readFirst, "write-spec Read first names the golden slice").toMatch(/golden slice/i);
+
+    const steps = numberedItems(sectionText(read(".claude/agents/planner.md"), "Steps"));
+    expect(steps.length, "planner has numbered Steps").toBeGreaterThan(0);
+    expect(
+      steps.some((s) => /golden slice/i.test(s)),
+      "a planner step names the golden slice",
+    ).toBe(true);
+    expect(
+      steps.some(
+        (s) => /golden slice/i.test(s) && /\bstructure\b/i.test(s) && /\b(copy|copies)\b/i.test(s),
+      ),
+      "a planner step copies the golden slice's file structure",
+    ).toBe(true);
+  });
+
+  it("AC-13: the golden-slice handler imports its rule from the domain file and has no copy of it", () => {
+    const lines = goldenLines(read("AGENTS.md"));
+    const domainPath = lines.find((l) => l.role === "domain")?.path;
+    const handlerPath = lines.find((l) => l.role === "handler")?.path;
+    expect(domainPath, "Golden slice has a domain line").toBeDefined();
+    expect(handlerPath, "Golden slice has a handler line").toBeDefined();
+    const domain = read(domainPath!);
+    const handler = read(handlerPath!);
+    expect(domain, `${domainPath} exists and is not empty`).not.toBe("");
+    expect(handler, `${handlerPath} exists and is not empty`).not.toBe("");
+
+    const exported = [
+      ...domain.matchAll(/^export\s+(?:async\s+)?(?:function\*?|const|let)\s+(\w+)/gm),
+    ].map((m) => m[1]!);
+    expect(exported.length, `${domainPath} exports its rule`).toBeGreaterThan(0);
+
+    // The handler imports at least one exported name from a specifier that resolves to the domain file.
+    const domainAbs = join(repoRoot, domainPath!).replace(/\.ts$/, "");
+    const imported = [
+      ...handler.matchAll(/^import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+["']([^"']+)["']/gm),
+    ]
+      .filter((m) => {
+        const target = join(repoRoot, dirname(handlerPath!), m[2]!).replace(/\.(js|ts)$/, "");
+        return target === domainAbs;
+      })
+      .flatMap((m) => m[1]!.split(",").map((n) => n.trim().split(/\s+as\s+/)[0]!));
+    expect(
+      exported.some((name) => imported.includes(name)),
+      `${handlerPath} imports one of ${exported.join(", ")} from ${domainPath}`,
+    ).toBe(true);
+
+    for (const name of exported) {
+      expect(handler, `${handlerPath} declares no copy of the domain's ${name}`).not.toMatch(
+        new RegExp(`\\b(?:function\\*?|const|let|var)\\s+${name}\\b`),
+      );
+    }
+
+    // No line of the domain's rule appears in the handler (a pasted copy).
+    const ruleLines = domain
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(
+        (l) =>
+          l.length >= 20 && !/^(import|export|\/\/|\/\*|\*)/.test(l) && !/^[{}()[\];,]+$/.test(l),
+      );
+    const handlerLines = new Set(handler.split("\n").map((l) => l.trim()));
+    for (const line of ruleLines)
+      expect(handlerLines.has(line), `${handlerPath} repeats the domain line "${line}"`).toBe(
+        false,
+      );
   });
 });
