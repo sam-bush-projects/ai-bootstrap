@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 ---
@@ -132,3 +132,5 @@ Product-owner decisions, dated.
 ## Live procedure results
 
 Filled in after merge for any live-procedure criterion: date, command, result, link.
+
+- **AC-12, 2026-12-16:** after slice 5 merged, ran `node scripts/retro-collect.mjs --since 2026-12-13 --repo sam-bush-projects/ai-bootstrap` in a cloud thread with `gh` signed in. No vertical-slices PR has a `follow-up` flag. Core lines: [PR 24](https://github.com/sam-bush-projects/ai-bootstrap/pull/24) (slice 1) 441, PR 27 193, PR 30 399, PR 31 255, PR 34 341. **Failed:** slice 1 is over the 400 budget. It merged before `pnpm slice:size` and the `open-pr` stop existed (slice 3), and its estimate was 380. The product owner chose to record it as failed (2026-12-16).
