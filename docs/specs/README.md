@@ -79,3 +79,4 @@ Too small:
 | [merge-main-before-push](merge-main-before-push.md) | harness | root, harness             | approved (AC-5 pending after merge)                                          |
 | [slice-sizing](slice-sizing.md)                     | harness | root, harness             | approved                                                                     |
 | [cross-pr-conflicts](cross-pr-conflicts.md)         | harness | root, harness             | approved                                                                     |
+| [conflict-autofix](conflict-autofix.md)             | harness | root, harness             | draft                                                                        |
