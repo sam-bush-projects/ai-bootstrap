@@ -9,7 +9,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
 
 ## Read first
 
-- `AGENTS.md`: Definition of done, Boundaries, Limits, and the SHA-256 note under Conventions.
+- `AGENTS.md` (in context): Definition of done, Boundaries, Limits, and the SHA-256 note under Conventions.
 - The spec the change implements, in `docs/specs/`. Its acceptance criteria go into the PR body.
 - `.claude/agents/reviewer.md`: the in-session review in step 2.
 - `.github/workflows/ci.yml`: what CI runs, so you know which check failed and how to reproduce it.

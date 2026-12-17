@@ -10,7 +10,7 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
 ## Read first
 
 - The spec. Its frontmatter must say `status: approved`.
-- `AGENTS.md`: Subagents, Limits, Definition of done, Boundaries.
+- `AGENTS.md` (in context): Subagents, Limits, Definition of done, Boundaries.
 - `docs/specs/subagents.md`: what each agent gets and returns.
 - The agent files: `.claude/agents/planner.md`, `.claude/agents/test-writer.md`, `.claude/agents/implementer.md`, `.claude/agents/reviewer.md`.
 
