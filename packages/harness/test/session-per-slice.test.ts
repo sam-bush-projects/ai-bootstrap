@@ -211,6 +211,14 @@ describe("session-per-slice", () => {
         ],
         /branch/i,
       ],
+      [
+        "a merged row with no branch",
+        [
+          ["1", "merged", ""],
+          ["2", "not started", ""],
+        ],
+        /branch/i,
+      ],
     ];
     for (const [name, rows, problem] of cases) {
       const errors = run(rows);
