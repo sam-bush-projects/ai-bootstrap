@@ -80,3 +80,4 @@ Too small:
 | [slice-sizing](slice-sizing.md)                     | harness | root, harness             | approved                                                                     |
 | [template-sync](template-sync.md)                   | harness | root, harness             | approved (AC-8 pending after merge)                                          |
 | [cross-pr-conflicts](cross-pr-conflicts.md)         | harness | root, harness             | approved                                                                     |
+| [conflict-autofix](conflict-autofix.md)             | harness | root, harness             | draft                                                                        |
