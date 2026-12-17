@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 ---
@@ -87,3 +87,6 @@ Product-owner decisions, dated.
 ## Live procedure results
 
 Filled in after merge for any live-procedure criterion: date, command, result, link.
+
+- **AC-4, 2026-12-17:** after PR 44 merged, ran `curl -fsS https://raw.githubusercontent.com/sam-bush-projects/ai-bootstrap/main/bootstrap.md | head -1` in a cloud thread. It printed `# Bootstrap an AI-led repo with ai-bootstrap` and exited 0. Passed.
+- **AC-5, 2026-12-17:** the maintainer sent the one-line prompt to a fresh Claude Code session. It fetched the file, said it would ask a few questions first and not write any files or create any repository until answered, and ran one shell command (the fetch). Passed.
