@@ -392,12 +392,16 @@ describe("vertical-slices", () => {
     return (end === -1 ? rest : rest.slice(0, end)).join("\n");
   };
 
-  it("AC-11: the bootstrap prompt's version line says 2.2", () => {
+  // slice-sizing AC-7 moved the prompt to 2.3 (slice-sizing Decisions, 2026-12-17): 2.2 or later passes.
+  it("AC-11: the bootstrap prompt's version line says 2.2 or later", () => {
     const prompt = read("docs/harness-bootstrap-prompt.md");
     expect(prompt, "prompt exists").not.toBe("");
     const line = prompt.split("\n").find((l) => /\bVersion \d/.test(l)) ?? "";
     expect(line, "a line names the prompt's version").not.toBe("");
-    expect(line.match(/\bVersion \d+\.\d+/)?.[0], "version line").toBe("Version 2.2");
+    const m = line.match(/\bVersion (\d+)\.(\d+)/);
+    expect(m, "version line has Version <major>.<minor>").not.toBeNull();
+    const version = Number(m?.[1]) * 100 + Number(m?.[2]);
+    expect(version, `${m?.[0]} is 2.2 or later`).toBeGreaterThanOrEqual(202);
   });
 
   it("AC-11: section 0 says One slice per PR", () => {
