@@ -80,3 +80,4 @@ Too small:
 | [slice-sizing](slice-sizing.md)                     | harness | root, harness             | approved                                                                     |
 | [session-per-slice](session-per-slice.md)           | harness | root, harness             | approved                                                                     |
 | [cross-pr-conflicts](cross-pr-conflicts.md)         | harness | root, harness             | approved                                                                     |
+| [conflict-autofix](conflict-autofix.md)             | harness | root, harness             | draft                                                                        |
