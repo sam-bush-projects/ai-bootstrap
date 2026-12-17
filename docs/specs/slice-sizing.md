@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 ---
@@ -96,6 +96,7 @@ Product-owner decisions, dated.
 
 - 2026-12-16: approved with every default: target 400 and hard cap 600; no stop between target and cap, the PR's Risks says why; whitespace-only changes ignored (`git diff -w`); no line floor; Wide context hint is more than 4 source files outside tests and docs.
 - 2026-12-17 (slice 1 plan): vertical-slices AC-7's 450-line case (exit 1) becomes a 650-line case (exit 1 over cap); a 450-line change now exits 0 over target. AC-7's wording is left as it is. `slice:size` prints every suffix that applies (` — over cap` or ` — over target: …`, then ` — more than one spec`).
+- 2026-12-17 (slice 3 plan): vertical-slices AC-11's test accepts prompt version 2.2 or later; its AC text is unchanged. This is recorded here, not under vertical-slices Decisions, so the PR touches one spec. The PR template and `open-pr` get a `Slice size:` line under Risks.
 
 ## Dependencies
 
