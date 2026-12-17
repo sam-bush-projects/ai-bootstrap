@@ -1,6 +1,7 @@
 // review-gate (PreToolUse: Bash).
-// Denies `git push` unless the tree being pushed has a record from a passing
-// in-session review (written by review-record). Fails closed. Not a security boundary.
+// Denies `git push` when a pushed source is behind `origin/main` (local ref, no
+// fetch), or unless the tree being pushed has a record from a passing in-session
+// review (written by review-record). Fails closed. Not a security boundary.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -13,13 +14,40 @@ import { isMain, runGuard } from "./lib/protocol.mjs";
  * @param {string} cwd
  * @param {string[]} args
  */
-function git(cwd, args) {
+function runGit(cwd, args) {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
   );
-  const r = spawnSync("git", args, { cwd, env, encoding: "utf8" });
+  return spawnSync("git", args, { cwd, env, encoding: "utf8" });
+}
+
+/**
+ * @param {string} cwd
+ * @param {string[]} args
+ */
+function git(cwd, args) {
+  const r = runGit(cwd, args);
   if (r.status !== 0) throw new Error(`git ${args[0]}: ${(r.stderr ?? "").trim()}`);
   return r.stdout.trim();
+}
+
+/** The branch every pushed source must contain. */
+const MAIN_REF = "origin/main";
+
+/**
+ * Whether `src` contains `origin/main`. Throws (fails closed) when git can't
+ * tell, for example when there is no `origin/main` ref.
+ * @param {string} top
+ * @param {string} src
+ */
+function containsMain(top, src) {
+  const r = runGit(top, ["merge-base", "--is-ancestor", MAIN_REF, src]);
+  if (r.status === 0) return true;
+  if (r.status === 1) return false;
+  throw new Error(
+    `git merge-base --is-ancestor ${MAIN_REF} ${src}: ${(r.stderr ?? "").trim() || `exit ${r.status}`}; ` +
+      `run git fetch origin main so ${MAIN_REF} exists`,
+  );
 }
 
 /** Flags that push more than one ref. */
@@ -105,6 +133,17 @@ export function decide(input) {
     const sources = pushSources(sub.slice(1));
     if (sources.length === 0) continue;
     const top = git(gitDir(args, cwd), ["rev-parse", "--show-toplevel"]);
+    for (const src of sources) {
+      if (!containsMain(top, src)) {
+        return {
+          allow: false,
+          reason:
+            `review-gate: denied: ${src} is behind ${MAIN_REF}. ` +
+            "Run git fetch origin main and git merge --no-edit origin/main, resolve any conflicts, " +
+            "run pnpm check, review again, and push again.",
+        };
+      }
+    }
     for (const src of sources) {
       const tree = git(top, ["rev-parse", `${src}^{tree}`]);
       if (!existsSync(join(top, ".claude", "reviews", `${tree}.json`))) {

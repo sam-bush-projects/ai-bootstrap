@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -272,4 +273,133 @@ describe("pre-push-review", () => {
       expect(result.reason).toContain(c.reason);
     },
   );
+});
+
+describe("merge-main-before-push", () => {
+  const tmpDirs: string[] = [];
+  afterEach(() => {
+    for (const dir of tmpDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  const env = (dir: string): NodeJS.ProcessEnv => {
+    const e: NodeJS.ProcessEnv = { ...cleanEnv(), CLAUDE_PROJECT_DIR: dir };
+    delete e.AI_BOOTSTRAP_HOOKS;
+    delete e.AI_BOOTSTRAP_REVIEW_GATE;
+    return e;
+  };
+
+  const push = (dir: string, command = "git push origin feature") =>
+    decision(
+      runHook("review-gate", preToolUse({ tool_name: "Bash", tool_input: { command } }, dir), {
+        cwd: dir,
+        env: env(dir),
+      }),
+    );
+
+  /** Runs `review-record` with a passing reviewer report for the repo's working tree. */
+  const recordPassing = (dir: string) => {
+    const result = runHook(
+      "review-record",
+      {
+        session_id: "test",
+        transcript_path: "/dev/null",
+        cwd: dir,
+        hook_event_name: "SubagentStop",
+        agent_type: "reviewer",
+        agent_id: "agent-1",
+        last_assistant_message: PASSING,
+      },
+      { cwd: dir, env: env(dir) },
+    );
+    expect(result.status, decision(result).output).toBe(0);
+    expect(result.stdout.trim(), "review-record warned").toBe("");
+  };
+
+  const hasRecord = (dir: string, tree: string) =>
+    existsSync(join(dir, ".claude/reviews", `${tree}.json`));
+
+  /**
+   * A repo where `feature` has its own commit (`b.txt`) and `origin/main` has
+   * a commit `feature` lacks (`c.txt`), both on top of the shared baseline.
+   * `feature` is checked out and clean.
+   */
+  function makeBehindRepo() {
+    const repo = makeGitRepo(tmpDirs);
+    const { dir, git } = repo;
+    writeFileSync(join(dir, "b.txt"), "feature work\n");
+    git("add", "b.txt");
+    git("commit", "-q", "--no-verify", "-m", "feature work");
+
+    git("switch", "-q", "-c", "upstream", "refs/remotes/origin/main");
+    writeFileSync(join(dir, "c.txt"), "merged on main\n");
+    git("add", "c.txt");
+    git("commit", "-q", "--no-verify", "-m", "another PR merged");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    git("switch", "-q", "feature");
+    git("branch", "-q", "-D", "upstream");
+
+    // origin/main is not an ancestor of feature.
+    const behind = spawnSync("git", ["merge-base", "--is-ancestor", "origin/main", "feature"], {
+      cwd: dir,
+      env: cleanEnv(),
+    });
+    expect(behind.status).toBe(1);
+    expect(git("status", "--porcelain")).toBe("");
+    return repo;
+  }
+
+  it("AC-1: a reviewed feature that lacks a commit on origin/main is denied as behind origin/main", () => {
+    const { dir, git } = makeBehindRepo();
+    recordPassing(dir);
+    expect(hasRecord(dir, git("rev-parse", "feature^{tree}"))).toBe(true);
+
+    const result = push(dir);
+    expect(result.denied, result.output).toBe(true);
+    expect(result.reason).toMatch(/^review-gate: denied: feature is behind origin\/main/);
+    expect(result.reason).toContain("git merge --no-edit origin/main");
+  });
+
+  it("AC-2: after merging origin/main, the pre-merge record alone is denied as unreviewed; a new review of the merged tree allows the push", () => {
+    const { dir, git } = makeBehindRepo();
+    recordPassing(dir);
+    const before = git("rev-parse", "feature^{tree}");
+    expect(push(dir).reason).toMatch(/^review-gate: denied: feature is behind origin\/main/);
+
+    git("merge", "-q", "--no-edit", "origin/main");
+    // HEAD is a merge commit: itself plus two parents.
+    expect(git("rev-list", "--parents", "-n", "1", "HEAD").split(" ")).toHaveLength(3);
+    const merged = git("rev-parse", "feature^{tree}");
+    expect(merged).not.toBe(before);
+
+    const stale = push(dir);
+    expect(stale.denied, stale.output).toBe(true);
+    expect(stale.reason).toMatch(/^review-gate: denied: no passing in-session review/);
+    expect(stale.reason).not.toContain("behind origin/main");
+
+    recordPassing(dir);
+    expect(hasRecord(dir, merged)).toBe(true);
+    const allowed = push(dir);
+    expect(allowed.denied, allowed.output).toBe(false);
+    expect(allowed.output).toContain("status 0");
+    expect(allowed.reason).toBe("");
+  });
+
+  it("AC-3: deleting a branch behind origin/main is allowed; with no origin/main ref the push is denied naming origin/main", () => {
+    const behind = makeBehindRepo();
+    const deleted = push(behind.dir, "git push origin --delete feature");
+    expect(deleted.denied, deleted.output).toBe(false);
+    expect(deleted.output).toContain("status 0");
+
+    // A reviewed, clean repo with no origin/main: only the missing ref can deny it.
+    const { dir, git } = makeGitRepo(tmpDirs);
+    git("update-ref", "-d", "refs/remotes/origin/main");
+    expect(() => git("rev-parse", "--verify", "-q", "refs/remotes/origin/main")).toThrow();
+    recordPassing(dir);
+    expect(hasRecord(dir, git("rev-parse", "feature^{tree}"))).toBe(true);
+
+    const result = push(dir);
+    expect(result.denied, result.output).toBe(true);
+    expect(result.reason).toMatch(/^review-gate: denied/);
+    expect(result.reason).toContain("origin/main");
+  });
 });
