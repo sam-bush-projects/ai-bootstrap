@@ -62,3 +62,4 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 | [agent-setup](agent-setup.md)                       | harness | root, harness             | approved (AC-4, AC-5 pending after merge)                                    |
 | [merge-main-before-push](merge-main-before-push.md) | harness | root, harness             | approved (AC-5 pending after merge)                                          |
 | [slice-sizing](slice-sizing.md)                     | harness | root, harness             | approved                                                                     |
+| [session-per-slice](session-per-slice.md)           | harness | root, harness             | approved                                                                     |

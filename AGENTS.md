@@ -6,7 +6,7 @@
 
 ## Status
 
-- **Exists:** this file, `CLAUDE.md`, the spec system (`docs/specs/`), the harness plan (`docs/harness-plan.md`), the human setup ledger (`docs/setup.md`), the check command, the pre-commit hook, CI, `packages/harness`, `packages/test-utils` (network guard, `cleanEnv()`), the test tiers (`docs/testing.md`), the subagents (`.claude/agents/`), the skills (`.claude/skills/`), the hooks (`.claude/hooks/`, `.claude/settings.json`), the read-only GitHub MCP server (`.mcp.json`), the PR loop (PR template, AI reviewer, CODEOWNERS, ruleset file), the guardrails (sandbox, permission rules, credential scan) and the learning loop (retro collector, weekly retro workflow, `retro` skill, `docs/retros/`), the setup check (`pnpm setup:check`) and the golden slice (`docs/examples/golden-slice/`).
+- **Exists:** this file, `CLAUDE.md`, the spec system (`docs/specs/`), the harness plan (`docs/harness-plan.md`), the human setup ledger (`docs/setup.md`), the check command, the pre-commit hook, CI, `packages/harness`, `packages/test-utils` (network guard, `cleanEnv()`), the test tiers (`docs/testing.md`), the subagents (`.claude/agents/`), the skills (`.claude/skills/`), the hooks (`.claude/hooks/`, `.claude/settings.json`), the read-only GitHub MCP server (`.mcp.json`), the PR loop (PR template, AI reviewer, CODEOWNERS, ruleset file), the guardrails (sandbox, permission rules, credential scan) and the learning loop (retro collector, weekly retro workflow, `retro` skill, `docs/retros/`), the setup check (`pnpm setup:check`), the golden slice (`docs/examples/golden-slice/`) and handoff files (`docs/handoffs/`).
 - **Planned:** everything else, one layer per PR, in the order in `docs/harness-plan.md`. Commands below marked _planned_ do not work yet.
 
 ## Commands
@@ -28,6 +28,7 @@ pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; e
 | ---------------------------------- | ------------------------------------------------------------------------------------- |
 | `AGENTS.md`                        | Project memory. Single source; `CLAUDE.md` only imports it.                           |
 | `docs/specs/`                      | Specs. `README.md` has the workflow and the index; `_template.md` is the template.    |
+| `docs/handoffs/`                   | One handoff per spec being built: plan, slice states, next session. See Sessions.     |
 | `docs/harness-plan.md`             | Layer plan and the product owner's harness decisions.                                 |
 | `bootstrap.md`                     | Agent instructions behind the public raw URL. Routes to path A or B.                  |
 | `docs/harness-bootstrap-prompt.md` | The bootstrap prompt for a new repo's harness. Retros update it.                      |
@@ -139,7 +140,7 @@ Four agents in `.claude/agents/`, run by the main session in this order. Spec: `
 3. `implementer`: gets the spec, the plan, the slice and the test report, changes source until `pnpm check` passes. Never edits tests, fixtures or criteria.
 4. `reviewer` (read-only): gets **only** the spec path and the base ref. Never pass it a summary, the plan or your reasoning.
 
-The plan is approved once. Steps 2–4 then run once per slice, one slice at a time (`implement-spec`).
+The plan is approved once and saved in `docs/handoffs/<slug>.md`. Steps 2–4 then run once per slice, one slice per session (`implement-spec`, Sessions).
 
 Rules for the main session:
 
@@ -147,6 +148,16 @@ Rules for the main session:
 - Send blocking findings back to the `implementer`, or to the `test-writer` for test gaps. After **2 review rounds** that still have blocking findings, stop and ask a human.
 - When an agent hits its `maxTurns` (see Limits), its output is partial: report it and ask before going on.
 - A report is a claim, not proof. Run `pnpm check` and read the diff yourself before telling the human it is done.
+
+## Sessions
+
+Spec: `docs/specs/session-per-slice.md`. Short sessions, one task each.
+
+- One session per task or slice: write a spec, build one slice, fix one CI round, run one retro.
+- A building session ends at a handoff: `docs/handoffs/<slug>.md` holds the approved plan, the slice states and the `Next session` start line (`pnpm check` checks it).
+- The next session starts from latest main with that start line and reads the handoff. The plan is not approved again.
+- Never poll, watch or sleep on CI in a building session. `open-pr` gives the PR link and the CI state, then the session ends. A red check is a new session's task.
+- If the context was summarized mid-slice, finish the current step, write the handoff and end the session.
 
 ## Skills
 
