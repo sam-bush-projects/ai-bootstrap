@@ -1,5 +1,5 @@
 ---
-status: draft # draft | approved | implemented | superseded
+status: approved # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 ---
@@ -97,7 +97,7 @@ Slice 1 stays one slice: the hook has nothing to read without the status line, a
 
 Product-owner decisions, dated.
 
-- (none yet)
+- 2026-12-17: Sam approved the spec with every open question at its default.
 
 ## Dependencies
 
