@@ -83,3 +83,4 @@ Too small:
 | [cross-pr-conflicts](cross-pr-conflicts.md)         | harness | root, harness             | approved                                                                     |
 | [conflict-autofix](conflict-autofix.md)             | harness | root, harness             | draft                                                                        |
 | [context-budget](context-budget.md)                 | harness | root, harness             | approved                                                                     |
+| [usage-handoff](usage-handoff.md)                   | harness | root, harness             | draft                                                                        |
