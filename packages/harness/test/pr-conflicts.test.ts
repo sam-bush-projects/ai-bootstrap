@@ -72,6 +72,63 @@ function makeRepo() {
   return { dir, git };
 }
 
+/**
+ * A temp SHA-256 repo for `--all`. C0 (a.md, we|ird.md of 5 lines, x.md) -> main C1 (x.md line 1
+ * changed); origin/main = C1. From C1: `pr/1` and `pr/2` change line 3 of a.md and we|ird.md
+ * differently, `pr/3` adds c.md. From C0: `pr/4` changes x.md line 1 differently (conflicts with
+ * origin/main). `refs/remotes/origin/pr/7` = pr/1, `refs/remotes/origin/pr/12` = pr/4.
+ */
+function makePairRepo() {
+  const dir = mkdtempSync(join(tmpdir(), "pr-conflicts-pair-"));
+  tmpDirs.push(dir);
+  const git = (...args: string[]): string => {
+    const r = spawnSync(
+      "git",
+      [
+        "-c",
+        "user.name=harness",
+        "-c",
+        "user.email=harness@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
+        ...args,
+      ],
+      { cwd: dir, env: cleanEnv(), encoding: "utf8" },
+    );
+    expect(r.status, `git ${args.join(" ")}: ${r.stderr}`).toBe(0);
+    return r.stdout.trim();
+  };
+  const commit = (files: Record<string, string>, msg: string) => {
+    for (const [path, text] of Object.entries(files)) writeFileSync(join(dir, path), text);
+    git("add", "-A");
+    git("commit", "-q", "--no-verify", "-m", msg);
+  };
+  git("init", "-q", "-b", "main", "--object-format=sha256");
+  commit({ "a.md": five("line 3"), "we|ird.md": five("line 3"), "x.md": "x1\nx2\nx3\n" }, "C0");
+  git("branch", "pr/4");
+  commit({ "x.md": "main\nx2\nx3\n" }, "C1");
+  git("update-ref", "refs/remotes/origin/main", "main");
+  for (const n of ["1", "2"]) {
+    git("checkout", "-q", "-b", `pr/${n}`, "main");
+    const text = five(`line 3 from pr${n}`);
+    commit({ "a.md": text, "we|ird.md": text }, `pr${n}`);
+  }
+  git("checkout", "-q", "-b", "pr/3", "main");
+  commit({ "c.md": "c\n" }, "pr3");
+  git("checkout", "-q", "pr/4");
+  commit({ "x.md": "pr4\nx2\nx3\n" }, "pr4");
+  git("update-ref", "refs/remotes/origin/pr/7", "pr/1");
+  git("update-ref", "refs/remotes/origin/pr/12", "pr/4");
+  git("checkout", "-q", "main");
+  return { dir, git };
+}
+
+interface AllResult {
+  mainConflicts: string[];
+  comments: Record<string, string>;
+}
+const MARKER = "<!-- pr-conflicts -->";
+
 const run = (dir: string, ...args: string[]) => {
   expect(existsSync(SCRIPT), "scripts/pr-conflicts.mjs exists").toBe(true);
   return spawnSync(process.execPath, [SCRIPT, ...args], {
@@ -130,5 +187,72 @@ describe("cross-pr-conflicts", () => {
     const errLines = r.stderr.trim().split("\n");
     expect(errLines).toHaveLength(1);
     expect(errLines[0]).toMatch(/^pr-conflicts: /);
+  });
+
+  it("AC-4: --all --json: pr/1 and pr/2 conflict in a.md, pr/3 is clean, pr/4 conflicts with main", () => {
+    const { dir } = makePairRepo();
+    const r = run(dir, "--all", "--json", "pr/1", "pr/2", "pr/3", "pr/4");
+    expect(r.stderr).toBe("");
+    expect(r.status).toBe(0);
+    const out = JSON.parse(r.stdout) as AllResult;
+    expect(out.mainConflicts).toEqual(["pr/4"]);
+    expect(Object.keys(out.comments).sort()).toEqual(["pr/1", "pr/2"]);
+    expect(out.comments["pr/1"]?.startsWith(`${MARKER}\n`)).toBe(true);
+    expect(out.comments["pr/2"]?.startsWith(`${MARKER}\n`)).toBe(true);
+    expect(out.comments["pr/1"]).toMatch(/^\| pr\/2 \|.*a\.md/m);
+    expect(out.comments["pr/2"]).toMatch(/^\| pr\/1 \|.*a\.md/m);
+    expect(out.comments["pr/1"]).toContain("| PR | Files |");
+    expect(out.comments["pr/1"]).toContain(
+      "Whichever PR merges second needs main merged again (open-pr step 11).",
+    );
+  });
+
+  it("AC-4: a path containing `|` is escaped in the Files cell", () => {
+    const { dir } = makePairRepo();
+    const r = run(dir, "--all", "--json", "pr/1", "pr/2");
+    const out = JSON.parse(r.stdout) as AllResult;
+    expect(out.comments["pr/1"]).toContain("we\\|ird.md");
+    expect(out.comments["pr/1"]).not.toMatch(/[^\\]\|ird\.md/);
+  });
+
+  it("AC-4: --all --json makes no ref or worktree change", () => {
+    const { dir, git } = makePairRepo();
+    const before = [git("status", "--porcelain"), git("for-each-ref")];
+    const r = run(dir, "--all", "--json", "pr/1", "pr/2", "pr/3", "pr/4");
+    expect(r.status).toBe(0);
+    expect([git("status", "--porcelain"), git("for-each-ref")]).toEqual(before);
+  });
+
+  it("AC-4: an origin/pr/<n> ref is keyed <n> and shown as #<n>", () => {
+    const { dir } = makePairRepo();
+    const r = run(dir, "--all", "--json", "origin/pr/7", "origin/pr/12", "pr/2");
+    expect(r.status).toBe(0);
+    const out = JSON.parse(r.stdout) as AllResult;
+    expect(out.mainConflicts).toEqual(["12"]);
+    expect(Object.keys(out.comments).sort()).toEqual(["7", "pr/2"]);
+    expect(out.comments["pr/2"]).toMatch(/^\| #7 \|.*a\.md/m);
+    expect(out.comments["7"]).toMatch(/^\| pr\/2 \|.*a\.md/m);
+  });
+
+  it("AC-4: --all without --json, and --all with --head, exit 2 with one pr-conflicts line", () => {
+    const { dir } = makePairRepo();
+    for (const args of [
+      ["--all", "pr/1"],
+      ["--all", "--json", "--head", "pr/1", "pr/2"],
+    ]) {
+      const r = run(dir, ...args);
+      expect(r.status, args.join(" ")).toBe(2);
+      expect(r.stdout).toBe("");
+      expect(r.stderr.trim().split("\n")).toHaveLength(1);
+      expect(r.stderr).toMatch(/^pr-conflicts: /);
+    }
+  });
+
+  it("AC-1: local mode shows refs/remotes/origin/pr/7 as #7", () => {
+    const { dir } = makePairRepo();
+    const r = run(dir, "--head", "pr/2", "refs/remotes/origin/pr/7");
+    expect(r.stdout).toMatch(/pr-conflicts: HEAD conflicts with #7 in .*a\.md/);
+    expect(r.stdout).toContain("pr-conflicts: 1 of 1 open PRs conflict with HEAD");
+    expect(r.status).toBe(1);
   });
 });
