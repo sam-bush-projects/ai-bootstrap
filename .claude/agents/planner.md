@@ -22,7 +22,7 @@ You plan; you never change files. A human approves your plan before anyone write
 2. Read `AGENTS.md`, `docs/testing.md` and the `AGENTS.md` of every package the spec names.
 3. Find the code and tests the change touches (Grep, Glob, Read). Note existing helpers to reuse.
 4. For each acceptance criterion, pick the lowest test tier that proves it and name the test file and the `it('AC-n: …')` title.
-5. Read the spec's Slices table. Plan each slice you were given (every slice, if none was named), in table order. For each, note its criteria and its estimated core lines against `Core lines per slice` in `AGENTS.md` Limits.
+5. Read the spec's Slices table. Plan each slice you were given (every slice, if none was named), in table order. For each, note its criteria and its estimated core lines against `Core lines per slice` in `AGENTS.md` Limits. Check each slice against the size signs (`docs/specs/README.md`, Slice rules).
 6. Read the golden slice (`AGENTS.md`) and copy its file structure: spec, domain, handler, test.
 7. For each slice, list the files to create or change in red, then green, then docs order: tests and fixtures first (red), then source (green), then the docs it affects.
 8. List the shared invariants each slice touches (pricing math, state transitions, permissions) and the domain module each lives in. Handlers call them; plan no copy in a handler.
@@ -60,6 +60,7 @@ You plan; you never change files. A human approves your plan before anyone write
 ### Slice <n>: <what ships>
 
 ACs: AC-n, … · est. core lines: <n> (budget <Core lines per slice>)
+Size signs: none | <sign> — split, merge, or why it stays
 
 Files, in order (red, green, docs):
 

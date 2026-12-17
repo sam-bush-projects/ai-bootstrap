@@ -27,10 +27,26 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 - Every spec has a `## Slices` table after its criteria: `#`, `ACs`, `What ships`, `Est. core lines`. One slice is one PR.
 - Each criterion (not struck through) is in exactly one slice. A slice names only criteria the spec has.
 - Slice 1 is the **walking skeleton**: the thinnest path that touches every part the spec needs. Its `What ships` starts with `Walking skeleton:`.
-- Budgets are the `AGENTS.md` Limits rows `Core lines per slice` and `Acceptance criteria per slice`. Over budget: split the slice.
-- Core lines are additions plus deletions, without lockfiles and `test/fixtures/` files.
+- `Core lines per slice` is the target, for planning; `checkSpecSlices()` fails a slice estimated over it. `Core lines per slice, hard cap` is the stop: over it, split the slice unless the human approves. `Acceptance criteria per slice` stays a budget. All three are `AGENTS.md` Limits rows.
+- Core lines are additions plus deletions, measured with `git diff -w` (whitespace-only changes don't count), without lockfiles and `test/fixtures/` files.
 - `pnpm slice:size` measures a change's core lines and the specs it touches; `open-pr` stops and asks the human when it exits 1.
 - `checkSpecSlices()` in `packages/harness/src/specs.ts` checks these rules in `pnpm check`. Specs written before slices are exempt by name (`LEGACY_UNSLICED`).
+
+### Size signs
+
+A slice is planned, built and reviewed against these. One that shows a sign is split or merged, or the plan or PR says why it stays.
+
+Too big:
+
+- **Two intents:** the slice ships two behaviours with different rules (for example create and update). Check: its `What ships` needs "and" to join two things a user would ask for separately.
+- **Wide context:** understanding the slice means reading unrelated areas. Check: it changes more than 4 source files outside tests and docs, or files in two unrelated areas.
+- **Generic helper inside the slice:** the slice builds a general utility that other slices would want. Check: move it to a domain module or a shared package, in its own slice.
+- **Heavy test setup:** a test needs more than 3 fakes of external dependencies (database, network, a service) at once.
+
+Too small:
+
+- **Pass-through:** the slice adds code that only forwards to a shared module, with no rule or criterion of its own. Merge it into the slice that uses it.
+- **Copied boilerplate:** the same validation or mapping is repeated across several small files. Group it.
 
 ## Status values
 
