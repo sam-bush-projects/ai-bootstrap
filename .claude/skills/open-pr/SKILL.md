@@ -17,7 +17,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
 
 ## Steps
 
-1. Check the change is ready, and that it is one slice within budget:
+1. Check the change is ready, and that it is one slice within the cap:
 
    ```sh
    pnpm check
@@ -26,7 +26,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
    git diff
    ```
 
-   For a stacked slice, measure against its parent: `pnpm slice:size --base <parent branch>`. If it exits 1 (over budget, or more than one spec touched), stop and ask the human. The human may approve one over-budget PR; list it under the PR's Risks. If it exits 2, report its `slice-size:` line to the human.
+   For a stacked slice, measure against its parent: `pnpm slice:size --base <parent branch>`. If it exits 0 with ` — over target`, do not stop: write under the PR's Risks why the slice is still one concern (no size sign from `docs/specs/README.md` Slice rules applies, or why the one that does is fine). If it exits 1 (over the cap, or more than one spec touched), stop and ask the human. The human may approve one over-cap PR; list it under the PR's Risks. If it exits 2, report its `slice-size:` line to the human.
 
    `pnpm check` must end with `check: passed (…)`. Keep that line for the PR body. Read the diff for secrets and for files that do not belong to this change.
 
@@ -133,6 +133,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
    ## Risks
 
    - Skipped checks and manual steps: <list, or None>.
+   - Slice size: <within target, or over target and why the slice is still one concern>.
    - Reviewer should-fix findings not fixed here, each with a reason or follow-up: <list, or None>.
    - Human setup (secrets, labels, repository settings), each with the exact commands to run: <list, or None>.
 
@@ -192,7 +193,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
 ## Stop and report if
 
 - `pnpm check` fails before the commit, for a reason you cannot fix within the change.
-- `pnpm slice:size` exits 1 (over budget, or more than one spec touched) and the human has not approved it, or exits 2.
+- `pnpm slice:size` exits 1 (over the cap, or more than one spec touched) and the human has not approved it, or exits 2.
 - The in-session `reviewer` reports blocking findings.
 - The pre-commit hook fails with `pnpm: command not found`. Tell the human the fix from Boundaries in `AGENTS.md`.
 - `git show --stat HEAD` shows a wrong message or wrong files after a push.
