@@ -81,5 +81,5 @@ Too small:
 | [template-sync](template-sync.md)                   | harness | root, harness             | approved (AC-8 pending after merge)                                          |
 | [session-per-slice](session-per-slice.md)           | harness | root, harness             | approved                                                                     |
 | [cross-pr-conflicts](cross-pr-conflicts.md)         | harness | root, harness             | approved                                                                     |
-| [conflict-autofix](conflict-autofix.md)             | harness | root, harness             | draft                                                                        |
+| [conflict-autofix](conflict-autofix.md)             | harness | root, harness             | approved                                                                     |
 | [context-budget](context-budget.md)                 | harness | root, harness             | approved                                                                     |
