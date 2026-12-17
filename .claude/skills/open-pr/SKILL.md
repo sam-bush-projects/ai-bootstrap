@@ -86,11 +86,23 @@ You take a finished, checked change to an open pull request. A human merges it. 
    git merge --no-edit origin/main
    ```
 
-   - Already up to date (the usual case right after step 3): the tree is unchanged, so the step 2 review still covers it. Push.
-   - Merged cleanly: run `pnpm check` again, run a new review round (the tree changed), then push.
-   - Conflicts: resolve each one so both sides' intent survives (for a table, keep both rows), `git add` the files by name, `git commit --no-edit`, run `pnpm check`, run a new review round, then push. If a conflict needs a product decision, or the merge fails because main changed `.claude/` (read-only to sandboxed Bash), run `git merge --abort` and stop: ask the human to run `git merge origin/main` in the worktree from their own shell.
+   - Already up to date (the usual case right after step 3): the tree is unchanged, so the step 2 review still covers it. Go on to the PR check below.
+   - Merged cleanly: run `pnpm check` again, run a new review round (the tree changed), then go on to the PR check below.
+   - Conflicts: resolve each one so both sides' intent survives (for a table, keep both rows), `git add` the files by name, `git commit --no-edit`, run `pnpm check`, run a new review round, then go on to the PR check below. If a conflict needs a product decision, or the merge fails because main changed `.claude/` (read-only to sandboxed Bash), run `git merge --abort` and stop: ask the human to run `git merge origin/main` in the worktree from their own shell.
 
    Never rebase onto main: a rebase of a pushed branch needs a force-push.
+
+   Then check the other open PRs for conflicts with this branch. Keep `<n>` as the PR numbers from the first command:
+
+   ```sh
+   gh api 'repos/{owner}/{repo}/pulls?state=open&base=main&per_page=100' --jq '.[].number'
+   git fetch origin +refs/pull/<n>/head:refs/remotes/origin/pr/<n> ...
+   pnpm pr:conflicts origin/pr/<n> ...
+   ```
+
+   - Exit 0: push.
+   - Exit 1: push anyway, and list each conflict under the PR's Risks: `Conflicts with #<n> in <paths>. Whichever merges second merges main again.` A conflict does not stop the push. In the hand-over, name the PRs so the human can pick the merge order. Never rebase onto, or edit, the other PR.
+   - Exit 2: push, and report its `pr-conflicts:` line under Risks as a skipped check.
 
    Then push the branch:
 
@@ -176,7 +188,18 @@ You take a finished, checked change to an open pull request. A human merges it. 
     git merge --no-edit origin/main
     ```
 
-    Run `pnpm check` again, run a new review round, and push again. Never amend or force-push a pushed commit. Stop after 2 CI fix rounds that are still red, and ask the human.
+    Run `pnpm check` again and run a new review round.
+
+    Then check the other open PRs the same way as in step 7 (conflicts are reported under Risks and do not stop the push), and push:
+
+    ```sh
+    gh api 'repos/{owner}/{repo}/pulls?state=open&base=main&per_page=100' --jq '.[].number'
+    git fetch origin +refs/pull/<n>/head:refs/remotes/origin/pr/<n> ...
+    pnpm pr:conflicts origin/pr/<n> ...
+    git push origin <branch>
+    ```
+
+    Never amend or force-push a pushed commit. Stop after 2 CI fix rounds that are still red, and ask the human.
 
 12. When CI is green, hand over: the PR link, the last line of `pnpm check`, and every step only a human can do (merge, secrets, labels, settings, live procedures after merge), each with the exact commands to run.
 
