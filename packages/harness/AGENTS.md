@@ -17,6 +17,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `src/markdown.ts`             | Frontmatter, heading and table parsers for the docs tests.                                    |
 | `src/specs.ts`                | `checkSpecIndex()`, `checkSpecSlices()` (Slices tables, budgets), `checkGoldenSlice()`.       |
 | `src/packages.ts`             | Package checks: network guard loaded, one `cleanEnv`, no harness imports.                     |
+| `src/handoffs.ts`             | `checkHandoffs()`: `docs/handoffs/*.md` have a real spec and their sections.                  |
 | `src/skills.ts`               | `checkSkills()`: skill frontmatter, sections, backticked repo paths exist.                    |
 | `src/mcp.ts`                  | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                               |
 | `src/credentials.ts`          | `TOKEN_SHAPES` and `scanCredentials()`. `mcp.ts` takes its prefixes from here.                |
@@ -35,6 +36,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `test/fixtures/golden-slice/` | Project roots for `checkGoldenSlice()`; `README.md` lists the cases.                          |
 | `test/golden-slice.test.ts`   | The golden slice's own test: the example spec's slice 1 (`docs/examples/golden-slice/`).      |
 | `test/fixtures/setup-check/`  | Fake `gh` and recorded `gh api` scenarios for `scripts/setup-check.mjs`; see its `README.md`. |
+| `test/fixtures/template-sync` | A sync ledger and `--input` JSON for `scripts/template-sync.mjs`.                             |
 | `vitest.config.ts`            | Fast config: excludes `*.e2e.test.ts`.                                                        |
 | `vitest.e2e.config.ts`        | Drill config: long timeouts, one file at a time.                                              |
 
@@ -57,6 +59,8 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/vertical-slices.md` → `test/vertical-slices.test.ts`, `test/slice-size.test.ts`, `test/golden-slice.test.ts` (checker: `src/specs.ts`; scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)
 - `docs/specs/agent-setup.md` → `test/agent-setup.test.ts` (checker: `src/agent-setup.ts`; file: `bootstrap.md`)
 - `docs/specs/slice-sizing.md` → `test/slice-size.test.ts`, `test/slice-sizing.test.ts` (scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)
+- `docs/specs/template-sync.md` → `test/template-sync.test.ts` (script: `scripts/template-sync.mjs`)
+- `docs/specs/session-per-slice.md` → `test/session-per-slice.test.ts` (checker: `src/handoffs.ts`; skill: `implement-spec`)
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
 
 ## Gotchas
