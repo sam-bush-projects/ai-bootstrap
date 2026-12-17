@@ -1,5 +1,5 @@
 ---
-status: draft # draft | approved | implemented | superseded
+status: approved # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 ---
@@ -75,6 +75,8 @@ Each has a default answer that applies if nobody answers.
 
 Product-owner decisions, dated.
 
+- 2026-12-17: approved with every default (the maintainer merged the draft in PR 40, then said "continue"): the raw GitHub URL hosts it, the file is `bootstrap.md`, and it links to `README.md` instead of copying path A. A `samuelbush.me` alias is not built now.
+- 2026-12-17: the maintainer confirmed the approval in the project thread ("Yes"), after the in-session reviewer asked for it on PR 44.
 - 2026-12-13: no `Co-Authored-By` or `Claude-Session` trailers on commits, and no "Generated with Claude Code" line on PRs.
 
 ## Dependencies
