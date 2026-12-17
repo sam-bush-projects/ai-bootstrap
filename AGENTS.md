@@ -19,7 +19,7 @@ pnpm test:e2e             # every package's e2e tests (harness drills ~30 s); al
 grep -rn "AC-3:" packages # find the test that proves a criterion
 pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh signed in)
 pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh signed in)
-pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over budget or >1 spec
+pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec
 ```
 
 ## Architecture map
@@ -113,21 +113,22 @@ The reference slice: new features copy its file structure. A project replaces it
 
 Every cap on an agent run lives here. Change it here and where it is set, together.
 
-| Limit                                                      | Value  | Set in                            |
-| ---------------------------------------------------------- | ------ | --------------------------------- |
-| Review rounds with blocking findings before asking a human | 2      | this file (Subagents)             |
-| CI fix rounds before asking a human                        | 2      | `.claude/skills/open-pr/SKILL.md` |
-| `planner` maxTurns                                         | 30     | `.claude/agents/planner.md`       |
-| `test-writer` maxTurns                                     | 40     | `.claude/agents/test-writer.md`   |
-| `implementer` maxTurns                                     | 60     | `.claude/agents/implementer.md`   |
-| `reviewer` maxTurns                                        | 30     | `.claude/agents/reviewer.md`      |
-| CI reviewer `--max-turns`                                  | 30     | `.github/workflows/ai-review.yml` |
-| Stop-check blocks per stop                                 | 1      | `.claude/hooks/stop-check.mjs`    |
-| `after-edit` hook timeout                                  | 90 s   | `.claude/settings.json`           |
-| `stop-check` hook timeout                                  | 300 s  | `.claude/settings.json`           |
-| CI job timeout                                             | 15 min | `.github/workflows/ci.yml`        |
-| Core lines per slice                                       | 400    | `packages/harness/src/specs.ts`   |
-| Acceptance criteria per slice                              | 5      | `packages/harness/src/specs.ts`   |
+| Limit                                                      | Value  | Set in                                                    |
+| ---------------------------------------------------------- | ------ | --------------------------------------------------------- |
+| Review rounds with blocking findings before asking a human | 2      | this file (Subagents)                                     |
+| CI fix rounds before asking a human                        | 2      | `.claude/skills/open-pr/SKILL.md`                         |
+| `planner` maxTurns                                         | 30     | `.claude/agents/planner.md`                               |
+| `test-writer` maxTurns                                     | 40     | `.claude/agents/test-writer.md`                           |
+| `implementer` maxTurns                                     | 60     | `.claude/agents/implementer.md`                           |
+| `reviewer` maxTurns                                        | 30     | `.claude/agents/reviewer.md`                              |
+| CI reviewer `--max-turns`                                  | 30     | `.github/workflows/ai-review.yml`                         |
+| Stop-check blocks per stop                                 | 1      | `.claude/hooks/stop-check.mjs`                            |
+| `after-edit` hook timeout                                  | 90 s   | `.claude/settings.json`                                   |
+| `stop-check` hook timeout                                  | 300 s  | `.claude/settings.json`                                   |
+| CI job timeout                                             | 15 min | `.github/workflows/ci.yml`                                |
+| Core lines per slice                                       | 400    | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
+| Core lines per slice, hard cap                             | 600    | `scripts/slice-size.mjs`                                  |
+| Acceptance criteria per slice                              | 5      | `packages/harness/src/specs.ts`                           |
 
 ## Subagents
 
@@ -165,14 +166,14 @@ Five skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`
 
 Six hooks in `.claude/hooks/`, registered in `.claude/settings.json`. Spec: `docs/specs/hooks.md`. They prevent accidents. They are **not a security boundary**: a determined command can get past a text check.
 
-| Hook            | Runs on                                   | Does                                                                                      | Fails         |
-| --------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- | ------------- |
-| `secrets-guard` | PreToolUse: Read, Edit, Write, Grep, Bash | Denies `.env` and `.env.*` (not `.env.example`), and globs that could match them.         | closed (deny) |
-| `merge-guard`   | PreToolUse: Bash                          | Denies merge, auto-merge, approve, push to `main`/`master`, force-push.                   | closed (deny) |
-| `after-edit`    | PostToolUse: Edit, Write                  | Prettier on the file; `tsc` for a `.ts` under `packages/<p>/`, errors as `path:line:col`. | open (warn)   |
-| `review-gate`   | PreToolUse: Bash                          | Denies `git push` unless the pushed tree has a passing in-session review record.          | closed (deny) |
-| `review-record` | SubagentStop: reviewer                    | Records a passing reviewer report for the working tree in `.claude/reviews/`.             | open (warn)   |
-| `stop-check`    | Stop                                      | Dirty tree: runs `pnpm check` and blocks the stop once if it fails.                       | open (warn)   |
+| Hook            | Runs on                                   | Does                                                                                                        | Fails         |
+| --------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------- |
+| `secrets-guard` | PreToolUse: Read, Edit, Write, Grep, Bash | Denies `.env` and `.env.*` (not `.env.example`), and globs that could match them.                           | closed (deny) |
+| `merge-guard`   | PreToolUse: Bash                          | Denies merge, auto-merge, approve, push to `main`/`master`, force-push.                                     | closed (deny) |
+| `after-edit`    | PostToolUse: Edit, Write                  | Prettier on the file; `tsc` for a `.ts` under `packages/<p>/`, errors as `path:line:col`.                   | open (warn)   |
+| `review-gate`   | PreToolUse: Bash                          | Denies `git push` of a branch behind `origin/main`, and of a tree with no passing in-session review record. | closed (deny) |
+| `review-record` | SubagentStop: reviewer                    | Records a passing reviewer report for the working tree in `.claude/reviews/`.                               | open (warn)   |
+| `stop-check`    | Stop                                      | Dirty tree: runs `pnpm check` and blocks the stop once if it fails.                                         | open (warn)   |
 
 - Every hook runs through `.claude/hooks/run.sh <hook>`, which finds `node` without the user's profile: `HARNESS_NODE`, `PATH`, the `.nvmrc` version under fnm, nvm, asdf or Volta, then `/opt/node*/bin` and `/usr/local/bin`.
 - `HARNESS_NODE=/path/to/node` points the launcher at a node binary. `HARNESS_NODE_DIRS` is **test-only**: it replaces the fallback directories so tests can hide node.
@@ -189,7 +190,8 @@ Six hooks in `.claude/hooks/`, registered in `.claude/settings.json`. Spec: `doc
   - `cd` is followed in order, even inside a subshell, so `(cd x && …) && git push` is checked in `x`; `pushd` is not followed;
   - commands inside `bash -c "…"`, and pushes through git aliases or scripts, are not seen;
   - `--git-dir` and `--work-tree` are denied, not resolved;
-  - any passing reviewer run counts, whatever spec and base ref it was given.
+  - any passing reviewer run counts, whatever spec and base ref it was given;
+  - it reads the local `origin/main` ref and never fetches, so a stale ref passes a branch that is behind the real main (`open-pr` fetches just before it merges; GitHub's up-to-date rule is the backstop); a missing `origin/main` denies every push.
 - Fixtures: `packages/harness/test/fixtures/hooks/`. Add a case there when a guard gets something wrong.
 
 ## Connected tools

@@ -1,8 +1,13 @@
-// Measures a change against the slice budget: `pnpm slice:size [--base <ref>]`.
-// Diffs the merge base with the base (default origin/main) against the working tree, plus untracked,
-// non-ignored files. Prints one line; exits 0 within budget with at most one
-// spec touched, 1 over budget or with more than one spec, 2 on an error (one
-// `slice-size:` line on stderr). Node built-ins only.
+// Measures a change against the slice size limits: `pnpm slice:size [--base <ref>]`.
+// Diffs the merge base with the base (default origin/main) against the working tree, ignoring
+// whitespace-only changes (`git diff -w`), plus untracked, non-ignored files. Prints one line;
+// exits 0 within the cap with at most one spec touched (over the target adds a note), 1 over
+// the cap or with more than one spec, 2 on an error (one `slice-size:` line on stderr).
+// Node built-ins only.
+//
+// Limits read from AGENTS.md (the values live there, not here):
+//   Core lines per slice: 400 (the target)
+//   Core lines per slice, hard cap: 600 (the stop)
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -50,8 +55,10 @@ try {
 } catch {
   fail(`cannot read ${join(root, "AGENTS.md")}`);
 }
-const budget = readLimit(agentsMd, "Core lines per slice");
-if (Number.isNaN(budget)) fail("AGENTS.md Limits has no `Core lines per slice` row");
+const target = readLimit(agentsMd, "Core lines per slice");
+if (Number.isNaN(target)) fail("AGENTS.md Limits has no `Core lines per slice` row");
+const cap = readLimit(agentsMd, "Core lines per slice, hard cap");
+if (Number.isNaN(cap)) fail("AGENTS.md Limits has no `Core lines per slice, hard cap` row");
 
 const found = spawnSync("git", ["rev-parse", "--verify", "--quiet", `${base}^{commit}`], {
   stdio: "pipe",
@@ -59,7 +66,7 @@ const found = spawnSync("git", ["rev-parse", "--verify", "--quiet", `${base}^{co
 if (found.status !== 0) fail(`base ref ${JSON.stringify(base)} not found`);
 // From the merge base, so commits that landed on the base after the branch was cut don't count.
 const from = git(["merge-base", base, "HEAD"]).trim();
-const numstat = git(["-C", root, "diff", "--numstat", "--no-renames", "-z", from, "--"]);
+const numstat = git(["-C", root, "diff", "-w", "--numstat", "--no-renames", "-z", from, "--"]);
 const tracked = numstat
   .split("\0")
   .map((rec) => /^(?:-|\d+)\t(?:-|\d+)\t(.+)$/.exec(rec)?.[1])
@@ -87,7 +94,9 @@ for (const path of untracked) {
 
 const total = coreLines(numstat) + untrackedLines;
 const specs = specsTouched([...tracked, ...untracked]);
-process.stdout.write(
-  `slice-size: ${total} core lines (budget ${budget}), specs touched: ${specs.length ? specs.join(", ") : "none"}\n`,
-);
-process.exit(total > budget || specs.length > 1 ? 1 : 0);
+let line = `slice-size: ${total} core lines (target ${target}, cap ${cap}), specs touched: ${specs.length ? specs.join(", ") : "none"}`;
+if (total > cap) line += " — over cap";
+else if (total > target) line += " — over target: say why it is one slice under Risks";
+if (specs.length > 1) line += " — more than one spec";
+process.stdout.write(`${line}\n`);
+process.exit(total > cap || specs.length > 1 ? 1 : 0);

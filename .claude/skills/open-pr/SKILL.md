@@ -79,13 +79,26 @@ You take a finished, checked change to an open pull request. A human merges it. 
 
    The message must be the one you just wrote, and the file list must be exactly the files you staged. If not, fix it with a new commit before pushing (an amend is fine only while the commit is unpushed).
 
-7. Push the branch:
+7. Merge the latest main into the committed branch, so conflicts show up here and the review covers the merged tree:
+
+   ```sh
+   git fetch origin main
+   git merge --no-edit origin/main
+   ```
+
+   - Already up to date (the usual case right after step 3): the tree is unchanged, so the step 2 review still covers it. Push.
+   - Merged cleanly: run `pnpm check` again, run a new review round (the tree changed), then push.
+   - Conflicts: resolve each one so both sides' intent survives (for a table, keep both rows), `git add` the files by name, `git commit --no-edit`, run `pnpm check`, run a new review round, then push. If a conflict needs a product decision, or the merge fails because main changed `.claude/` (read-only to sandboxed Bash), run `git merge --abort` and stop: ask the human to run `git merge origin/main` in the worktree from their own shell.
+
+   Never rebase onto main: a rebase of a pushed branch needs a force-push.
+
+   Then push the branch:
 
    ```sh
    git push origin <branch>
    ```
 
-   The `review-gate` hook denies the push unless the step 2 review passed on exactly the content you push. Any fix after that review, including step 11 fixes, needs a new review round before the push.
+   The `review-gate` hook denies the push if the branch is behind origin/main (merge it as above), and unless the step 2 review passed on exactly the content you push. Any fix after that review, including step 11 fixes, needs a new review round before the push.
 
 8. Open the PR with the REST API (gh pr commands may be unavailable here). Fill in the template, `.github/pull_request_template.md`, section by section; the body below has the same headings. Fill in every section; write "None" where one does not apply. The `Spec:` line must name the spec exactly, or the AI review job fails:
 
@@ -155,7 +168,14 @@ You take a finished, checked change to an open pull request. A human merges it. 
 
     Mark it ready again (`gh pr ready <number>`) once the fix is pushed and its checks are green.
 
-    If a check fails, read its log, reproduce it locally, fix the cause, run `pnpm check`, then commit (steps 4 to 6) and push again. Never amend or force-push a pushed commit. Stop after 2 CI fix rounds that are still red, and ask the human.
+    If a check fails, read its log, reproduce it locally, fix the cause, run `pnpm check`, then commit (steps 4 to 6). Before the fix is reviewed and pushed, merge the latest main the same way as in step 7, with the same conflict rules (`git merge --abort` and stop on a conflict you cannot resolve):
+
+    ```sh
+    git fetch origin main
+    git merge --no-edit origin/main
+    ```
+
+    Run `pnpm check` again, run a new review round, and push again. Never amend or force-push a pushed commit. Stop after 2 CI fix rounds that are still red, and ask the human.
 
 12. When CI is green, hand over: the PR link, the last line of `pnpm check`, and every step only a human can do (merge, secrets, labels, settings, live procedures after merge), each with the exact commands to run.
 
@@ -178,6 +198,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
 - `git show --stat HEAD` shows a wrong message or wrong files after a push.
 - The push or the API call fails with an auth or permission error. Give the human the exact commands to run.
 - CI is still red after 2 CI fix rounds.
+- Merging origin/main gives a conflict you cannot resolve without a product decision, or one in `.claude/` files. Run `git merge --abort` first.
 - The session branch has unmerged commits from earlier work.
 
 ## Report
