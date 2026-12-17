@@ -19,6 +19,7 @@ pnpm test:e2e             # every package's e2e tests (harness drills ~30 s); al
 grep -rn "AC-3:" packages # find the test that proves a criterion
 pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh signed in)
 pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh signed in)
+pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs (fetched as refs/remotes/origin/pr/<n>); exit 1 on a conflict
 pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec
 ```
 
@@ -51,6 +52,7 @@ pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; e
 | `.claude/settings.json`            | Hooks, sandbox and permission rules. See Hooks and Guardrails.                        |
 | `scripts/retro-collect.mjs`        | Weekly retro data from `gh api`, behind `pnpm retro:collect`. See Learning loop.      |
 | `scripts/setup-check.mjs`          | Checks the human setup ledger against GitHub, behind `pnpm setup:check`.              |
+| `scripts/pr-conflicts.mjs`         | Conflicts between this branch and other open PRs, behind `pnpm pr:conflicts`.         |
 | `scripts/slice-size.mjs`           | Core lines and specs touched by a change, behind `pnpm slice:size`.                   |
 | `scripts/core-lines.mjs`           | The core-lines rule and the Limits reader, shared by `slice-size` and `specs.ts`.     |
 | `.github/workflows/retro.yml`      | Opens the weekly `Retro: week of <date>` issue. See Learning loop.                    |
