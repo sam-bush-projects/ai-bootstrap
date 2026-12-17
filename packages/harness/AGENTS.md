@@ -17,7 +17,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `src/markdown.ts`             | Frontmatter, heading and table parsers for the docs tests.                                    |
 | `src/specs.ts`                | `checkSpecIndex()`, `checkSpecSlices()` (Slices tables, budgets), `checkGoldenSlice()`.       |
 | `src/packages.ts`             | Package checks: network guard loaded, one `cleanEnv`, no harness imports.                     |
-| `src/handoffs.ts`             | `checkHandoffs()`: `docs/handoffs/*.md` have a real spec and their sections.                  |
+| `src/handoffs.ts`             | `checkHandoffs()`: `docs/handoffs/*.md` spec, sections and slice rows (states, branches).     |
 | `src/skills.ts`               | `checkSkills()`: skill frontmatter, sections, backticked repo paths exist.                    |
 | `src/mcp.ts`                  | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                               |
 | `src/credentials.ts`          | `TOKEN_SHAPES` and `scanCredentials()`. `mcp.ts` takes its prefixes from here.                |
@@ -60,7 +60,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/agent-setup.md` → `test/agent-setup.test.ts` (checker: `src/agent-setup.ts`; file: `bootstrap.md`)
 - `docs/specs/slice-sizing.md` → `test/slice-size.test.ts`, `test/slice-sizing.test.ts` (scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)
 - `docs/specs/template-sync.md` → `test/template-sync.test.ts` (script: `scripts/template-sync.mjs`)
-- `docs/specs/session-per-slice.md` → `test/session-per-slice.test.ts` (checker: `src/handoffs.ts`; skill: `implement-spec`)
+- `docs/specs/session-per-slice.md` → `test/session-per-slice.test.ts` (checker: `src/handoffs.ts`; skills: `implement-spec`, `open-pr`)
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
 
 ## Gotchas

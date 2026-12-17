@@ -22,18 +22,20 @@ Risks: slice 1 may pass 400 core lines (cap 600) because it includes the spec an
 
 | #   | State       | Branch                       | PR  |
 | --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-vdgz01 |     |
-| 2   | not started |                              |     |
+| 1   | merged      | claude/project-thread-vdgz01 | #52 |
+| 2   | in review   | claude/project-thread-h3w49p |     |
 | 3   | not started |                              |     |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/session-per-slice.md`, in a new session from latest main.
+Start line: `Build slice 3 of docs/specs/session-per-slice.md`, in a new session from latest main, after slice 2 merges.
 
-Read: the spec, this file, `.claude/skills/open-pr/SKILL.md`, `packages/harness/src/handoffs.ts`.
+Read: the spec, this file, `docs/harness-bootstrap-prompt.md` (rule 8 under `## 0. How to work`, the Layer 6 lessons, the version line), `docs/setup.md`.
 
 Lessons:
 
 - A fenced example heading such as `## Slices` inside a spec confuses `tableUnder`; avoid it in specs and fixtures.
-- Slice 1 review should-fix left open: the AC-2 test does not assert that implement-spec sets the handoff row (`in review` plus branch). Slice 2 adds that assertion with its AC-4 and AC-5 tests.
-- Slice-sizing (PR 46, merged) also edited `implement-spec` and its steps; read the merged text before changing it.
+- `checkHandoffs` compares slice numbers only when the spec has a Slices table, so the AC-1 fake spec (no table) still passes. Keep that if you touch the check.
+- Slice 2 changed `open-pr` steps 4 and 9 to 12 in place, without renumbering, because other tests and `AGENTS.md` cite step numbers (2, 3, 7, 11).
+- The bootstrap prompt still says "5. Watch CI." in its PR-loop layer; slice 3 should reword it to match `open-pr` (hand over, end the session) when it adds rule 8.
+- Slice 3 bumps the bootstrap prompt version from whatever `main` has at build time.
