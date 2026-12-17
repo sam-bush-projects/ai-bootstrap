@@ -2,7 +2,7 @@
 
 You are setting up an **AI-led development harness** in this repository. A harness is the set of files, checks, agents and rules that lets an AI coding agent plan, build, test and verify changes safely. The goal is to make the repository the agent's whole world: everything the agent needs lives in the repo and runs with one command, and a human stays in control of the one irreversible step (merging).
 
-This prompt describes a harness that was built and tested in two repositories (TypeScript projects using Claude Code and GitHub), and is updated by their retros. Version 2.2, 2026-12-13: see `docs/retros/2026-W50.md` in `sbush92/ai-bootstrap` for what changed and why (2.1 adds lessons from the other two projects' PR history; 2.2 adds vertical slices). That repository is a worked example of every layer; read it when a layer is unclear. **Don't copy it file for file.** Learn what each layer is for, then design each layer for this repository's language, tools, size and risks. Where this prompt names a tool (pnpm, Vitest, ESLint, husky, Drizzle), use this repository's equivalent.
+This prompt describes a harness that was built and tested in two repositories (TypeScript projects using Claude Code and GitHub), and is updated by their retros. Version 2.3, 2026-12-17: see `docs/retros/2026-W50.md` in `sbush92/ai-bootstrap` for what changed and why in 2.1 and 2.2 (2.1 adds lessons from the other two projects' PR history; 2.2 adds vertical slices), and `docs/specs/slice-sizing.md` for 2.3 (slices sized by shape first, with size signs and a line target with a hard cap). That repository is a worked example of every layer; read it when a layer is unclear. **Don't copy it file for file.** Learn what each layer is for, then design each layer for this repository's language, tools, size and risks. Where this prompt names a tool (pnpm, Vitest, ESLint, husky, Drizzle), use this repository's equivalent.
 
 ---
 
@@ -97,7 +97,9 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
   - Open questions, each with a default answer;
   - Decisions;
   - Dependencies.
-- Slice rules in the README: one slice is one PR; budgets for core lines (lockfiles and test fixtures excluded) and criteria per slice live in the Limits table; an example sliced spec shows the shape.
+- Slice rules in the README: one slice is one PR; an example sliced spec shows the shape.
+  - **Size signs** come first. Too big: Two intents (the slice needs "and" to join two things a user would ask for separately), Wide context (more than about 4 source files, or two unrelated areas), Generic helper inside the slice (move it to a shared module in its own slice), Heavy test setup (more than 3 fakes of external services in one test). Too small: Pass-through (code that only forwards, with no rule of its own), Copied boilerplate (the same mapping in several small files). A slice that shows a sign is split or merged, or its plan or PR says why it stays.
+  - Lines are the backstop: a **target with a hard cap** for core lines per slice (lockfiles and test fixtures excluded, whitespace-only changes ignored, so a realigned table doesn't count), and a budget for criteria per slice, all in the Limits table. Plan to the target; a built slice between target and cap says why it is one concern under the PR's Risks; over the cap it stops and the human decides.
 - Name each test after its criterion, such as `it('AC-3: …')`, inside a `describe('<spec-slug>')`, so `grep "AC-3:"` finds the proof.
 - **Only implement `approved` specs.** Every harness layer below also gets its own spec.
 
@@ -383,7 +385,7 @@ Keep a dev-only harness package or test folder whose tests check the harness con
 - CODEOWNERS;
 - the credential-shape scan;
 - the setup ledger's rows name commands that exist, and the live-procedure rows match the spec index;
-- every spec has a Slices table within the budgets (the slice check);
+- every spec has a Slices table within the target and the criteria budget (the slice check);
 - dependency rules between modules.
 
 These tests are what stop the harness drifting as agents edit it.
