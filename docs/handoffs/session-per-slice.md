@@ -20,22 +20,22 @@ Risks: slice 1 may pass 400 core lines (cap 600) because it includes the spec an
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | merged      | claude/project-thread-vdgz01 | #52 |
-| 2   | in review   | claude/project-thread-h3w49p |     |
-| 3   | not started |                              |     |
+| #   | State     | Branch                       | PR  |
+| --- | --------- | ---------------------------- | --- |
+| 1   | merged    | claude/project-thread-vdgz01 | #52 |
+| 2   | merged    | claude/project-thread-h3w49p | #55 |
+| 3   | in review | claude/project-thread-bar4kp |     |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/session-per-slice.md`, in a new session from latest main, after slice 2 merges.
+Every slice is built. No `Build slice` start line is left.
 
-Read: the spec, this file, `docs/harness-bootstrap-prompt.md` (rule 8 under `## 0. How to work`, the Layer 6 lessons, the version line), `docs/setup.md`.
+After slice 3 merges: the maintainer runs the AC-7 live procedure (build the next spec with two or more slices, each in a new session from its handoff's start line), records the result in the spec's Live procedure results and in the `docs/setup.md` row, then marks the spec `implemented`.
+
+Read: the spec (AC-7), this file, `docs/setup.md`.
 
 Lessons:
 
 - A fenced example heading such as `## Slices` inside a spec confuses `tableUnder`; avoid it in specs and fixtures.
 - `checkHandoffs` compares slice numbers only when the spec has a Slices table, so the AC-1 fake spec (no table) still passes. Keep that if you touch the check.
-- Slice 2 changed `open-pr` steps 4 and 9 to 12 in place, without renumbering, because other tests and `AGENTS.md` cite step numbers (2, 3, 7, 11).
-- The bootstrap prompt still says "5. Watch CI." in its PR-loop layer; slice 3 should reword it to match `open-pr` (hand over, end the session) when it adds rule 8.
-- Slice 3 bumps the bootstrap prompt version from whatever `main` has at build time.
+- A version bump of the bootstrap prompt breaks any test that pins the old version exactly. Slice 3 relaxed slice-sizing AC-7 to "2.3 or later", as slice-sizing did for vertical-slices AC-11. Pin "or later" in new tests.

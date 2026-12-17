@@ -275,4 +275,45 @@ describe("session-per-slice", () => {
       );
     expect(red, "a red check is a new session's task that reads the handoff").toBeDefined();
   });
+
+  // main had Version 2.3 before this slice; AC-6 needs 2.4 or later.
+  it("AC-6: the bootstrap prompt's rule 8 names one session per slice and the handoff, Layer 6 has the end-the-session lesson, and the version is 2.4 or later", () => {
+    const prompt = read("docs/harness-bootstrap-prompt.md");
+    expect(prompt, "prompt exists").not.toBe("");
+    const lines = prompt.split("\n");
+    const part = (startPrefix: string, endPrefix: string): string => {
+      const start = lines.findIndex((l) => l.startsWith(startPrefix));
+      if (start === -1) return "";
+      const rest = lines.slice(start + 1);
+      const end = rest.findIndex((l) => l.startsWith(endPrefix));
+      return (end === -1 ? rest : rest.slice(0, end)).join("\n");
+    };
+
+    const section0 = part("## 0. ", "## 1. ");
+    expect(section0, "section 0 found").not.toBe("");
+    const rule8 = section0.split("\n").find((l) => /^8\. /.test(l)) ?? "";
+    expect(rule8, "section 0 has a rule 8").not.toBe("");
+    expect(rule8, "rule 8 names one session per slice").toMatch(
+      /one\s+session\s+(per|for each)\s+(slice|task)/i,
+    );
+    expect(rule8, "rule 8 names the handoff file").toContain("docs/handoffs/");
+
+    const layer = part("### Layer 6", "### Layer 7");
+    expect(layer, "Layer 6 found").not.toBe("");
+    const lessons = layer.slice(layer.indexOf("**Lessons:**"));
+    expect(layer.indexOf("**Lessons:**"), "Layer 6 has a Lessons part").toBeGreaterThanOrEqual(0);
+    expect(lessons, "a lesson ends the session after the PR is opened").toMatch(
+      /\b(end|ends|ending)\b[^.\n]{0,60}\bsession\b[^.\n]{0,120}\bPR\b|\bPR\b[^.\n]{0,120}\b(end|ends|ending)\b[^.\n]{0,40}\bsession\b/i,
+    );
+    expect(lessons, "the lesson says not to watch CI in that session").toMatch(
+      /\b(never|not|no|don't|do not)\b[^.\n]{0,60}\b(poll\w*|watch\w*|sleep\w*|wait\w*)\b[^.\n]{0,40}\bCI\b/i,
+    );
+
+    const line = lines.find((l) => /\bVersion \d/.test(l)) ?? "";
+    expect(line, "a line names the prompt's version").not.toBe("");
+    const m = line.match(/\bVersion (\d+)\.(\d+)/);
+    expect(m, "version line has Version <major>.<minor>").not.toBeNull();
+    const version = Number(m?.[1]) * 100 + Number(m?.[2]);
+    expect(version, `${m?.[0]} is 2.4 or later`).toBeGreaterThanOrEqual(204);
+  });
 });
