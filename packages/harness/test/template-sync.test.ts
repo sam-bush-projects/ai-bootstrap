@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { repoRoot } from "../src/repo.js";
 
 const fixturesDir = join(import.meta.dirname, "fixtures/template-sync");
@@ -48,7 +49,7 @@ function project(ledger: string | undefined, ghFails = false) {
       `require("node:fs").appendFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(2)) + "\\n");`,
       ghFails
         ? `process.stderr.write("HTTP 403: Resource not accessible\\n"); process.exit(1);`
-        : `process.stdout.write("[]");`,
+        : `process.stdout.write(process.argv.includes("POST") ? JSON.stringify({ number: 7, html_url: "https://github.com/sam-bush-projects/job-alerts/issues/7" }) : "[]");`,
     ].join("\n"),
   );
   chmodSync(fake, 0o755);
@@ -102,7 +103,7 @@ describe("template-sync", () => {
 
   it("AC-3: with no ledger it prints a notice, exits 0 and calls no gh", () => {
     const p = project(undefined);
-    const r = run(p, []);
+    const r = run(p, ["--open"]);
     expect(r.status, detail(r)).toBe(0);
     expect(r.stdout).toContain("template-sync: no ledger at docs/template-sync.md, nothing to do");
     expect(p.calls()).toEqual([]);
@@ -138,5 +139,108 @@ describe("template-sync", () => {
       const r = run(p, ["--nope"]);
       expectError(p, r, /--nope/);
     });
+  });
+
+  describe("AC-2: --open opens one issue per PR left", () => {
+    const openArgs = (name: string) => ["--open", "--repo", REPO, "--input", fixture(name)];
+    const posts = (p: ReturnType<typeof project>) => p.calls().filter((c) => c.includes("POST"));
+    const field = (call: string[], prefix: string) =>
+      call.find((a) => a.startsWith(prefix))?.slice(prefix.length);
+
+    it("AC-2: opens one issue for the PR left, with link, date, files and the skill line", () => {
+      const p = project(ledger);
+      const r = run(p, openArgs("input-open.json"));
+      expect(r.status, detail(r)).toBe(0);
+      expect(p.calls(), "only the POST").toHaveLength(1);
+      const [call] = posts(p);
+      expect(call).toContain("-X");
+      expect(call).toContain(`repos/${REPO}/issues`);
+      expect(call).toContain("labels[]=template-sync");
+      expect(call).toContain(`title=Template sync: Add the port-template skill (${UPSTREAM}#43)`);
+      const body = field(call ?? [], "body=") ?? "";
+      expect(body).toContain(`https://github.com/${UPSTREAM}/pull/43`);
+      expect(body).toContain("2026-12-16");
+      expect(body).toContain("scripts/x.mjs");
+      expect(body).toContain("docs/specs/x.md");
+      expect(body).toContain("Port it with the port-template skill.");
+    });
+
+    it("AC-2: two PRs left open two issues, oldest first", () => {
+      const p = project(ledger);
+      const r = run(p, openArgs("input-two.json"));
+      expect(r.status, detail(r)).toBe(0);
+      const titles = posts(p).map((c) => field(c, "title=") ?? "");
+      expect(titles).toHaveLength(2);
+      expect(titles[0]).toContain("#41");
+      expect(titles[1]).toContain("#43");
+    });
+
+    it("AC-2: with every PR covered it prints up to date and calls no gh", () => {
+      const p = project(ledger);
+      const r = run(p, openArgs("input-done.json"));
+      expect(r.status, detail(r)).toBe(0);
+      expect(r.stdout).toContain(`template-sync: up to date with ${UPSTREAM}`);
+      expect(p.calls()).toEqual([]);
+    });
+
+    it("AC-2: a POST that fails is one error line and exit 1", () => {
+      const p = project(ledger, true);
+      const r = run(p, openArgs("input-open.json"));
+      expect(r.status, detail(r)).toBe(1);
+      const lines = r.stderr.split(/\r?\n/).filter((l) => l.trim() !== "");
+      expect(lines, detail(r)).toHaveLength(1);
+      expect(lines[0], detail(r)).toMatch(/^template-sync: /);
+    });
+  });
+
+  it("AC-5: the workflow runs daily with least privilege, v7 checkout, a timeout and no install", () => {
+    const raw = readFileSync(join(repoRoot, ".github/workflows/template-sync.yml"), "utf8");
+    const workflow = parse(raw) as {
+      on: Record<string, unknown>;
+      permissions?: Record<string, string>;
+      concurrency?: unknown;
+      jobs: Record<
+        string,
+        {
+          permissions?: Record<string, string>;
+          concurrency?: unknown;
+          "timeout-minutes"?: number;
+          steps: Array<{ uses?: string; run?: string }>;
+        }
+      >;
+    };
+    expect(Object.keys(workflow.on).sort()).toEqual(["schedule", "workflow_dispatch"]);
+    const schedule = workflow.on.schedule as Array<{ cron?: string }>;
+    expect(schedule.map((s) => s.cron)).toEqual(["0 14 * * *"]);
+
+    const jobs = Object.values(workflow.jobs);
+    expect(jobs.length).toBeGreaterThan(0);
+    const expected = { contents: "read", issues: "write" };
+    for (const job of jobs) {
+      expect(job.permissions ?? workflow.permissions, "permissions exactly").toEqual(expected);
+      if (job.permissions !== undefined && workflow.permissions !== undefined) {
+        expect(workflow.permissions).toEqual(job.permissions);
+      }
+      expect(job["timeout-minutes"], "timeout-minutes").toBeTypeOf("number");
+      for (const step of job.steps) {
+        if (step.uses?.startsWith("actions/checkout@")) {
+          const n = Number(/@v(\d+)/.exec(step.uses)?.[1]);
+          expect(n, "checkout v7 or later").toBeGreaterThanOrEqual(7);
+        }
+        expect(step.run ?? "", "no pnpm install").not.toMatch(/pnpm\s+install/);
+      }
+    }
+    expect(
+      workflow.concurrency !== undefined || jobs.every((j) => j.concurrency !== undefined),
+      "a concurrency group",
+    ).toBe(true);
+    expect(
+      jobs.some((j) =>
+        j.steps.some((s) => (s.run ?? "").includes("scripts/template-sync.mjs --open")),
+      ),
+      "a step runs template-sync --open",
+    ).toBe(true);
+    const secrets = [...raw.matchAll(/\$\{\{\s*secrets\.(\w+)/g)].map((m) => m[1]);
+    for (const name of secrets) expect(name).toBe("GITHUB_TOKEN");
   });
 });
