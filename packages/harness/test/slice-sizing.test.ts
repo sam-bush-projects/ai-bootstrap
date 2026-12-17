@@ -145,7 +145,7 @@ describe("slice-sizing", () => {
     ).toBe(false);
   });
 
-  it("AC-7: the bootstrap prompt names the size signs and a target with a hard cap, and its version line says 2.3", () => {
+  it("AC-7: the bootstrap prompt names the size signs and a target with a hard cap, and its version line says 2.3 or later", () => {
     const prompt = read("docs/harness-bootstrap-prompt.md");
     expect(prompt, "prompt exists").not.toBe("");
     for (const sign of [
@@ -161,6 +161,10 @@ describe("slice-sizing", () => {
     expect(prompt.toLowerCase(), "prompt says size signs").toContain("size signs");
     expect(prompt, "prompt names a target and a hard cap").toMatch(/target[^.\n]*hard cap/i);
     const line = prompt.split("\n").find((l) => /\bVersion \d/.test(l)) ?? "";
-    expect(line.match(/\bVersion \d+\.\d+/)?.[0], "version line").toBe("Version 2.3");
+    // session-per-slice AC-6 moved the prompt to 2.4 (docs/handoffs/session-per-slice.md, Lessons): 2.3 or later passes.
+    const m = line.match(/\bVersion (\d+)\.(\d+)/);
+    expect(m, "version line has Version <major>.<minor>").not.toBeNull();
+    const version = Number(m?.[1]) * 100 + Number(m?.[2]);
+    expect(version, `${m?.[0]} is 2.3 or later`).toBeGreaterThanOrEqual(203);
   });
 });
