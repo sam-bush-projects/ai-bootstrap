@@ -44,6 +44,31 @@ function handoff(spec: string, omit: string[] = []): string {
   return `---\nspec: ${spec}\n---\n\n# demo: handoff\n\n${body}`;
 }
 
+/** A spec whose Slices table has the slice numbers in `numbers`. */
+function slicedSpec(numbers: number[]): string {
+  const rows = numbers.map((n) => `| ${n} | AC-${n} | Slice ${n}. | 10 |`).join("\n");
+  return `${SPEC}\n## Slices\n\n| # | ACs | What ships | Est. core lines |\n| - | - | - | - |\n${rows}\n`;
+}
+
+/** A handoff for docs/specs/demo.md whose Slices table has `rows` as `[#, State, Branch]`. */
+function handoffWithRows(rows: Array<[string, string, string]>): string {
+  const table = rows.map(([n, state, branch]) => `| ${n} | ${state} | ${branch} | |`).join("\n");
+  return handoff("docs/specs/demo.md").replace(
+    /\| # \| State[\s\S]*?(?=\n\n## Next session)/,
+    `| # | State | Branch | PR |\n| - | - | - | - |\n${table}`,
+  );
+}
+
+/** The numbered steps of a `## Steps` section, in order: each runs up to the next `n.` line. */
+function numberedSteps(steps: string): string[] {
+  const result: string[] = [];
+  for (const line of steps.split("\n")) {
+    if (/^\d+\. /.test(line)) result.push("");
+    if (result.length > 0) result[result.length - 1] += `${line}\n`;
+  }
+  return result;
+}
+
 describe("session-per-slice", () => {
   it("AC-1: the repo's handoffs pass, and a handoff naming a missing spec or lacking Next session fails", async () => {
     const checkHandoffs = await load();
@@ -102,6 +127,9 @@ describe("session-per-slice", () => {
       /(one|single|exactly one)\s+slice\s+(per|each|in a|in one)\s+session|session\s+(builds|does|takes)\s+(exactly\s+)?one\s+slice/i,
     );
     expect(steps, "writes Next session").toMatch(/`?Next session`?/);
+    expect(steps, "sets the slice's handoff row to in review with its branch").toMatch(
+      /\brow\b[^.\n]{0,40}`in review`[^.\n]{0,40}\bbranch\b/i,
+    );
     expect(steps, "ends the session").toMatch(/\b(end|ends|stop|close)\b[^.\n]{0,40}\bsession\b/i);
 
     expect(never, "forbids a second slice in the same session").toMatch(
@@ -130,5 +158,113 @@ describe("session-per-slice", () => {
       rows.some((r) => (r["Path"] ?? "").includes("docs/handoffs/")),
       "Architecture map has a docs/handoffs/ row",
     ).toBe(true);
+  });
+
+  it("AC-4: a handoff's slice table must match the spec's slices, use the four states, have one in progress at most, and name a branch for in review", async () => {
+    const checkHandoffs = await load();
+    const run = (rows: Array<[string, string, string]>) =>
+      checkHandoffs(
+        fakeRoot({
+          "docs/specs/demo.md": slicedSpec([1, 2]),
+          "docs/handoffs/demo.md": handoffWithRows(rows),
+        }),
+      );
+
+    expect(
+      run([
+        ["1", "merged", "claude/a"],
+        ["2", "in progress", ""],
+      ]),
+      "a valid table",
+    ).toEqual([]);
+
+    const cases: Array<[string, Array<[string, string, string]>, RegExp]> = [
+      [
+        "slice numbers differ from the spec",
+        [
+          ["1", "merged", "claude/a"],
+          ["3", "not started", ""],
+        ],
+        /slice numbers?/i,
+      ],
+      [
+        "a state that is not one of the four",
+        [
+          ["1", "done", "claude/a"],
+          ["2", "not started", ""],
+        ],
+        /done/,
+      ],
+      [
+        "two rows in progress",
+        [
+          ["1", "in progress", "claude/a"],
+          ["2", "in progress", "claude/b"],
+        ],
+        /in progress/,
+      ],
+      [
+        "an in review row with no branch",
+        [
+          ["1", "in review", ""],
+          ["2", "not started", ""],
+        ],
+        /branch/i,
+      ],
+    ];
+    for (const [name, rows, problem] of cases) {
+      const errors = run(rows);
+      expect(errors, name).toHaveLength(1);
+      expect(errors[0], name).toMatch(/^handoffs: docs\/handoffs\/demo\.md: /);
+      expect(errors[0], name).toMatch(problem);
+    }
+  });
+
+  it("AC-5: open-pr updates the handoff before the commit, ends the session at hand-over with the PR link and CI state, and never watches CI", () => {
+    const skill = read(".claude/skills/open-pr/SKILL.md");
+    expect(skill, "open-pr SKILL.md exists").not.toBe("");
+    const steps = numberedSteps(sectionText(skill, "Steps"));
+    const never = sectionText(skill, "Never");
+
+    const commit = steps.findIndex((s) => s.includes("git commit -F -"));
+    expect(commit, "a step commits with git commit -F -").toBeGreaterThanOrEqual(0);
+    const handoffStep = steps.findIndex(
+      (s) => /docs\/handoffs\/<slug>\.md/.test(s) && /\brow\b/.test(s) && /\bbranch\b/.test(s),
+    );
+    expect(handoffStep, "a step updates the handoff row and branch").toBeGreaterThanOrEqual(0);
+    expect(handoffStep, "the handoff step comes before the commit").toBeLessThan(commit);
+
+    const handOver = steps.find(
+      (s) =>
+        /PR link/i.test(s) &&
+        /CI state/i.test(s) &&
+        /\b(end|ends|stop)\b[^.\n]{0,20}\bsession\b/i.test(s),
+    );
+    expect(
+      handOver,
+      "a hand-over step ends the session with the PR link and CI state",
+    ).toBeDefined();
+
+    for (const step of steps) {
+      expect(step, "no step waits for CI to finish").not.toMatch(
+        /\buntil\b[^.\n]{0,60}\b(queued|in progress|green|finished)\b/i,
+      );
+      expect(step, "no step offers to watch CI").not.toMatch(/\bwhether\b[^.\n]{0,30}\bwatch/i);
+    }
+
+    expect(never, "Never forbids polling or sleeping on CI").toMatch(
+      /\bpoll\w*\b[^.\n]{0,40}\bsleep\w*|\bsleep\w*\b[^.\n]{0,40}\bpoll\w*/i,
+    );
+    expect(never, "Never names CI").toMatch(/\bCI\b/);
+
+    const red = skill
+      .split(/\n\s*\n/)
+      .find(
+        (p) =>
+          /\b(red|fail\w*)\b[^.\n]{0,20}\bcheck/i.test(p) &&
+          /\b(new|fresh)\s+session\b/i.test(p) &&
+          /handoff/i.test(p),
+      );
+    expect(red, "a red check is a new session's task that reads the handoff").toBeDefined();
   });
 });
