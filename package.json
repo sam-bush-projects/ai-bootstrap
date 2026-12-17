@@ -18,7 +18,8 @@
     "retro:collect": "node scripts/retro-collect.mjs",
     "setup:check": "node scripts/setup-check.mjs",
     "slice:size": "node scripts/slice-size.mjs",
-    "prepare": "simple-git-hooks"
+    "prepare": "simple-git-hooks",
+    "template:sync": "node scripts/template-sync.mjs"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm check"
