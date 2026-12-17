@@ -103,4 +103,64 @@ describe("slice-sizing", () => {
       "a reviewer step reports core lines over the cap under Should fix",
     ).toBe(true);
   });
+
+  it("AC-6: open-pr step 1 and Stop and report if: over target goes under Risks with no stop; over cap or more than one spec stops and asks the human", () => {
+    const skill = read(".claude/skills/open-pr/SKILL.md");
+    const step1 = numberedItems(sectionText(skill, "Steps"))[0] ?? "";
+    expect(step1, "open-pr has a step 1").not.toBe("");
+    expect(step1, "step 1 no longer says budget").not.toMatch(/budget/i);
+    const sentences = step1.split(/(?<=\.)\s+/);
+    expect(
+      sentences.some(
+        (s) =>
+          /over target/i.test(s) &&
+          s.includes("Risks") &&
+          /one concern/i.test(s) &&
+          /\b(no stop|do not stop|don't stop)\b/i.test(s),
+      ),
+      "step 1: over target means Risks says why the slice is one concern, with no stop",
+    ).toBe(true);
+    expect(
+      sentences.some(
+        (s) =>
+          /over (the )?cap/i.test(s) &&
+          /more than one spec/i.test(s) &&
+          /\bstop/i.test(s) &&
+          /\bask\b[^.]*\bhuman\b/i.test(s),
+      ),
+      "step 1: over cap or more than one spec stops and asks the human",
+    ).toBe(true);
+
+    const stops = sectionText(skill, "Stop and report if")
+      .split("\n")
+      .filter((l) => l.startsWith("- "));
+    const sizeStop = stops.find((l) => l.includes("pnpm slice:size"));
+    expect(sizeStop, "Stop and report if has a slice:size line").toBeDefined();
+    expect(sizeStop, "it names over cap").toMatch(/over (the )?cap/i);
+    expect(sizeStop, "it names more than one spec").toMatch(/more than one spec/i);
+    expect(sizeStop, "it no longer says budget").not.toMatch(/budget/i);
+    expect(
+      stops.some((l) => /over target/i.test(l)),
+      "over target is not a stop",
+    ).toBe(false);
+  });
+
+  it("AC-7: the bootstrap prompt names the size signs and a target with a hard cap, and its version line says 2.3", () => {
+    const prompt = read("docs/harness-bootstrap-prompt.md");
+    expect(prompt, "prompt exists").not.toBe("");
+    for (const sign of [
+      "Two intents",
+      "Wide context",
+      "Generic helper inside the slice",
+      "Heavy test setup",
+      "Pass-through",
+      "Copied boilerplate",
+    ]) {
+      expect(prompt, `prompt names "${sign}"`).toContain(sign);
+    }
+    expect(prompt.toLowerCase(), "prompt says size signs").toContain("size signs");
+    expect(prompt, "prompt names a target and a hard cap").toMatch(/target[^.\n]*hard cap/i);
+    const line = prompt.split("\n").find((l) => /\bVersion \d/.test(l)) ?? "";
+    expect(line.match(/\bVersion \d+\.\d+/)?.[0], "version line").toBe("Version 2.3");
+  });
 });
