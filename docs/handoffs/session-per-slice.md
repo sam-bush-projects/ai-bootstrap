@@ -35,4 +35,5 @@ Read: the spec, this file, `.claude/skills/open-pr/SKILL.md`, `packages/harness/
 Lessons:
 
 - A fenced example heading such as `## Slices` inside a spec confuses `tableUnder`; avoid it in specs and fixtures.
+- Slice 1 review should-fix left open: the AC-2 test does not assert that implement-spec sets the handoff row (`in review` plus branch). Slice 2 adds that assertion with its AC-4 and AC-5 tests.
 - Slice-sizing (PR 46, merged) also edited `implement-spec` and its steps; read the merged text before changing it.

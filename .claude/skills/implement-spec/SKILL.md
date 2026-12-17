@@ -25,7 +25,7 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
 2. Look for `docs/handoffs/<slug>.md`. With no handoff, run `planner` with the spec path. It returns a plan with an AC → test map, the files in order, and questions.
 3. Show the plan to the human, with each question, its options and your recommended default. **Wait for the human to approve the plan.** Write `docs/handoffs/<slug>.md` from `docs/handoffs/_template.md`: the approved plan and answers under Plan, every slice `not started`. Later agents read the plan from that file, not from a retelling.
    With a handoff, read it instead of steps 2 and 3. Build the first slice that is `not started`, with the plan from the file and no new approval. If the slice needs something the plan doesn't cover, stop and ask.
-4. A session builds exactly one slice per session. For each slice, run steps 5 to 13 once, then end the session. Give each agent the slice: its number and its criteria from the spec's Slices table.
+4. A session builds exactly one slice. For each slice, a new session runs steps 5 to 13 once, then ends. Give each agent the slice: its number and its criteria from the spec's Slices table.
 5. Run `test-writer` with the spec path, the slice and the approved plan. It writes failing `AC-n:` tests for that slice's criteria and shows why each fails.
 6. Re-run the new tests yourself and confirm they fail for the reason the report gives (a missing module or a missing file, not a typo in the test).
 7. Run `implementer` with the spec path, the slice, the approved plan and the test report. It changes source and docs until `pnpm check` passes. It never edits tests, fixtures or criteria.
@@ -42,8 +42,8 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
 
     Read the whole diff. Check that no test was edited after the test-writer's run, every criterion of the slice has its `AC-n:` test (`grep -rn "AC-n:" packages`), and the docs the change affects are updated.
 
-12. Ask the human whether to commit the slice. On yes, commit it on a slice branch, never on `main`: for the first slice, get a branch with `open-pr` step 3; for a stacked slice, stay on the previous slice's branch. Then follow `open-pr` steps 4 to 6 (stage by name, commit, check the commit).
-13. Before the commit in step 12, set the slice's row in the handoff to `in review` with its branch, and write `Next session`: the start line `Build slice <n> of docs/specs/<slug>.md` for the next slice, in a new session from latest main, what to read, and what you learned. Then stop: ask the human whether to open this slice's PR now (`open-pr`), tell them the start line, and end the session. The next slice starts in a new session.
+12. Ask the human whether to commit the slice. On yes, first update the handoff: set the slice's row to `in review` with its branch, and write `Next session` (the start line `Build slice <n> of docs/specs/<slug>.md` for the next slice, in a new session from latest main, what to read, and what you learned). Then commit it on a slice branch, never on `main`: for the first slice, get a branch with `open-pr` step 3; for a stacked slice, check out the previous slice's branch named in the handoff's Slices table. Then follow `open-pr` steps 4 to 6 (stage by name, with the handoff, commit, check the commit).
+13. Then stop: ask the human whether to open this slice's PR now (`open-pr`), tell them the start line, and end the session. The next slice starts in a new session.
 14. If the spec has a live-procedure criterion, note it for the human: it is run and recorded after merge.
 
 ## Never
