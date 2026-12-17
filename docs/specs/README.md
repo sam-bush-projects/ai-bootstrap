@@ -43,21 +43,22 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 
 ## Index
 
-| Spec                                        | Phase   | Packages                  | Status                                                                       |
-| ------------------------------------------- | ------- | ------------------------- | ---------------------------------------------------------------------------- |
-| [harness-foundation](harness-foundation.md) | harness | root                      | implemented                                                                  |
-| [fast-feedback](fast-feedback.md)           | harness | root, harness             | implemented                                                                  |
-| [test-pyramid](test-pyramid.md)             | harness | root, test-utils, harness | implemented                                                                  |
-| [subagents](subagents.md)                   | harness | root, harness             | implemented                                                                  |
-| [skills](skills.md)                         | harness | root, harness             | implemented                                                                  |
-| [hooks](hooks.md)                           | harness | root, harness             | implemented                                                                  |
-| [mcp](mcp.md)                               | harness | root, harness             | implemented                                                                  |
-| [pr-loop](pr-loop.md)                       | harness | root, harness             | approved (AC-8 case 4 pending after merge)                                   |
-| [guardrails](guardrails.md)                 | harness | root, harness             | approved (AC-9 step 8, AC-14 pending after merge; AC-14 passed before merge) |
-| [learning-loop](learning-loop.md)           | harness | root, harness             | implemented                                                                  |
-| [setup-check](setup-check.md)               | harness | root, harness             | implemented                                                                  |
-| [vertical-slices](vertical-slices.md)       | harness | root, harness             | implemented (AC-12 failed: slice 1 over budget)                              |
-| [pre-push-review](pre-push-review.md)       | harness | root, harness             | implemented                                                                  |
-| [agent-commits](agent-commits.md)           | harness | root, harness             | implemented                                                                  |
-| [agent-setup](agent-setup.md)               | harness | root, harness             | draft                                                                        |
-| [slice-sizing](slice-sizing.md)             | harness | root, harness             | approved                                                                     |
+| Spec                                                | Phase   | Packages                  | Status                                                                       |
+| --------------------------------------------------- | ------- | ------------------------- | ---------------------------------------------------------------------------- |
+| [harness-foundation](harness-foundation.md)         | harness | root                      | implemented                                                                  |
+| [fast-feedback](fast-feedback.md)                   | harness | root, harness             | implemented                                                                  |
+| [test-pyramid](test-pyramid.md)                     | harness | root, test-utils, harness | implemented                                                                  |
+| [subagents](subagents.md)                           | harness | root, harness             | implemented                                                                  |
+| [skills](skills.md)                                 | harness | root, harness             | implemented                                                                  |
+| [hooks](hooks.md)                                   | harness | root, harness             | implemented                                                                  |
+| [mcp](mcp.md)                                       | harness | root, harness             | implemented                                                                  |
+| [pr-loop](pr-loop.md)                               | harness | root, harness             | approved (AC-8 case 4 pending after merge)                                   |
+| [guardrails](guardrails.md)                         | harness | root, harness             | approved (AC-9 step 8, AC-14 pending after merge; AC-14 passed before merge) |
+| [learning-loop](learning-loop.md)                   | harness | root, harness             | implemented                                                                  |
+| [setup-check](setup-check.md)                       | harness | root, harness             | implemented                                                                  |
+| [vertical-slices](vertical-slices.md)               | harness | root, harness             | implemented (AC-12 failed: slice 1 over budget)                              |
+| [pre-push-review](pre-push-review.md)               | harness | root, harness             | implemented                                                                  |
+| [agent-commits](agent-commits.md)                   | harness | root, harness             | implemented                                                                  |
+| [agent-setup](agent-setup.md)                       | harness | root, harness             | draft                                                                        |
+| [merge-main-before-push](merge-main-before-push.md) | harness | root, harness             | approved (AC-5 pending after merge)                                          |
+| [slice-sizing](slice-sizing.md)                     | harness | root, harness             | approved                                                                     |
