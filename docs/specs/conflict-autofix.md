@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 phase: harness
 packages: [root, harness]
 ---
@@ -88,6 +88,8 @@ It prints one JSON array, oldest PR first, at most 5 entries (`[{"number":12,"br
 
 Product-owner decisions, dated.
 
+- 2026-12-17: Approved as written, with both slices and every open question's default: `CLAUDE_CODE_OAUTH_TOKEN` on the maintainer's subscription; Claude pushes through the Claude GitHub App (no `github_token`); drafts are skipped; no `allowed_bots` while the merge queue is off; the resolver slice ships first and the index slice may run in parallel; the spec landed alone first (PR 50). The Claude GitHub App is already installed on the repository, so that human step is done.
+
 ## Dependencies
 
 - `merge-main-before-push` (`open-pr` step 11, which this slice extends).
@@ -103,6 +105,6 @@ Filled in after merge.
 Before AC-5, in each repository that turns this on (exact commands, `{owner}/{repo}` filled in):
 
 - Claude credential: run `claude setup-token` locally, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo {owner}/{repo}` and paste the token at the prompt. Verify: `gh secret list --repo {owner}/{repo}` names it. (If `ai-review` is already on, the secret exists.)
-- Claude GitHub App: install https://github.com/apps/claude on the repository. Verify: the repo appears under the app's installation settings.
+- Claude GitHub App: install https://github.com/apps/claude on the repository. Verify: the repo appears under the app's installation settings. Done for `sam-bush-projects/ai-bootstrap` (2026-12-17).
 - Labels: `gh label create conflict-autofix-failed --repo {owner}/{repo}` and `gh label create no-conflict-autofix --repo {owner}/{repo}`. Verify: `gh label list --repo {owner}/{repo} --search conflict-autofix`.
 - To turn it off: `gh workflow disable conflict-autofix.yml --repo {owner}/{repo}`. To skip one PR: add the `no-conflict-autofix` label.
