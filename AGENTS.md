@@ -132,6 +132,7 @@ Every cap on an agent run lives here. Change it here and where it is set, togeth
 | Core lines per slice                                       | 400    | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
 | Core lines per slice, hard cap                             | 600    | `scripts/slice-size.mjs`                                  |
 | Acceptance criteria per slice                              | 5      | `packages/harness/src/specs.ts`                           |
+| AGENTS.md size                                             | 33000  | `packages/harness/src/context-budget.ts` (bytes)          |
 
 ## Subagents
 
