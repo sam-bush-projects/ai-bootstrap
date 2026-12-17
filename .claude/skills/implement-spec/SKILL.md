@@ -65,7 +65,7 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
 - Blocking findings remain after 2 review rounds.
 - An agent stops at its turn limit.
 - `pnpm check` fails for a reason unrelated to the change.
-- A slice goes over budget: its core lines pass `Core lines per slice`, or its criteria pass `Acceptance criteria per slice` (`AGENTS.md` Limits).
+- A slice goes over budget: its core lines pass `Core lines per slice, hard cap`, or its criteria pass `Acceptance criteria per slice` (`AGENTS.md` Limits).
 
 ## Report
 
