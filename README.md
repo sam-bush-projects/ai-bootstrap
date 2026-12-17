@@ -10,12 +10,16 @@ A template repository for AI-led development. It holds the harness (the files, c
 
 ## Use it for a new project
 
-There are two ways in. Pick by stack.
+The quickest way in: tell any coding agent
+
+> Fetch and follow the instructions at https://raw.githubusercontent.com/sam-bush-projects/ai-bootstrap/main/bootstrap.md to bootstrap my AI repo.
+
+It asks you a few questions, then takes path A or B below and stops wherever you decide. To do it yourself, there are two ways in. Pick by stack.
 
 ### A. Same stack (TypeScript, Node, pnpm): copy the template
 
 1. Create the repo from this one: **Use this template** on GitHub, or `gh repo create <owner>/<name> --template sbush92/ai-bootstrap --private --clone`.
-2. Replace the maintainer and repo names. These files name them:
+2. Delete `bootstrap.md`: its URL points to the template, not your repo. Then replace the maintainer and repo names. These files name them:
    - `.github/CODEOWNERS` (`@sbush92`);
    - `AGENTS.md` (Pull requests and Guardrails commands);
    - `docs/setup.md` (every command);
