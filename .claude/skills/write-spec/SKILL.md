@@ -38,7 +38,8 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
 7. Group the criteria into **Slices** (the Slices table, Slice rules in `docs/specs/README.md`):
    - every criterion that is not struck through goes in exactly one slice;
    - slice 1 is the walking skeleton: the thinnest end-to-end path; its What ships starts with `Walking skeleton:`;
-   - each slice stays within the `AGENTS.md` Limits budgets (`Core lines per slice`, `Acceptance criteria per slice`); split one that doesn't.
+   - check each slice against the size signs in `docs/specs/README.md`, then split or merge it, or say in its Slices row why it stays;
+   - each slice stays within the target (`Core lines per slice`) and `Acceptance criteria per slice` in `AGENTS.md` Limits; split one that doesn't.
 8. Write **Open questions**, each with a default that applies if nobody answers. Write **Dependencies**.
 9. Add a row to the index in `docs/specs/README.md` with status `draft`.
 10. Run `pnpm format`, then `pnpm check`. The spec index test fails if the row and the file disagree; the slice check fails on a bad Slices table.
