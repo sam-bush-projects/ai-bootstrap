@@ -1,5 +1,5 @@
 ---
-status: draft # draft | approved | implemented | superseded
+status: approved # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 ---
@@ -62,8 +62,8 @@ Since: 2026-12-13
 ### `pnpm template:sync [--open] [--repo owner/name] [--ledger <path>] [--input <file.json>]`
 
 - Reads the ledger (default `docs/template-sync.md`). No ledger: prints `template-sync: no ledger at <path>, nothing to do` and exits 0.
-- Lists the upstream's PRs closed into its default branch with `merged_at` on or after `Since:` (`gh api repos/<upstream>/pulls?state=closed&base=<default>&per_page=100&page=N`).
-- Drops PRs with a ledger row, and PRs that already have an issue in `--repo` (default: the `origin` remote) labelled `template-sync`, open or closed, whose title ends with `(<upstream>#<n>)`.
+- Lists the upstream's PRs closed into its default branch with `merged_at` on or after `Since:` (`gh api repos/<upstream>/pulls?state=closed&base=<default>&sort=updated&direction=desc&per_page=100&page=N`). A merge updates a PR, so paging stops at the first full page last updated before `Since:`.
+- Drops PRs with a ledger row, and PRs that already have an issue in `--repo` (default: `GITHUB_REPOSITORY` in Actions, else the `origin` remote) labelled `template-sync`, open or closed, whose title ends with `(<upstream>#<n>)`.
 - Prints a Markdown list of the rest, oldest first: number, title, merge date, link. With nothing left it prints `template-sync: up to date with <upstream>`.
 - With `--open`, opens one issue per PR left: title `Template sync: <PR title> (<upstream>#<n>)`, label `template-sync`, body with the link, the merge date, the changed files and the line `Port it with the port-template skill.`
 - `--input` reads the same data from JSON and never calls the network (tests).
@@ -74,7 +74,7 @@ Since: 2026-12-13
 - `on: schedule` (daily, 14:00 UTC) and `workflow_dispatch`.
 - `permissions: contents: read, issues: write`. `GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}`; no other secret.
 - `actions/checkout@v7`, `actions/setup-node` from `.nvmrc`, then `node scripts/template-sync.mjs --open`. No `pnpm install`.
-- `timeout-minutes: 10`.
+- `timeout-minutes: 10`, and a `concurrency` group, so a manual run and the scheduled one never open the same issue twice.
 
 ### `port-template` skill
 
@@ -99,10 +99,11 @@ Test file: `packages/harness/test/template-sync.test.ts` (override per criterion
 
 ## Slices
 
-| #   | ACs                          | What ships                                                                                                               | Est. core lines |
-| --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------- |
-| 1   | AC-1, AC-2, AC-3, AC-4, AC-5 | Walking skeleton: ledger format, `template-sync.mjs` with `--open`, the daily workflow (a no-op in the template), tests. | 380             |
-| 2   | AC-6, AC-7, AC-8             | The `port-template` skill, `AGENTS.md` and `docs/setup.md` rows; live check after job-alerts adopts it.                  | 150             |
+| #   | ACs              | What ships                                                                                                     | Est. core lines |
+| --- | ---------------- | -------------------------------------------------------------------------------------------------------------- | --------------- |
+| 1   | AC-1, AC-3, AC-4 | Walking skeleton: the ledger format and `pnpm template:sync`, which reads the template and lists unported PRs. | 360             |
+| 2   | AC-2, AC-5       | `--open` opens the issues, and the daily workflow runs it (a no-op in the template).                           | 170             |
+| 3   | AC-6, AC-7, AC-8 | The `port-template` skill, `AGENTS.md` and `docs/setup.md` rows; live check after job-alerts adopts it.        | 150             |
 
 ## Open questions
 
@@ -114,6 +115,9 @@ Test file: `packages/harness/test/template-sync.test.ts` (override per criterion
 ## Decisions
 
 Product-owner decisions, dated.
+
+- 2026-12-17: Sam approved the spec as drafted (decision card in the project thread): the pull model (option B), with the default answer to every open question (daily at 14:00 UTC plus `workflow_dispatch`; each ledger starts at its last full sync; a skip gets a reviewed ledger row; no agent starts by itself).
+- 2026-12-17: Slice 1 measured 665 core lines with the spec in it, over the 600 cap. Sam chose to land the spec in its own PR and the code in a second. The code alone (about 520 lines) is still over the 400-line slice budget, so the old slice 1 is split in two: listing first, then `--open` and the workflow.
 
 ## Dependencies
 
