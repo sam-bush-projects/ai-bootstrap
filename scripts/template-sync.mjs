@@ -1,8 +1,10 @@
-// Template sync: `pnpm template:sync [--repo owner/name] [--ledger <path>] [--input <file.json>]`.
+// Template sync: `pnpm template:sync [--repo owner/name] [--ledger <path>] [--input <file.json>] [--open]`.
 // Reads the project's sync ledger (default docs/template-sync.md) and lists the
 // upstream template's PRs merged on or after its `Since:` date that have no
-// ledger row and no `template-sync` issue. `--input` reads the same data from a JSON file and never calls the
-// network. Node built-ins only, so it runs before `pnpm install`.
+// ledger row and no `template-sync` issue. `--open` opens one `template-sync`
+// issue in the project repository for each of them, oldest first. `--input` reads
+// the same data (and an optional `files` object) from a JSON file instead of
+// fetching it. Node built-ins only, so it runs before `pnpm install`.
 // Spec: docs/specs/template-sync.md.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -10,7 +12,7 @@ import { existsSync, readFileSync } from "node:fs";
 /**
  * @typedef {{ number: number, title: string, merged_at?: string | null }} Pull
  * @typedef {{ title: string }} Issue
- * @typedef {{ pulls: Pull[], issues: Issue[] }} SyncData
+ * @typedef {{ pulls: Pull[], issues: Issue[], files?: Record<string, string[]> }} SyncData
  * @typedef {{ upstream: string, since: string, rows: Set<number> }} Ledger
  */
 
@@ -25,10 +27,14 @@ class SyncError extends Error {}
  * @param {string[]} argv
  */
 function parseArgs(argv) {
-  /** @type {{ repo?: string, ledger: string, input?: string }} */
-  const args = { ledger: DEFAULT_LEDGER };
+  /** @type {{ repo?: string, ledger: string, input?: string, open: boolean }} */
+  const args = { ledger: DEFAULT_LEDGER, open: false };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
+    if (flag === "--open") {
+      args.open = true;
+      continue;
+    }
     if (flag !== "--repo" && flag !== "--ledger" && flag !== "--input") {
       throw new SyncError(`unknown argument ${JSON.stringify(flag)}`);
     }
@@ -193,7 +199,7 @@ function readInput(path) {
   if (data === null || typeof data !== "object" || !Array.isArray(data.pulls)) {
     throw new SyncError(`--input ${path} has no "pulls" array`);
   }
-  return { pulls: data.pulls, issues: data.issues ?? [] };
+  return { pulls: data.pulls, issues: data.issues ?? [], files: data.files };
 }
 
 /**
@@ -212,6 +218,38 @@ function pending(data, ledger) {
 }
 
 /**
+ * Opens one `template-sync` issue in `repo` for a template PR and prints its URL.
+ * @param {Pull} pr
+ * @param {Ledger} ledger
+ * @param {string} repo
+ * @param {string[]} files
+ */
+function openIssue(pr, ledger, repo, files) {
+  const body = [
+    `Template PR: https://github.com/${ledger.upstream}/pull/${pr.number}`,
+    `Merged: ${String(pr.merged_at).slice(0, 10)}`,
+    "",
+    "Changed files:",
+    ...files.map((f) => `- \`${f}\``),
+    "",
+    "Port it with the port-template skill.",
+  ].join("\n");
+  const issue = gh([
+    "api",
+    "-X",
+    "POST",
+    `repos/${repo}/issues`,
+    "-f",
+    `title=Template sync: ${pr.title} (${ledger.upstream}#${pr.number})`,
+    "-f",
+    `labels[]=${LABEL}`,
+    "-f",
+    `body=${body}`,
+  ]);
+  console.log(`opened ${issue.html_url}`);
+}
+
+/**
  * The message of an unknown thrown value.
  * @param {unknown} error
  */
@@ -226,7 +264,8 @@ try {
     process.exit(0);
   }
   const ledger = parseLedger(readFileSync(args.ledger, "utf8"), args.ledger);
-  const repo = resolveRepo(args.repo);
+  // Only --open and the live fetch need the project repository.
+  const repo = args.input && !args.repo && !args.open ? "" : resolveRepo(args.repo);
   const data = args.input ? readInput(args.input) : fetchData(ledger, repo);
   const todo = pending(data, ledger);
   if (todo.length === 0) {
@@ -238,6 +277,14 @@ try {
       `- #${pr.number} ${pr.title} (merged ${String(pr.merged_at).slice(0, 10)}): ` +
         `https://github.com/${ledger.upstream}/pull/${pr.number}`,
     );
+  }
+  if (args.open) {
+    for (const pr of todo) {
+      const files = args.input
+        ? (data.files?.[String(pr.number)] ?? [])
+        : ghPages(`repos/${ledger.upstream}/pulls/${pr.number}/files?`).map((f) => f.filename);
+      openIssue(pr, ledger, repo, files);
+    }
   }
 } catch (error) {
   const text = error instanceof SyncError ? error.message : `unexpected error: ${message(error)}`;
