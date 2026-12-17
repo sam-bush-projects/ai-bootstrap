@@ -21,6 +21,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `src/mcp.ts`                  | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                               |
 | `src/credentials.ts`          | `TOKEN_SHAPES` and `scanCredentials()`. `mcp.ts` takes its prefixes from here.                |
 | `src/guardrails.ts`           | `checkGuardrails()`: sandbox and permission rules in `.claude/settings.json`.                 |
+| `src/agent-setup.ts`          | `checkBootstrap()`, `checkReadmePrompt()`: `bootstrap.md` and its README prompt.              |
 | `src/sandbox.ts`              | `copyRepo()`: throwaway copy of the repo (no `.git`, linked `node_modules`).                  |
 | `test/*.test.ts`              | Fast tests. Run in `pnpm check`.                                                              |
 | `test/*.e2e.test.ts`          | Slow drills. Run in `pnpm test:e2e` and CI.                                                   |
@@ -53,6 +54,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/agent-commits.md` → `test/retro-collect.test.ts`, `test/skills.test.ts`
 - `docs/specs/setup-check.md` → `test/setup-check.test.ts` (script: `scripts/setup-check.mjs`)
 - `docs/specs/vertical-slices.md` → `test/vertical-slices.test.ts`, `test/slice-size.test.ts`, `test/golden-slice.test.ts` (checker: `src/specs.ts`; scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)
+- `docs/specs/agent-setup.md` → `test/agent-setup.test.ts` (checker: `src/agent-setup.ts`; file: `bootstrap.md`)
 - `docs/specs/slice-sizing.md` → `test/slice-size.test.ts`, `test/slice-sizing.test.ts` (scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
 
