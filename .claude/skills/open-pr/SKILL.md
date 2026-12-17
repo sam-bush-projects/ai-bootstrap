@@ -1,6 +1,6 @@
 ---
 name: open-pr
-description: Commits the change, pushes a branch, opens a pull request with the standard body, watches CI on request and hands the merge to a human. Use when the human asks to commit, push or open a PR.
+description: Commits the change, pushes a branch, opens a pull request with the standard body, hands over the PR link and CI state and ends the session. A human merges. Use when the human asks to commit, push or open a PR.
 ---
 
 # open-pr
@@ -14,6 +14,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
 - `.claude/agents/reviewer.md`: the in-session review in step 2.
 - `.github/workflows/ci.yml`: what CI runs, so you know which check failed and how to reproduce it.
 - `docs/setup.md`: the human setup ledger. New human steps go there too.
+- `docs/handoffs/<slug>.md`, if the change builds a slice of a spec: the slice's row and `Next session`.
 
 ## Steps
 
@@ -43,7 +44,9 @@ You take a finished, checked change to an open pull request. A human merges it. 
 
    `--no-track` matters: the sandbox makes the repository's git config read-only, so a tracking branch fails halfway. Uncommitted changes move with you. If the session must keep its own branch name and that branch's previous PR is merged, first check that `git log --oneline origin/main..HEAD` prints nothing, then reset that branch to main with `git switch --no-track -C <session-branch> origin/main`. If it prints commits, stop and ask the human.
 
-4. Stage the files by name. Never stage everything:
+4. If the change builds a slice and `docs/handoffs/<slug>.md` exists, update it before the commit: set the slice's row to `in review` with this branch (the PR cell stays empty until step 8), and write `Next session` with the start line for the next slice or task. Stage it with the change.
+
+   Stage the files by name. Never stage everything:
 
    ```sh
    git add <file> <file> ...
@@ -166,12 +169,15 @@ You take a finished, checked change to an open pull request. A human merges it. 
 
    The response's `html_url` is the PR link.
 
-9. Give the human the PR link, and ask whether you should watch CI. Do not watch without asking.
-10. If the human says yes, watch the checks on the pushed commit until none is queued or in progress:
+9. Hand over and end the session. Read the CI state once, right now, with no waiting:
 
-    ```sh
-    gh api repos/{owner}/{repo}/commits/$(git rev-parse HEAD)/check-runs --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv'
-    ```
+   ```sh
+   gh api repos/{owner}/{repo}/commits/$(git rev-parse HEAD)/check-runs --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv'
+   ```
+
+   Give the human the PR link, that CI state (queued, running, green or red, per check), the last line of `pnpm check`, the handoff's start line for the next session, and every step only a human can do (merge, secrets, labels, settings, live procedures after merge), each with the exact commands. Then end the session. Never watch CI in a loop or sleep waiting for it.
+
+10. A red check, or a review finding raised after hand-over, is a new session's task. A fresh session reads the handoff (`docs/handoffs/<slug>.md`), the PR and the failing check's log, then does one fix round with step 11.
 
 11. Before you push a fix to an open PR (a failed check, or a review finding raised after hand-over), mark it draft so it can't be merged half-fixed, and tell the human you did:
 
@@ -179,7 +185,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
     gh pr ready <number> --undo
     ```
 
-    Mark it ready again (`gh pr ready <number>`) once the fix is pushed and its checks are green.
+    The fix session leaves it draft. Whoever next finds its checks finished and green, the human or a later session, marks it ready again (`gh pr ready <number>`).
 
     If a check fails, read its log, reproduce it locally, fix the cause, run `pnpm check`, then commit (steps 4 to 6). Before the fix is reviewed and pushed, merge the latest main the same way as in step 7, with the same conflict rules (`git merge --abort` and stop on a conflict you cannot resolve):
 
@@ -199,9 +205,9 @@ You take a finished, checked change to an open pull request. A human merges it. 
     git push origin <branch>
     ```
 
-    Never amend or force-push a pushed commit. Stop after 2 CI fix rounds that are still red, and ask the human.
+    Never amend or force-push a pushed commit. Note the round in the handoff's `Next session`. Stop after 2 CI fix rounds that are still red, and ask the human.
 
-12. When CI is green, hand over: the PR link, the last line of `pnpm check`, and every step only a human can do (merge, secrets, labels, settings, live procedures after merge), each with the exact commands to run.
+12. End the fix session the same way as step 9: the PR link, the CI state at that moment, then end the session.
 
 ## Never
 
@@ -212,6 +218,7 @@ You take a finished, checked change to an open pull request. A human merges it. 
 - Never reuse a commit message file from an earlier commit.
 - Never run destructive git (`reset --hard` on shared work, branch deletion, history rewrites) without the human's approval.
 - Never commit, push or open a PR unless the human asked for it.
+- Never poll CI in a loop, or sleep waiting for it, in this session. Read the CI state once, hand over and end the session.
 
 ## Stop and report if
 
