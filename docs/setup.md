@@ -50,3 +50,5 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | vertical-slices | AC-12       | `pnpm retro:collect` where `gh` is signed in, after merge | failed 2026-12-16 (PR 24 at 441 core lines)         |
 | pre-push-review | AC-10       | A local session on the `claude` VM with the hooks loaded  | done 2026-12-16                                     |
 | agent-commits   | AC-5        | `pnpm retro:collect` after merge, `gh` signed in          | done 2026-12-16                                     |
+| agent-setup     | AC-4        | `curl` of the raw `bootstrap.md` URL, after merge         | pending                                             |
+| agent-setup     | AC-5        | A fresh Claude Code session in an empty folder            | pending                                             |

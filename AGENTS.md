@@ -29,6 +29,7 @@ pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; e
 | `AGENTS.md`                        | Project memory. Single source; `CLAUDE.md` only imports it.                           |
 | `docs/specs/`                      | Specs. `README.md` has the workflow and the index; `_template.md` is the template.    |
 | `docs/harness-plan.md`             | Layer plan and the product owner's harness decisions.                                 |
+| `bootstrap.md`                     | Agent instructions behind the public raw URL. Routes to path A or B.                  |
 | `docs/harness-bootstrap-prompt.md` | The bootstrap prompt for a new repo's harness. Retros update it.                      |
 | `docs/setup.md`                    | Human setup ledger: every human-only step, how to verify it, pending live procedures. |
 | `.mcp.json`                        | MCP servers: read-only `github`. See Connected tools.                                 |
