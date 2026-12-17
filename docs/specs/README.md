@@ -60,3 +60,4 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 | [pre-push-review](pre-push-review.md)       | harness | root, harness             | implemented                                                                  |
 | [agent-commits](agent-commits.md)           | harness | root, harness             | implemented                                                                  |
 | [agent-setup](agent-setup.md)               | harness | root, harness             | draft                                                                        |
+| [slice-sizing](slice-sizing.md)             | harness | root, harness             | approved                                                                     |
