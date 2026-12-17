@@ -19,7 +19,7 @@ pnpm test:e2e             # every package's e2e tests (harness drills ~30 s); al
 grep -rn "AC-3:" packages # find the test that proves a criterion
 pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh signed in)
 pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh signed in)
-pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over budget or >1 spec
+pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec
 ```
 
 ## Architecture map
@@ -112,21 +112,22 @@ The reference slice: new features copy its file structure. A project replaces it
 
 Every cap on an agent run lives here. Change it here and where it is set, together.
 
-| Limit                                                      | Value  | Set in                            |
-| ---------------------------------------------------------- | ------ | --------------------------------- |
-| Review rounds with blocking findings before asking a human | 2      | this file (Subagents)             |
-| CI fix rounds before asking a human                        | 2      | `.claude/skills/open-pr/SKILL.md` |
-| `planner` maxTurns                                         | 30     | `.claude/agents/planner.md`       |
-| `test-writer` maxTurns                                     | 40     | `.claude/agents/test-writer.md`   |
-| `implementer` maxTurns                                     | 60     | `.claude/agents/implementer.md`   |
-| `reviewer` maxTurns                                        | 30     | `.claude/agents/reviewer.md`      |
-| CI reviewer `--max-turns`                                  | 30     | `.github/workflows/ai-review.yml` |
-| Stop-check blocks per stop                                 | 1      | `.claude/hooks/stop-check.mjs`    |
-| `after-edit` hook timeout                                  | 90 s   | `.claude/settings.json`           |
-| `stop-check` hook timeout                                  | 300 s  | `.claude/settings.json`           |
-| CI job timeout                                             | 15 min | `.github/workflows/ci.yml`        |
-| Core lines per slice                                       | 400    | `packages/harness/src/specs.ts`   |
-| Acceptance criteria per slice                              | 5      | `packages/harness/src/specs.ts`   |
+| Limit                                                      | Value  | Set in                                                    |
+| ---------------------------------------------------------- | ------ | --------------------------------------------------------- |
+| Review rounds with blocking findings before asking a human | 2      | this file (Subagents)                                     |
+| CI fix rounds before asking a human                        | 2      | `.claude/skills/open-pr/SKILL.md`                         |
+| `planner` maxTurns                                         | 30     | `.claude/agents/planner.md`                               |
+| `test-writer` maxTurns                                     | 40     | `.claude/agents/test-writer.md`                           |
+| `implementer` maxTurns                                     | 60     | `.claude/agents/implementer.md`                           |
+| `reviewer` maxTurns                                        | 30     | `.claude/agents/reviewer.md`                              |
+| CI reviewer `--max-turns`                                  | 30     | `.github/workflows/ai-review.yml`                         |
+| Stop-check blocks per stop                                 | 1      | `.claude/hooks/stop-check.mjs`                            |
+| `after-edit` hook timeout                                  | 90 s   | `.claude/settings.json`                                   |
+| `stop-check` hook timeout                                  | 300 s  | `.claude/settings.json`                                   |
+| CI job timeout                                             | 15 min | `.github/workflows/ci.yml`                                |
+| Core lines per slice                                       | 400    | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
+| Core lines per slice, hard cap                             | 600    | `scripts/slice-size.mjs`                                  |
+| Acceptance criteria per slice                              | 5      | `packages/harness/src/specs.ts`                           |
 
 ## Subagents
 
