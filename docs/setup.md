@@ -51,6 +51,7 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | pre-push-review        | AC-10       | A local session on the `claude` VM with the hooks loaded              | done 2026-12-16                                     |
 | agent-commits          | AC-5        | `pnpm retro:collect` after merge, `gh` signed in                      | done 2026-12-16                                     |
 | merge-main-before-push | AC-5        | A local session on the `claude` VM with the hooks loaded, after merge | pending                                             |
+| session-per-slice      | AC-7        | Next spec's 2+ slices, each in a new session, after merge             | pending                                             |
 | cross-pr-conflicts     | AC-6        | Two open PRs that conflict, `pr-conflicts` workflow run, after merge  | pending                                             |
 | agent-setup            | AC-4        | `curl` of the raw `bootstrap.md` URL, after merge                     | done 2026-12-17                                     |
 | agent-setup            | AC-5        | A fresh Claude Code session in an empty folder                        | done 2026-12-17                                     |
