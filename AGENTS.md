@@ -19,46 +19,45 @@ pnpm test:e2e             # every package's e2e tests (harness drills ~30 s); al
 grep -rn "AC-3:" packages # find the test that proves a criterion
 pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh signed in)
 pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh signed in)
-pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs (fetched as refs/remotes/origin/pr/<n>); exit 1 on a conflict (--all --json: every pair, used by the pr-conflicts workflow)
+pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs (fetched as refs/remotes/origin/pr/<n>); exit 1 on a conflict (--all --json: every pair, for pr-conflicts.yml)
 pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec
 ```
 
 ## Architecture map
 
-| Path                                 | What it is                                                                            |
-| ------------------------------------ | ------------------------------------------------------------------------------------- |
-| `AGENTS.md`                          | Project memory. Single source; `CLAUDE.md` only imports it.                           |
-| `docs/specs/`                        | Specs. `README.md` has the workflow and the index; `_template.md` is the template.    |
-| `docs/handoffs/`                     | One handoff per spec being built: plan, slice states, next session. See Sessions.     |
-| `docs/harness-plan.md`               | Layer plan and the product owner's harness decisions.                                 |
-| `bootstrap.md`                       | Agent instructions behind the public raw URL. Routes to path A or B.                  |
-| `docs/harness-bootstrap-prompt.md`   | The bootstrap prompt for a new repo's harness. Retros update it.                      |
-| `docs/setup.md`                      | Human setup ledger: every human-only step, how to verify it, pending live procedures. |
-| `.mcp.json`                          | MCP servers: read-only `github`. See Connected tools.                                 |
-| `packages/harness/`                  | Dev-only tests that check the harness config itself. See its `AGENTS.md`.             |
-| `packages/*`                         | Workspace packages. Picked up by `pnpm check` with no root config change.             |
-| `packages/test-utils/`               | Shared test helpers: network guard, `cleanEnv()`. See its `AGENTS.md`.                |
-| `docs/examples/`                     | Example sliced spec and the golden slice that builds it. See Golden slice.            |
-| `docs/testing.md`                    | Test tiers, network guard, how to add a package's tests.                              |
-| `scripts/check.mjs`                  | The check runner behind `pnpm check`.                                                 |
-| `.github/workflows/ci.yml`           | CI: `pnpm check` and the harness drills on every PR and push to `main`.               |
-| `.github/workflows/ai-review.yml`    | Advisory AI review of each PR against its spec. See Pull requests.                    |
-| `.github/pull_request_template.md`   | The PR body every PR fills in. `open-pr` writes the same headings.                    |
-| `.github/CODEOWNERS`                 | Requests the maintainer's review on every PR.                                         |
-| `.github/workflows/pr-conflicts.yml` | Advisory: comments on open PRs that conflict with each other. See Pull requests.      |
-| `scripts/pr-spec-path.mjs`           | Finds and validates the PR body's `Spec:` line for `ai-review.yml`.                   |
-| `docs/github/ruleset-main.json`      | Ruleset for `main`. The maintainer applies it; see Pull requests.                     |
-| `.claude/agents/`                    | Subagents: `planner`, `test-writer`, `implementer`, `reviewer`.                       |
-| `.claude/skills/`                    | Skills: `write-spec`, `implement-spec`, `add-package`, `open-pr`, `retro`.            |
-| `.claude/hooks/`                     | Hooks: `run.sh` launcher and the six hooks in Hooks.                                  |
-| `.claude/settings.json`              | Hooks, sandbox and permission rules. See Hooks and Guardrails.                        |
-| `scripts/retro-collect.mjs`          | Weekly retro data from `gh api`, behind `pnpm retro:collect`. See Learning loop.      |
-| `scripts/setup-check.mjs`            | Checks the human setup ledger against GitHub, behind `pnpm setup:check`.              |
-| `scripts/pr-conflicts.mjs`           | Conflicts between this branch and other open PRs, behind `pnpm pr:conflicts`.         |
-| `scripts/slice-size.mjs`             | Core lines and specs touched by a change, behind `pnpm slice:size`.                   |
-| `scripts/core-lines.mjs`             | The core-lines rule and the Limits reader, shared by `slice-size` and `specs.ts`.     |
-| `.github/workflows/retro.yml`        | Opens the weekly `Retro: week of <date>` issue. See Learning loop.                    |
-| `docs/retros/`                       | Retro files, `_template.md` and the lessons log (`README.md`).                        |
+| Path                               | What it is                                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| `AGENTS.md`                        | Project memory. Single source; `CLAUDE.md` only imports it.                           |
+| `docs/specs/`                      | Specs. `README.md` has the workflow and the index; `_template.md` is the template.    |
+| `docs/handoffs/`                   | One handoff per spec being built: plan, slice states, next session. See Sessions.     |
+| `docs/harness-plan.md`             | Layer plan and the product owner's harness decisions.                                 |
+| `bootstrap.md`                     | Agent instructions behind the public raw URL. Routes to path A or B.                  |
+| `docs/harness-bootstrap-prompt.md` | The bootstrap prompt for a new repo's harness. Retros update it.                      |
+| `docs/setup.md`                    | Human setup ledger: every human-only step, how to verify it, pending live procedures. |
+| `.mcp.json`                        | MCP servers: read-only `github`. See Connected tools.                                 |
+| `packages/harness/`                | Dev-only tests that check the harness config itself. See its `AGENTS.md`.             |
+| `packages/*`                       | Workspace packages. Picked up by `pnpm check` with no root config change.             |
+| `packages/test-utils/`             | Shared test helpers: network guard, `cleanEnv()`. See its `AGENTS.md`.                |
+| `docs/examples/`                   | Example sliced spec and the golden slice that builds it. See Golden slice.            |
+| `docs/testing.md`                  | Test tiers, network guard, how to add a package's tests.                              |
+| `scripts/check.mjs`                | The check runner behind `pnpm check`.                                                 |
+| `.github/workflows/ci.yml`         | CI: `pnpm check` and the harness drills on every PR and push to `main`.               |
+| `.github/workflows/ai-review.yml`  | Advisory AI review of each PR against its spec. See Pull requests.                    |
+| `.github/pull_request_template.md` | The PR body every PR fills in. `open-pr` writes the same headings.                    |
+| `.github/CODEOWNERS`               | Requests the maintainer's review on every PR.                                         |
+| `scripts/pr-spec-path.mjs`         | Finds and validates the PR body's `Spec:` line for `ai-review.yml`.                   |
+| `docs/github/ruleset-main.json`    | Ruleset for `main`. The maintainer applies it; see Pull requests.                     |
+| `.claude/agents/`                  | Subagents: `planner`, `test-writer`, `implementer`, `reviewer`.                       |
+| `.claude/skills/`                  | Skills: `write-spec`, `implement-spec`, `add-package`, `open-pr`, `retro`.            |
+| `.claude/hooks/`                   | Hooks: `run.sh` launcher and the six hooks in Hooks.                                  |
+| `.claude/settings.json`            | Hooks, sandbox and permission rules. See Hooks and Guardrails.                        |
+| `scripts/retro-collect.mjs`        | Weekly retro data from `gh api`, behind `pnpm retro:collect`. See Learning loop.      |
+| `scripts/setup-check.mjs`          | Checks the human setup ledger against GitHub, behind `pnpm setup:check`.              |
+| `scripts/pr-conflicts.mjs`         | Conflicts with other open PRs, behind `pnpm pr:conflicts` and `pr-conflicts.yml`.     |
+| `scripts/slice-size.mjs`           | Core lines and specs touched by a change, behind `pnpm slice:size`.                   |
+| `scripts/core-lines.mjs`           | The core-lines rule and the Limits reader, shared by `slice-size` and `specs.ts`.     |
+| `.github/workflows/retro.yml`      | Opens the weekly `Retro: week of <date>` issue. See Learning loop.                    |
+| `docs/retros/`                     | Retro files, `_template.md` and the lessons log (`README.md`).                        |
 
 ## Dependency rules
 
