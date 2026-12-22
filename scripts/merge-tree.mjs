@@ -1,5 +1,6 @@
 // Simulates merges in memory with `git merge-tree --write-tree` (git 2.38 or later): no working
-// tree, index or ref changes. Used by scripts/pr-conflicts.mjs. Node built-ins only.
+// tree, index or ref changes. Used by scripts/pr-conflicts.mjs and scripts/conflict-autofix.mjs.
+// Node built-ins only.
 import { spawnSync } from "node:child_process";
 
 /**

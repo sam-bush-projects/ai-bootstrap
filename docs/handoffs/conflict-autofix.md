@@ -22,17 +22,19 @@ Risks: the Claude GitHub App may be refused a push that carries workflow changes
 
 | #   | State       | Branch                       | PR  |
 | --- | ----------- | ---------------------------- | --- |
-| 1   | in progress | claude/project-thread-awc0g8 |     |
+| 1   | in review   | claude/project-thread-awc0g8 | #67 |
 | 2   | not started |                              |     |
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/conflict-autofix.md`, in a new session from latest main, once PR 1 of slice 1 is merged. Build PR 2 from the plan above.
+Start line: `Build slice 2 of docs/specs/conflict-autofix.md`, in a new session from latest main. Run the `planner` for slice 2 first.
 
-Read: the spec, this file, `scripts/merge-tree.mjs`, `scripts/pr-conflicts.mjs`, `.github/workflows/pr-conflicts.yml`, `.github/workflows/ai-review.yml`.
+Read: the spec, this file, `packages/harness/src/specs.ts` (`checkSpecIndex()`), `docs/specs/README.md`. AC-5 is separate: it waits for the `docs/setup.md` rows.
 
 Lessons:
 
+- `claude-code-action` runs with `--permission-mode auto` unless `claude_args` sets a mode. `default` is what makes `--allowedTools` a limit.
+- A workflow-level concurrency group is taken even when every job is skipped, so skipped runs need a group of their own.
 - `claude-code-action` accepts only `workflow_dispatch`, `repository_dispatch`, `schedule` and `workflow_run` as automation events. Check an action's docs for the event before a spec fixes its trigger.
 - `cross-pr-conflicts.test.ts` checks that the first `gh api` in `open-pr` step 11 follows the merge, so the label removal goes after the push.
 - Limits row names must not contain "CI reviewer" or "CI fix rounds": existing tests find rows by those words.
