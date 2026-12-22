@@ -80,7 +80,7 @@ pnpm pr:conflicts origin/pr/<n> ...
 **Merge queue (optional):**
 
 - `ci.yml` adds `merge_group:` to its triggers. Without it, a queued PR waits forever for `check` (job-alerts lesson, 2026-W50).
-- `docs/github/ruleset-merge-queue.json`: a second ruleset on the default branch with one `merge_queue` rule (`merge_method: MERGE`, `grouping_strategy: ALLGREEN`, `max_entries_to_build: 5`, `min_entries_to_merge: 1`, `min_entries_to_merge_wait_minutes: 5`, `check_response_timeout_minutes: 15`). It sits beside `ruleset-main.json`, so a project that cannot use a queue skips the file and changes nothing.
+- `docs/github/ruleset-merge-queue.json`: a second ruleset on the default branch with one `merge_queue` rule (`merge_method: MERGE`, `grouping_strategy: ALLGREEN`, `max_entries_to_build: 5`, `min_entries_to_merge: 1`, `max_entries_to_merge: 5`, `min_entries_to_merge_wait_minutes: 5`, `check_response_timeout_minutes: 15`). It sits beside `ruleset-main.json`, so a project that cannot use a queue skips the file and changes nothing.
 - GitHub offers a merge queue only for repos owned by an organization (public, or private on Enterprise Cloud). `sam-bush-projects/ai-bootstrap` is public and org-owned, so it qualifies.
 - A human applies it. With the queue on, a human adds a PR to the queue instead of merging it; agents still never merge or queue.
 
@@ -127,6 +127,9 @@ Product-owner decisions, dated.
 ## Live procedure results
 
 Filled in after merge.
+
+- AC-6: pending.
+- AC-8: not run: queue left off
 
 ## Human-only steps
 
