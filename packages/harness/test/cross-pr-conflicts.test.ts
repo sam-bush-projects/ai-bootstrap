@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { sectionText, tableUnder } from "../src/markdown.js";
 import { repoRoot } from "../src/repo.js";
 
@@ -63,5 +64,71 @@ describe("cross-pr-conflicts", () => {
       r.Path?.includes("scripts/pr-conflicts.mjs"),
     );
     expect(row, "an Architecture map row for `scripts/pr-conflicts.mjs`").toBeDefined();
+  });
+
+  it("AC-5: pr-conflicts.yml triggers, concurrency, permissions, timeout, checkout, script, fork skip, no pnpm/npm", () => {
+    interface Step {
+      name?: string;
+      uses?: string;
+      run?: string;
+      if?: string;
+      with?: Record<string, unknown>;
+    }
+    const wf = parse(read(".github/workflows/pr-conflicts.yml")) as {
+      on: { pull_request: { types: string[]; branches: string[] } };
+      concurrency: { group: string; "cancel-in-progress": boolean };
+      jobs: Record<
+        string,
+        { "timeout-minutes": number; permissions: Record<string, string>; steps: Step[] }
+      >;
+    };
+    expect([...wf.on.pull_request.types].sort()).toEqual(
+      ["closed", "opened", "ready_for_review", "reopened", "synchronize"].sort(),
+    );
+    expect(wf.on.pull_request.branches).toEqual(["main"]);
+    expect(wf.concurrency.group).toBe("pr-conflicts");
+    expect(wf.concurrency["cancel-in-progress"]).toBe(true);
+    const jobs = Object.values(wf.jobs);
+    expect(jobs).toHaveLength(1);
+    const job = jobs[0]!;
+    expect(job["timeout-minutes"]).toBe(5);
+    expect(job.permissions).toEqual({ contents: "read", "pull-requests": "write" });
+
+    const checkout = job.steps.find((s) => s.uses?.startsWith("actions/checkout@"));
+    expect(checkout?.uses).toBe("actions/checkout@v7");
+    expect(checkout?.with?.["fetch-depth"]).toBe(0);
+    expect(String(checkout?.with?.ref), "checks out the default branch").toContain(
+      "default_branch",
+    );
+
+    const runs = job.steps.map((s) => s.run ?? "");
+    expect(runs.some((r) => r.includes("scripts/pr-conflicts.mjs --all --json"))).toBe(true);
+    for (const r of runs) expect(r).not.toMatch(/\b(pnpm|npm|npx)\b/);
+
+    const commentSteps = job.steps.filter((s) => /<!-- pr-conflicts -->/.test(s.run ?? ""));
+    expect(commentSteps.length, "a step that writes the comment").toBeGreaterThan(0);
+    for (const s of commentSteps) {
+      expect(s.if ?? "", "fork skip").toMatch(/head\.repo\.full_name\s*==\s*github\.repository/);
+    }
+  });
+
+  it("AC-5: pr-conflicts is not a required status check in ruleset-main.json", () => {
+    const ruleset = JSON.parse(read("docs/github/ruleset-main.json")) as {
+      rules: { type: string; parameters?: { required_status_checks?: { context: string }[] } }[];
+    };
+    const contexts = ruleset.rules
+      .filter((r) => r.type === "required_status_checks")
+      .flatMap((r) => r.parameters?.required_status_checks ?? [])
+      .map((c) => c.context);
+    expect(contexts.length).toBeGreaterThan(0);
+    expect(contexts.some((c) => c.includes("pr-conflicts"))).toBe(false);
+  });
+
+  it("AC-6: docs/setup.md lists cross-pr-conflicts AC-6 as a pending live procedure", () => {
+    const pending = tableUnder(read("docs/setup.md"), "Pending live procedures");
+    const row = pending.find((r) => r.Spec === "cross-pr-conflicts" && r.Criterion === "AC-6");
+    expect(row, "a cross-pr-conflicts AC-6 row").toBeDefined();
+    expect(row?.State).toMatch(/^pending/);
+    expect(row?.Needs).toMatch(/after merge/i);
   });
 });

@@ -2,7 +2,7 @@
 
 You are setting up an **AI-led development harness** in this repository. A harness is the set of files, checks, agents and rules that lets an AI coding agent plan, build, test and verify changes safely. The goal is to make the repository the agent's whole world: everything the agent needs lives in the repo and runs with one command, and a human stays in control of the one irreversible step (merging).
 
-This prompt describes a harness that was built and tested in two repositories (TypeScript projects using Claude Code and GitHub), and is updated by their retros. Version 2.3, 2026-12-17: see `docs/retros/2026-W50.md` in `sbush92/ai-bootstrap` for what changed and why in 2.1 and 2.2 (2.1 adds lessons from the other two projects' PR history; 2.2 adds vertical slices), and `docs/specs/slice-sizing.md` for 2.3 (slices sized by shape first, with size signs and a line target with a hard cap). That repository is a worked example of every layer; read it when a layer is unclear. **Don't copy it file for file.** Learn what each layer is for, then design each layer for this repository's language, tools, size and risks. Where this prompt names a tool (pnpm, Vitest, ESLint, husky, Drizzle), use this repository's equivalent.
+This prompt describes a harness that was built and tested in two repositories (TypeScript projects using Claude Code and GitHub), and is updated by their retros. Version 2.4, 2026-12-17: see `docs/retros/2026-W50.md` in `sbush92/ai-bootstrap` for what changed and why in 2.1 and 2.2 (2.1 adds lessons from the other two projects' PR history; 2.2 adds vertical slices); `docs/specs/slice-sizing.md` for 2.3 (slices sized by shape first, with size signs and a line target with a hard cap); and `docs/specs/session-per-slice.md` for 2.4 (one session per slice, ending at a handoff file). That repository is a worked example of every layer; read it when a layer is unclear. **Don't copy it file for file.** Learn what each layer is for, then design each layer for this repository's language, tools, size and risks. Where this prompt names a tool (pnpm, Vitest, ESLint, husky, Drizzle), use this repository's equivalent.
 
 ---
 
@@ -26,7 +26,7 @@ These rules apply to every step below.
 5. **Report honestly.** For each step, say what you ran and what the result was. Name skipped checks and anything a human must do by hand: create a label, add a secret, change a ruleset, install a package. Put those under "Risks" in the PR, **and** in the setup ledger (Layer 0), which outlives the PR.
 6. **One decision per question.** Each question names the exact step it approves ("commit and open the PR", "apply the plan"), offers 2–4 options and recommends one. An answer to one question never approves another step. Bundle routine approvals only where the human agrees to it (for example "approve the plan and open the PR when the check passes").
 7. **Keep changes small.** One slice per PR: a thin end-to-end part of a spec, not a whole layer. Leave unrelated fixes for their own PR.
-8. **Keep state in the repo.** A layer can outlive one session or usage window. The spec, the branch and the PR must hold enough state that "continue" is all a new session needs.
+8. **Keep state in the repo.** A layer can outlive one session or usage window. The spec, the branch and the PR must hold enough state that "continue" is all a new session needs. Use one session per task or slice. A building session ends at a handoff file, `docs/handoffs/<slug>.md`: the approved plan, a slice status table and the next session's start line. A new session starts from that start line and the handoff, with no new plan approval.
 9. **Close a layer before starting the next.** A layer is done when its PR is merged, its live procedures are recorded (or listed on the ledger with a reason), and its human setup is verified. Unverified setup piles up silently.
 
 ---
@@ -184,10 +184,10 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
   - `open-pr`:
     1. Run the check and the in-session reviewer (spec path and base ref only); fix blocking findings. Fix should-fix findings too, or list each one left under the PR's Risks with a reason.
     2. Add any new human step to the setup ledger.
-    3. Branch and commit.
-    4. Write the PR body from the template.
-    5. Watch CI.
-    6. Fix failures, at most 2 rounds, then ask a human. Mark the PR draft while fixing.
+    3. Update the handoff (the slice's row and the next session's start line), then branch and commit.
+    4. Write the PR body from the template and open the PR.
+    5. Hand over the PR link and the CI state at that moment, then end the session. Never watch CI.
+    6. A red check is a new session's task. It reads the handoff, the PR and the failing log, and does one fix round: at most 2 rounds, then ask a human. Mark the PR draft while fixing.
     7. Hand the merge to a human.
   - `add-migration`, if the project has a database: a generated migration, flagged for human review.
   - `retro`: see Layer 11.
@@ -198,6 +198,7 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
 **Lessons:**
 - Skills should tell the agent to give the human the **exact commands** for any step only a human can do.
 - Skills should list required human setup (secrets, labels, settings) under the PR's Risks section.
+- End the session after opening the PR. Never poll, watch or sleep on CI in a building session. Read the CI state once, hand over, end.
 
 ### Layer 7: Hooks (`.claude/settings.json` plus `.claude/hooks/`)
 
@@ -355,7 +356,7 @@ For each feature, then for each slice (steps 2 to 7 run once per slice, and the 
 4. `implementer`: code until the check command passes.
 5. `reviewer`: gets the spec path and base ref only. Fix blocking findings, at most 2 rounds, then ask a human.
 6. Verify the result yourself: run the check, and read the diff.
-7. When the human asks, `open-pr`: CI and the AI reviewer run, and a human merges.
+7. When the human asks, `open-pr`: it hands over the PR link and the CI state, and the session ends. CI and the AI reviewer run, and a human merges. A red check is a new session's task.
 8. Mark the spec `implemented`, recording any live-procedure results after merge.
 
 **Autonomy ladder.** Each step is earned by the step before it working:
