@@ -18,9 +18,15 @@ Last verified 2026-12-13 against `sbush92/ai-bootstrap`, with `pnpm setup:check`
 | Secret scanning and push protection        | `gh api -X PATCH repos/sbush92/ai-bootstrap -f "security_and_analysis[secret_scanning][status]=enabled" -f "security_and_analysis[secret_scanning_push_protection][status]=enabled"`                                           | `gh api repos/sbush92/ai-bootstrap --jq .security_and_analysis` shows both `enabled`                                                                                             | done 2026-12-13 (`pnpm setup:check`)                  |
 | `retro` label                              | `gh label create retro`                                                                                                                                                                                                        | `gh label list --search retro`                                                                                                                                                   | done                                                  |
 | CI AI reviewer (optional, costs your plan) | `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`; `gh label create ai-review`; `gh workflow enable ai-review.yml`                                                                                            | `gh secret list` names the secret; `gh workflow list` shows `ai-review` active                                                                                                   | off by choice: workflow disabled, no secret, no label |
-| Merge queue (optional, org-owned repos)    | `gh api -X POST repos/{owner}/{repo}/rulesets --input docs/github/ruleset-merge-queue.json`. Turn off: `gh api -X DELETE repos/{owner}/{repo}/rulesets/<id>`                                                                   | `gh api repos/{owner}/{repo}/rulesets --jq '.[].name'` lists `merge-queue`                                                                                                       | off by choice                                         |
+| Merge queue (optional, org-owned repos)    | `gh api -X POST repos/{owner}/{repo}/rulesets --input docs/github/ruleset-merge-queue.json`, only if the queue is off. Read the merge queue notes below first                                                                  | `gh api repos/{owner}/{repo}/rules/branches/main --jq '.[].type'` lists `merge_queue`                                                                                            | on, as a rule inside `main` (seen 2026-12-22)         |
 
 Use the ruleset file, not the GitHub UI. The UI is easy to leave half-saved, and the file is what pr-loop AC-9 tests.
+
+Merge queue notes:
+
+- In this repo the queue is a rule inside the `main` ruleset (`29421429`), with squash merges and a 60-minute check timeout. Don't apply `ruleset-merge-queue.json` here too.
+- Don't `PUT` `ruleset-main.json` over that ruleset while the queue is on: the file has no queue rule, so it turns the queue off.
+- To turn the queue off here, remove the rule from the `main` ruleset. Never delete that ruleset: it also holds the branch protection. Where the queue came from the file, delete only its own `merge-queue` ruleset: `gh api -X DELETE repos/{owner}/{repo}/rulesets/<id>`.
 
 ## Machines and sessions
 
@@ -54,5 +60,6 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | merge-main-before-push | AC-5        | A local session on the `claude` VM with the hooks loaded, after merge | pending                                             |
 | session-per-slice      | AC-7        | Next spec's 2+ slices, each in a new session, after merge             | pending                                             |
 | cross-pr-conflicts     | AC-6        | Two open PRs that conflict, `pr-conflicts` workflow run, after merge  | pending                                             |
+| cross-pr-conflicts     | AC-8        | The queue on (row above) and two scratch PRs, after merge             | pending                                             |
 | agent-setup            | AC-4        | `curl` of the raw `bootstrap.md` URL, after merge                     | done 2026-12-17                                     |
 | agent-setup            | AC-5        | A fresh Claude Code session in an empty folder                        | done 2026-12-17                                     |
