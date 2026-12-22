@@ -33,7 +33,7 @@ Answers (defaults):
 3. Slice 3: the git-in-sandbox rules (no-track branch, push without `-u`, no `commit -a`, stash recovery) stay in `AGENTS.md` as a short list; only known gaps, launcher internals, unlock and cloud notes move.
 4. If slice 2 runs past 33000 bytes, tighten the Sessions wording; don't raise the cap.
 
-Risks: slice 2 has almost no headroom (71 bytes after slice 1); slices 3 and 4 edit other specs' tests (covered by the approval, listed under Risks); verify Claude Code's `.claude/rules` `paths:` frontmatter and settings `env` before slices 2 and 3.
+Risks: slice 2 has little headroom (about 340 bytes after slice 1, less once PR 67 lands); slices 3 and 4 edit other specs' tests (covered by the approval, listed under Risks); verify Claude Code's `.claude/rules` `paths:` frontmatter and settings `env` before slices 2 and 3.
 
 ## Slices
 
@@ -53,5 +53,5 @@ Read: the spec, this file, `packages/harness/src/context-budget.ts`, `packages/h
 Lessons:
 
 - Every new Limits row needs a `LIMIT_PATTERNS` entry in `packages/harness/test/guardrails.test.ts` (guardrails AC-6) and a `<Limit>: <value>` comment in its Set in file. Slice 2's `Auto-compact threshold` row needs both; plan the test edit for the test-writer.
-- `AGENTS.md` is 32,929 bytes after slice 1 (main grew it past the cap once; slice 1 folded the `pr-conflicts.yml` map row into the `scripts/pr-conflicts.mjs` row to fit): 71 bytes left under 33000. Slice 2 must trim as much as it adds, and any doc PR merged meanwhile can push main over the cap.
+- `AGENTS.md` is 32,660 bytes after slice 1. Main grew it past the cap twice while slice 1 was open; slice 1 folded the `pr-conflicts.yml` map row into the `scripts/pr-conflicts.mjs` row and shortened the Status `Exists` line to fit. Slice 2 must trim as much as it adds, and any doc PR merged meanwhile can push main over the cap.
 - The checker exempts any line containing `(in context)`; the reviewer noted it as a known gap.

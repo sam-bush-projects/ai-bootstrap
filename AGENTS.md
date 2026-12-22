@@ -6,7 +6,7 @@
 
 ## Status
 
-- **Exists:** this file, `CLAUDE.md`, the spec system (`docs/specs/`), the harness plan (`docs/harness-plan.md`), the human setup ledger (`docs/setup.md`), the check command, the pre-commit hook, CI, `packages/harness`, `packages/test-utils` (network guard, `cleanEnv()`), the test tiers (`docs/testing.md`), the subagents (`.claude/agents/`), the skills (`.claude/skills/`), the hooks (`.claude/hooks/`, `.claude/settings.json`), the read-only GitHub MCP server (`.mcp.json`), the PR loop (PR template, AI reviewer, CODEOWNERS, ruleset file), the guardrails (sandbox, permission rules, credential scan) and the learning loop (retro collector, weekly retro workflow, `retro` skill, `docs/retros/`), the setup check (`pnpm setup:check`), the golden slice (`docs/examples/golden-slice/`) and handoff files (`docs/handoffs/`).
+- **Exists:** the spec system, the check command and CI, `packages/harness` and `packages/test-utils`, the test tiers, subagents, skills, hooks, the read-only GitHub MCP server, the PR loop, the guardrails, the learning loop, the setup check, the golden slice and handoffs. The Architecture map lists their files.
 - **Planned:** everything else, one layer per PR, in the order in `docs/harness-plan.md`. Commands below marked _planned_ do not work yet.
 
 ## Commands
@@ -46,7 +46,7 @@ pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; e
 | `.github/pull_request_template.md` | The PR body every PR fills in. `open-pr` writes the same headings.                    |
 | `.github/CODEOWNERS`               | Requests the maintainer's review on every PR.                                         |
 | `scripts/pr-spec-path.mjs`         | Finds and validates the PR body's `Spec:` line for `ai-review.yml`.                   |
-| `docs/github/ruleset-main.json`    | Ruleset for `main`. The maintainer applies it; see Pull requests.                     |
+| `docs/github/ruleset-main.json`    | Ruleset for `main`; optional queue: `ruleset-merge-queue.json`. See Pull requests.    |
 | `.claude/agents/`                  | Subagents: `planner`, `test-writer`, `implementer`, `reviewer`.                       |
 | `.claude/skills/`                  | Skills: `write-spec`, `implement-spec`, `add-package`, `open-pr`, `retro`.            |
 | `.claude/hooks/`                   | Hooks: `run.sh` launcher and the six hooks in Hooks.                                  |
@@ -264,7 +264,7 @@ Spec: `docs/specs/pr-loop.md`. A human merges every PR. Agents never merge, appr
 - Merge only after every check has **finished** and is green. A check still running is not a pass.
 - While an agent fixes an open PR (red check, review finding), it marks the PR draft, so it can't be merged half-fixed (`open-pr` step 11).
 - Should-fix findings the PR doesn't fix go under its **Risks**, each with a reason or a follow-up, so the human sees them before merging (`open-pr` step 2). Unlisted, they were merged and needed a follow-up PR (job-alerts #41).
-- **Merge queue (if a human turns one on):** the queue re-runs required checks on a `merge_group` event. Every workflow behind a required check must also trigger on `merge_group`, or queued PRs wait forever. Add the trigger in its own PR, merged before the queue is on. Queue a stacked PR only after its base has merged and GitHub has retargeted it to `main`.
+- **Merge queue (optional, off by default):** `docs/github/ruleset-merge-queue.json` turns it on, and only org-owned repos can use it. A human applies it (command in `docs/setup.md`) and queues each PR; agents never queue a PR. The queue re-runs required checks on a `merge_group` event. Every workflow behind a required check must also trigger on `merge_group`, or queued PRs wait forever. `ci.yml` already has the trigger; for any other required workflow, add it in its own PR, merged before the queue is on. Queue a stacked PR only after its base has merged and GitHub has retargeted it to `main`.
 - A PR that adds or removes a language lists the CodeQL default-setup change under Risks, if code scanning is on: it is a repository setting, so a human makes it.
 - Every repository setting (ruleset, secret scanning, secrets, labels, workflow state, template flag) is a human step. Give the exact command and keep its row in `docs/setup.md` current. Apply the ruleset from the file, not the GitHub UI; to replace a UI-made one, `PUT` the file to `rulesets/<id>`.
 - A project that copies the template follows `README.md` (Use it for a new project): it replaces `@sbush92` and `sbush92/ai-bootstrap` in the files listed there, then does `docs/setup.md`.

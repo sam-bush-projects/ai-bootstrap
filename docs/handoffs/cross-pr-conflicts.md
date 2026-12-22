@@ -18,20 +18,22 @@ Risks: slice 2's own PR runs main's script, which has no `--all` yet, so its fir
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | merged      | claude/project-thread-j958fa | #49 |
-| 2   | in review   | claude/project-thread-8umeig |     |
-| 3   | not started |                              |     |
+| #   | State     | Branch                       | PR  |
+| --- | --------- | ---------------------------- | --- |
+| 1   | merged    | claude/project-thread-j958fa | #49 |
+| 2   | merged    | claude/project-thread-8umeig | #54 |
+| 3   | in review | claude/project-thread-0llc8w |     |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/cross-pr-conflicts.md`, in a new session from latest main.
+No slice is left. Start line: `Run AC-6 of docs/specs/cross-pr-conflicts.md`, in a new session from latest main (slice 2 is merged, so it can run now).
 
-Read: the spec, this file, `.github/workflows/ci.yml`, `docs/github/ruleset-main.json`, `docs/setup.md`.
+Read: the spec (AC-6 and Live procedure results) and `docs/setup.md` (Pending live procedures).
 
 Lessons:
 
 - Two PRs that both add a row to the AGENTS.md Architecture map conflict on the whole table, because Prettier realigns every row when a longer path joins. Resolve by taking main's table and adding the row back.
-- After slice 2 merges, run AC-6 (the live procedure in the spec) and record it in the spec and the `docs/setup.md` row.
+- AC-6: record the result in the spec, the `docs/setup.md` row and the spec index status.
+- Slice 3: GitHub's REST schema requires `max_entries_to_merge` in a `merge_queue` rule, and the spec's list left it out. The file and the spec now have `5`.
+- Before turning the queue on: `check_response_timeout_minutes` (15) equals the CI job timeout, so a slow or late-starting run can drop a PR from the queue. Consider raising it first. `allowed_bots` for the queue's bot is needed then too (`docs/specs/conflict-autofix.md`).
 - Slice 2 should-fix items left open: a PR that now conflicts with main drops out of `comments`, so an old conflict comment on it is edited to "No conflicts" though it was not checked; refs passed twice (or as both `origin/pr/<n>` and `refs/remotes/origin/pr/<n>`) are not de-duplicated.
