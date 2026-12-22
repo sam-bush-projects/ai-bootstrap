@@ -80,6 +80,6 @@ Too small:
 | [slice-sizing](slice-sizing.md)                     | harness | root, harness             | implemented                                                                  |
 | [template-sync](template-sync.md)                   | harness | root, harness             | approved (AC-8 pending after merge)                                          |
 | [session-per-slice](session-per-slice.md)           | harness | root, harness             | approved (AC-7 pending after merge)                                          |
-| [cross-pr-conflicts](cross-pr-conflicts.md)         | harness | root, harness             | approved                                                                     |
+| [cross-pr-conflicts](cross-pr-conflicts.md)         | harness | root, harness             | approved (AC-6 pending after merge)                                          |
 | [conflict-autofix](conflict-autofix.md)             | harness | root, harness             | approved                                                                     |
 | [context-budget](context-budget.md)                 | harness | root, harness             | approved                                                                     |

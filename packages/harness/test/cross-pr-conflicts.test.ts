@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -130,5 +130,59 @@ describe("cross-pr-conflicts", () => {
     expect(row, "a cross-pr-conflicts AC-6 row").toBeDefined();
     expect(row?.State).toMatch(/^pending/);
     expect(row?.Needs).toMatch(/after merge/i);
+  });
+
+  it("AC-7: ci.yml triggers on pull_request, push to main and merge_group", () => {
+    const ci = parse(read(".github/workflows/ci.yml")) as {
+      on: { push?: { branches?: string[] } };
+    };
+    // A bare `merge_group:` parses to null, so check that the key is there, not its value.
+    expect(ci.on).toHaveProperty("pull_request");
+    expect(ci.on.push?.branches).toEqual(["main"]);
+    expect(ci.on).toHaveProperty("merge_group");
+  });
+
+  it("AC-7: ruleset-merge-queue.json targets the default branch, has no bypass actors and only the merge_queue rule", () => {
+    const path = "docs/github/ruleset-merge-queue.json";
+    expect(existsSync(join(repoRoot, path)), `${path} exists`).toBe(true);
+    expect(JSON.parse(read(path))).toEqual({
+      name: "merge-queue",
+      target: "branch",
+      enforcement: "active",
+      conditions: { ref_name: { include: ["~DEFAULT_BRANCH"], exclude: [] } },
+      bypass_actors: [],
+      rules: [
+        {
+          type: "merge_queue",
+          parameters: {
+            merge_method: "MERGE",
+            grouping_strategy: "ALLGREEN",
+            max_entries_to_build: 5,
+            min_entries_to_merge: 1,
+            max_entries_to_merge: 5,
+            min_entries_to_merge_wait_minutes: 5,
+            check_response_timeout_minutes: 15,
+          },
+        },
+      ],
+    });
+  });
+
+  it("AC-7: docs/setup.md has an optional merge queue row with the apply command", () => {
+    const row = tableUnder(read("docs/setup.md"), "Repository settings").find((r) =>
+      r["Command (human)"]?.includes(
+        "gh api -X POST repos/{owner}/{repo}/rulesets --input docs/github/ruleset-merge-queue.json",
+      ),
+    );
+    expect(row, "a Repository settings row with the merge queue apply command").toBeDefined();
+    expect(row?.Step).toMatch(/optional/i);
+  });
+
+  it("AC-7: AGENTS.md Pull requests names ruleset-merge-queue.json and says only org-owned repos can use it", () => {
+    const line = sectionText(read("AGENTS.md"), "Pull requests")
+      .split("\n")
+      .find((l) => l.includes("docs/github/ruleset-merge-queue.json"));
+    expect(line, "a Pull requests line naming the merge queue ruleset").toBeDefined();
+    expect(line).toMatch(/only.*(org-owned|owned by an organization)/i);
   });
 });
