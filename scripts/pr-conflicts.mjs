@@ -12,8 +12,8 @@
 // skipping stacked PRs (one contains the other). Prints {"mainConflicts": [key], "comments":
 // {key: Markdown body}}; the key is the PR number for origin/pr/<n>, else the ref name. Exit 0, or 2.
 // Paths with special characters come back quoted by git (core.quotePath); they are shown as is.
-// Node built-ins only.
-import { spawnSync } from "node:child_process";
+// The git calls live in scripts/merge-tree.mjs. Node built-ins only.
+import { mergeTools } from "./merge-tree.mjs";
 
 /**
  * Prints one error line and exits 2.
@@ -25,16 +25,7 @@ function fail(reason) {
   process.exit(2);
 }
 
-/**
- * Runs git in the current directory; stderr is captured, never passed through.
- * @param {string[]} args
- * @returns {{ status: number, stdout: string, stderr: string }}
- */
-function git(args) {
-  const r = spawnSync("git", args, { encoding: "utf8", stdio: "pipe" });
-  if (r.error) fail(`git ${args[0]}: ${r.error.message}`);
-  return { status: r.status ?? 1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
-}
+const { git, requireMergeTree, conflictPaths } = mergeTools(fail);
 
 /**
  * How a ref is shown: `#<n>` for a PR ref, else its name.
@@ -44,29 +35,6 @@ function git(args) {
 function display(ref) {
   const m = /^(?:refs\/remotes\/)?origin\/pr\/(\d+)$/.exec(ref);
   return m ? `#${m[1]}` : ref;
-}
-
-/**
- * Simulates merging `ref` into `base`.
- * @param {string} base
- * @param {string} ref
- * @returns {string[] | null} conflicted paths (de-duplicated), or null when it merges cleanly
- */
-function conflictPaths(base, ref) {
-  const r = git(["merge-tree", "--write-tree", "--name-only", "--no-messages", base, ref]);
-  if (r.status === 0) return null;
-  if (r.status !== 1) {
-    if (/usage:|unknown option/i.test(r.stderr)) fail("needs git 2.38 or later");
-    fail(`git merge-tree failed: ${r.stderr.trim().split("\n")[0] || `exit ${r.status}`}`);
-  }
-  return [
-    ...new Set(
-      r.stdout
-        .split("\n")
-        .slice(1)
-        .filter((line) => line !== ""),
-    ),
-  ];
 }
 
 /**
@@ -113,10 +81,7 @@ for (let i = 0; i < argv.length; i++) {
 if (all !== json) fail("--all and --json go together");
 if (all && headGiven) fail("--all does not take --head");
 
-const version = /git version (\d+)\.(\d+)/.exec(git(["version"]).stdout);
-if (version && (Number(version[1]) < 2 || (Number(version[1]) === 2 && Number(version[2]) < 38))) {
-  fail("needs git 2.38 or later");
-}
+requireMergeTree();
 
 if (refs.length === 0) {
   if (all) {
