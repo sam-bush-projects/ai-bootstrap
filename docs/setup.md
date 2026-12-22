@@ -24,8 +24,9 @@ Use the ruleset file, not the GitHub UI. The UI is easy to leave half-saved, and
 
 Merge queue notes:
 
-- In this repo the queue is a rule inside the `main` ruleset (`29421429`), with squash merges and a 60-minute check timeout. Don't apply `ruleset-merge-queue.json` here too.
+- In `sam-bush-projects/ai-bootstrap` the queue is a rule inside the `main` ruleset (`29421429`), with squash merges and a 60-minute check timeout. Don't apply `ruleset-merge-queue.json` here too.
 - Don't `PUT` `ruleset-main.json` over that ruleset while the queue is on: the file has no queue rule, so it turns the queue off.
+- `ruleset-merge-queue.json` sets a 15-minute check timeout, the same as the CI job timeout, so a slow or late-starting run can drop a PR from the queue. Consider raising it before you apply the file.
 - To turn the queue off here, remove the rule from the `main` ruleset. Never delete that ruleset: it also holds the branch protection. Where the queue came from the file, delete only its own `merge-queue` ruleset: `gh api -X DELETE repos/{owner}/{repo}/rulesets/<id>`.
 
 ## Machines and sessions
