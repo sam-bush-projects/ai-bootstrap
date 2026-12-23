@@ -66,3 +66,4 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | agent-setup            | AC-4        | `curl` of the raw `bootstrap.md` URL, after merge                     | done 2026-12-17                                     |
 | agent-setup            | AC-5        | A fresh Claude Code session in an empty folder                        | done 2026-12-17                                     |
 | template-sync          | AC-8        | job-alerts' port merged and its `template-sync` label (row above)     | pending                                             |
+| model-selection        | AC-5        | One slice built in a local session on Opus, after slice 1 merges      | pending                                             |
