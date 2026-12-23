@@ -106,7 +106,12 @@ Product-owner decisions, dated.
 
 ## Live procedure results
 
-Filled in after merge.
+- **AC-5: passed, 2026-12-23.** Scratch PRs: A = #76, B = #77, C = #78, D = #79. The last merge was #81, which removes A's file.
+  - A and D were queued together and landed in one push at 19:16:16 UTC, not one after the other. One [run](https://github.com/sam-bush-projects/ai-bootstrap/actions/runs/51416622984) started 5 seconds later and finished green.
+  - B: Claude kept both sides' text and pushed merge commit `12da915` as `claude[bot]`, 57 seconds after the merge. B's `ci` run started on that commit and passed, and GitHub showed no conflict.
+  - C: got the `conflict-autofix-failed` label and one `<!-- conflict-autofix -->` comment. Nothing was pushed.
+  - After #81 merged, the next [run](https://github.com/sam-bush-projects/ai-bootstrap/actions/runs/51420976714) logged `PR 78 skipped: labelled conflict-autofix-failed` and started no `fix` job.
+  - Not covered: a merge commit that carries workflow file changes.
 
 ## Human-only steps
 
@@ -114,5 +119,5 @@ Before AC-5, in each repository that turns this on (exact commands, `{owner}/{re
 
 - Claude credential: run `claude setup-token` locally, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo {owner}/{repo}` and paste the token at the prompt. Verify: `gh secret list --repo {owner}/{repo}` names it. (If `ai-review` is already on, the secret exists.)
 - Claude GitHub App: install https://github.com/apps/claude on the repository. Verify: the repo appears under the app's installation settings. Done for `sam-bush-projects/ai-bootstrap` (2026-12-17).
-- Labels: `gh label create conflict-autofix-failed --repo {owner}/{repo}` and `gh label create no-conflict-autofix --repo {owner}/{repo}`. Verify: `gh label list --repo {owner}/{repo} --search conflict-autofix`.
+- Labels: `gh label create conflict-autofix-failed --repo {owner}/{repo}` and `gh label create no-conflict-autofix --repo {owner}/{repo}`. Verify: `gh label list --repo {owner}/{repo}` shows both (`--search conflict-autofix` missed one).
 - To turn it off: `gh workflow disable conflict-autofix.yml --repo {owner}/{repo}`. To skip one PR: add the `no-conflict-autofix` label.

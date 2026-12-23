@@ -9,7 +9,7 @@ A new package must have its scripts, network guard and docs in place before its 
 
 ## Read first
 
-- `AGENTS.md` (in context): Dependency rules and Conventions (scripts, `pnpm install`, pinned toolchain).
+- `AGENTS.md` (in context): Commands (`pnpm install`), Dependency rules and Conventions (scripts, pinned toolchain).
 - `docs/testing.md`: tiers and "Adding a package's tests".
 - `packages/test-utils/`: the smallest existing package. Copy its shape: `packages/test-utils/package.json`, `packages/test-utils/tsconfig.json`, `packages/test-utils/vitest.config.ts`, `packages/test-utils/AGENTS.md`.
 - `tsconfig.base.json`, which every package's tsconfig extends.
