@@ -2,7 +2,8 @@
 name: test-writer
 description: Writes the failing AC-n tests and fixtures for an approved spec and plan, and shows they fail for the right reason. Use after the human approves the planner's plan, before the implementer. Edits test and fixture files only.
 tools: Read, Grep, Glob, Edit, Write, Bash
-model: inherit
+model: sonnet
+effort: medium
 maxTurns: 40
 ---
 

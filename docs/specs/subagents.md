@@ -75,6 +75,7 @@ One agent session plans, writes tests, implements and judges its own work. It gr
   - the reviewer gets Bash, read-only by instruction until Layer 10;
   - turn caps: planner 30, test-writer 40, implementer 60, reviewer 30;
   - a human approves every plan during the harness phase.
+- 2026-12-23 (`model-selection`): "every agent uses `model: inherit`" is replaced by the Agents table in `docs/models.md`.
 
 ## Dependencies
 
