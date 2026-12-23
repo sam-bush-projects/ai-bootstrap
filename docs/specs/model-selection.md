@@ -18,7 +18,7 @@ The template does not choose models. All four agents say `model: inherit`, so th
 - `docs/models.md`: the only place models are chosen. One table for agents and CI jobs (checked), one for sessions a human starts (advice), and the date it was last checked.
 - `model` and `effort` in the four agent files, and `--model` in `ai-review.yml`, set from that table.
 - `checkModels()` in `pnpm check`: fails when a file and the table disagree.
-- One escalation rule: a second implementation round runs on Opus.
+- One escalation rule: the run that fixes a review's blocking findings uses Opus.
 - The PR body says which model ran each agent, so a retro can judge the choice.
 - A Haiku `Explore` agent for codebase lookups by the main session.
 
@@ -28,7 +28,7 @@ The template does not choose models. All four agents say `model: inherit`, so th
 - Forcing a session's model → not possible from the repo for a claude.ai project thread. The human sets it in **Project settings > General > Threads**, or asks for a model in the task.
 - Fable as a default for any role → not planned. It costs twice as much as Opus 5.6 and can bill to usage credits. A human can still pick it for one session.
 - `opusplan` and the advisor tool → not used. `opusplan` works only in plan mode, which the harness does not use, and the advisor is deprecated and turns off for subscriptions on 2027-01-05 ([advisor](https://code.claude.com/docs/en/advisor)).
-- A model for the `conflict-autofix` job → that spec's build adds its row; `checkModels()` fails until it does.
+- A model for the `conflict-autofix` job → whichever merges second adds it: if that workflow is on main before slice 1, slice 1 adds its row (`sonnet`, `medium`) and flags; otherwise `checkModels()` fails that spec's build until it does.
 - job-alerts and Portfolio → `template-sync`, one thread per repo.
 
 ## Behaviour
@@ -37,7 +37,7 @@ The template does not choose models. All four agents say `model: inherit`, so th
 
 Starts with `Checked: YYYY-MM-DD`. Models are aliases (`opus`, `sonnet`, `haiku`), never full IDs, so the table does not age with each release.
 
-**Agents** (checked against the files):
+**Agents** (checked against the files; slice 3 adds the `Explore` row with its file):
 
 | Runs                              | Model  | Effort | Why                                                                                                       |
 | --------------------------------- | ------ | ------ | --------------------------------------------------------------------------------------------------------- |
@@ -77,12 +77,16 @@ Starts with `Checked: YYYY-MM-DD`. Models are aliases (`opus`, `sonnet`, `haiku`
 - `<file>: no row in docs/models.md`, for an agent, or a workflow that uses `anthropics/claude-code-action`
 - `docs/models.md: <runs>: file not found`
 
+An absent value is shown as `none`: `reviewer.md: effort "none" differs from docs/models.md ("high")`.
+
 ### Earlier decisions this changes
 
 - `subagents` (2026-12-09): "every agent uses `model: inherit`". Replaced by the Agents table.
 - `pr-loop` (2026-12-10): "no `--model` flag", so that the template pins no ID that ages. An alias keeps that intent, so the flag is added.
 
-Slice 1 adds a dated note to both specs and changes the two test assertions that hold the old decisions.
+Slice 1 adds a dated note to both specs and changes the two test assertions that hold the old decisions (`agents.test.ts` AC-1, `pr-loop.test.ts` AC-4).
+
+- `subagents` AC-1: "exactly" four agents exist. Slice 3 makes it the four build agents plus `Explore`: it adds a dated note to that spec, an `Explore` entry to `AGENT_RULES`, the change to the AC-1 test, and capital letters to the Limits row pattern in `limitsMaxTurns()`.
 
 ## Acceptance criteria
 
