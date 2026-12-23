@@ -82,4 +82,6 @@ Too small:
 | [session-per-slice](session-per-slice.md)           | harness | root, harness             | approved (AC-7 pending after merge)                                          |
 | [cross-pr-conflicts](cross-pr-conflicts.md)         | harness | root, harness             | approved (AC-6 pending after merge)                                          |
 | [conflict-autofix](conflict-autofix.md)             | harness | root, harness             | approved (AC-5 pending after merge)                                          |
+| [commit-conventions](commit-conventions.md)         | harness | root, harness             | approved (AC-7 pending after merge)                                          |
 | [context-budget](context-budget.md)                 | harness | root, harness             | approved                                                                     |
+| [usage-handoff](usage-handoff.md)                   | harness | root, harness             | approved                                                                     |
