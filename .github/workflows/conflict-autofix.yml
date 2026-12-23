@@ -142,7 +142,7 @@ jobs:
           BRANCH: ${{ matrix.pr.branch }}
           MAIN_SHA: ${{ steps.merge.outputs.main_sha }}
           FILES: ${{ steps.merge.outputs.files }}
-          OUTCOME: ${{ steps.claude.outcome }}
+          OUTCOME: ${{ steps.claude.outputs.conclusion }} # empty if Claude never ran
           STARTED: ${{ steps.merge.outputs.started }}
           LOG: ${{ steps.claude.outputs.execution_file }}
         run: |
