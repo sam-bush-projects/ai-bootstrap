@@ -20,10 +20,10 @@ Risks: the Claude GitHub App may be refused a push that carries workflow changes
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-awc0g8 | #67 |
-| 2   | not started |                              |     |
+| #   | State       | Branch                       | PR                        |
+| --- | ----------- | ---------------------------- | ------------------------- |
+| 1   | in review   | claude/project-thread-awc0g8 | #67, then the resolver PR |
+| 2   | not started |                              |                           |
 
 ## Next session
 
@@ -33,7 +33,6 @@ Read: the spec, this file, `packages/harness/src/specs.ts` (`checkSpecIndex()`),
 
 Lessons:
 
-- `claude-code-action` runs with `--permission-mode auto` unless `claude_args` sets a mode. `default` is what makes `--allowedTools` a limit.
 - A workflow-level concurrency group is taken even when every job is skipped, so skipped runs need a group of their own.
 - `claude-code-action` accepts only `workflow_dispatch`, `repository_dispatch`, `schedule` and `workflow_run` as automation events. Check an action's docs for the event before a spec fixes its trigger.
 - `cross-pr-conflicts.test.ts` checks that the first `gh api` in `open-pr` step 11 follows the merge, so the label removal goes after the push.

@@ -102,6 +102,7 @@ jobs:
           {
             echo "conflict=true"
             echo "main_sha=$main_sha"
+            echo "started=$(date +%s)"
             echo "files=$files"
           } >> "$GITHUB_OUTPUT"
       # No github_token: the action then pushes as the Claude GitHub App, which starts the PR's CI.
@@ -109,7 +110,6 @@ jobs:
         id: claude
         if: steps.merge.outputs.conflict == 'true'
         continue-on-error: true
-        # Leaves the last step time to label the PR.
         timeout-minutes: 10
         uses: anthropics/claude-code-action@v1
         with:
@@ -147,10 +147,11 @@ jobs:
           MAIN_SHA: ${{ steps.merge.outputs.main_sha }}
           FILES: ${{ steps.merge.outputs.files }}
           OUTCOME: ${{ steps.claude.outcome }}
+          STARTED: ${{ steps.merge.outputs.started }}
           LOG: ${{ steps.claude.outputs.execution_file }}
         run: |
           set -euo pipefail
-          # The action rewrites origin's URL with a token it then revokes, so don't use origin.
+          # The action changes origin's URL and revokes its token, so don't use origin.
           gh auth setup-git
           git fetch --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "+refs/heads/$BRANCH:refs/conflict-autofix/head"
           status=0
@@ -160,8 +161,8 @@ jobs:
             exit 0
           fi
           [ "$status" -eq 1 ] || exit "$status"
-          # Out of turns is Claude's failure; anything else (token, quota, outage) is not the PR's.
-          if [ "$OUTCOME" != success ] && ! grep -qs error_max_turns "${LOG:-$RUNNER_TEMP/claude-execution-output.json}"; then
+          # Out of turns or out of time (10 minutes) is the PR's failure; a token, quota or outage is not.
+          if [ "$OUTCOME" != success ] && (($(date +%s) - STARTED < 595)) && ! grep -qs error_max_turns "${LOG:-$RUNNER_TEMP/claude-execution-output.json}"; then
             echo "::error::the Claude step failed, #$PR is not labelled"
             exit 1
           fi
