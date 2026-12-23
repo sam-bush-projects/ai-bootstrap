@@ -2,7 +2,8 @@
 name: implementer
 description: Changes source code until the failing AC-n tests pass and pnpm check is green. Use after the test-writer. Never edits tests, fixtures or acceptance criteria; stops and reports a test it believes is wrong.
 tools: Read, Grep, Glob, Edit, Write, Bash
-model: inherit
+model: sonnet
+effort: medium
 maxTurns: 60
 ---
 
