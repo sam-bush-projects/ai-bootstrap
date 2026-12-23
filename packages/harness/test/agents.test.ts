@@ -41,7 +41,7 @@ describe("subagents", () => {
       expect(agent.name).toBe(name);
       expect(agent.description.length).toBeGreaterThan(0);
       expect(agent.tools.length).toBeGreaterThan(0);
-      expect(agent.model).toBe("inherit");
+      expect(agent.model).toMatch(/^(opus|sonnet|haiku)$/);
     }
   });
 

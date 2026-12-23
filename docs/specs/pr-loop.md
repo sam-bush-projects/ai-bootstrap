@@ -155,6 +155,7 @@ Product-owner decisions, dated.
   - `use_sticky_comment: true` and a per-PR `concurrency` group keep it to one comment;
   - `reviewer.md` gets an "In CI" note (AC-10);
   - PR bodies with `\r\n` line endings are accepted (AC-3 case).
+- 2026-12-23 (`model-selection`): "no `--model` flag" is replaced. The workflow sets `--model` and `--effort` from `docs/models.md`; an alias pins no ID that ages.
 
 ## Dependencies
 
