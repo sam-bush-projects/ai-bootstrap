@@ -86,3 +86,4 @@ Too small:
 | [context-budget](context-budget.md)                                 | harness | root, harness             | approved                                                                     |
 | [usage-handoff](usage-handoff.md)                                   | harness | root, harness             | approved                                                                     |
 | [evidence-based-recommendations](evidence-based-recommendations.md) | harness | root, harness             | approved                                                                     |
+| [model-selection](model-selection.md)                               | harness | root, harness             | approved (AC-5 pending after merge)                                          |
