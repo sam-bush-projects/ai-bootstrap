@@ -14,7 +14,7 @@ import {
 } from "./hooks-helpers.js";
 
 const fixtures = loadFixtures("merge");
-const KINDS = ["merge", "auto-merge", "approve", "push-to-main", "force-push"];
+const KINDS = ["merge", "auto-merge", "approve", "push-to-main", "force-push", "queue"];
 /** Branch for cases that do not set one: not main. */
 const DEFAULT_BRANCH = "claude/x";
 
@@ -161,5 +161,48 @@ describe("hooks", () => {
     const result = decision(runHook("merge-guard", "not json"));
     expect(result.denied, result.output).toBe(true);
     expect(result.reason).not.toBe("");
+  });
+});
+
+describe("agent-queue", () => {
+  const find = (cases: typeof fixtures.deny, command: (value: string) => boolean) =>
+    cases.find((c) => c.tool_name === "Bash" && command(String(c.tool_input.command)));
+
+  it("AC-6: denies gh api graphql with enqueuePullRequest, with kind queue and a message naming pnpm pr:queue", async () => {
+    const row = find(
+      fixtures.deny,
+      (command) => command.startsWith("gh api graphql") && command.includes("enqueuePullRequest"),
+    );
+    expect(row, "merge.json deny row with enqueuePullRequest").toMatchObject({ kind: "queue" });
+
+    const { decide } = await loadMergeGuard();
+    const result = decide(preToolUse(row!), { currentBranch: DEFAULT_BRANCH });
+    expect(result).toMatchObject({ allow: false, kind: "queue" });
+    expect(result.reason).toContain("pnpm pr:queue");
+
+    const hook = decision(runHook("merge-guard", preToolUse(row!)));
+    expect(hook.denied, hook.output).toBe(true);
+    expect(hook.reason).toContain("pnpm pr:queue");
+  });
+
+  it("AC-6: the queue, merge and auto-merge messages name pnpm pr:queue and drop `never the agent`; the others keep it", async () => {
+    const messages: Record<string, string> = (await loadMergeGuard()).MESSAGES;
+    for (const kind of ["merge", "auto-merge", "queue"]) {
+      expect(messages[kind], kind).toContain("pnpm pr:queue");
+      expect(messages[kind], kind).not.toContain("never the agent");
+    }
+    for (const kind of ["approve", "push-to-main", "force-push"]) {
+      expect(messages[kind], kind).toContain("never the agent");
+      expect(messages[kind], kind).not.toContain("pnpm pr:queue");
+    }
+  });
+
+  it("AC-6: allows pnpm pr:queue 7", async () => {
+    const row = find(fixtures.allow, (command) => command === "pnpm pr:queue 7");
+    expect(row, "merge.json allow row `pnpm pr:queue 7`").toBeDefined();
+
+    const { decide } = await loadMergeGuard();
+    const result = decide(preToolUse(row!), { currentBranch: DEFAULT_BRANCH });
+    expect(result).toMatchObject({ allow: true });
   });
 });

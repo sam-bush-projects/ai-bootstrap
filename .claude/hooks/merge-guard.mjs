@@ -1,13 +1,13 @@
 // merge-guard (PreToolUse: Bash).
-// Denies merging, enabling auto-merge, approving, pushing to main and
-// force-pushing. Looks only at commands in command position; quoted text and
-// heredoc bodies are ignored. Fails closed. Not a security boundary.
+// Denies merging, enabling auto-merge, adding to the merge queue, approving,
+// pushing to main and force-pushing. Looks only at commands in command position;
+// quoted text and heredoc bodies are ignored. Fails closed. Not a security boundary.
 import { spawnSync } from "node:child_process";
 import { fromCommandName, gitSubcommand, parseCommands } from "./lib/shell.mjs";
 import { isMain, runGuard } from "./lib/protocol.mjs";
 
 /** @typedef {import("./lib/protocol.mjs").HookInput} HookInput */
-/** @typedef {"merge" | "auto-merge" | "approve" | "push-to-main" | "force-push"} Kind */
+/** @typedef {"merge" | "auto-merge" | "queue" | "approve" | "push-to-main" | "force-push"} Kind */
 /**
  * @typedef {object} MergeVerdict
  * @property {boolean} allow
@@ -19,14 +19,20 @@ import { isMain, runGuard } from "./lib/protocol.mjs";
  * @property {string} [currentBranch] The checked-out branch. Read with git from `input.cwd` when omitted.
  */
 
-const SUFFIX =
-  " A human does this, never the agent (AGENTS.md Boundaries). Hooks are not a security " +
-  "boundary: if this is a false positive, ask the human (see the Hooks section of AGENTS.md).";
+const NOT_A_BOUNDARY =
+  " Hooks are not a security boundary: if this is a false positive, ask the human (see the " +
+  "Hooks section of AGENTS.md).";
+const SUFFIX = ` A human does this, never the agent (AGENTS.md Boundaries).${NOT_A_BOUNDARY}`;
+/** For the kinds an agent has an allowed route to. */
+const QUEUE_SUFFIX =
+  " If the human asked for this PR to be queued or merged, run `pnpm pr:queue <n>`: the only " +
+  `way an agent may queue a PR (AGENTS.md, Merge queue).${NOT_A_BOUNDARY}`;
 
 /** The deny message for each kind. */
 export const MESSAGES = /** @type {const} */ ({
-  merge: `merge-guard: denied: merging a pull request.${SUFFIX}`,
-  "auto-merge": `merge-guard: denied: enabling auto-merge on a pull request.${SUFFIX}`,
+  merge: `merge-guard: denied: merging a pull request.${QUEUE_SUFFIX}`,
+  "auto-merge": `merge-guard: denied: enabling auto-merge on a pull request.${QUEUE_SUFFIX}`,
+  queue: `merge-guard: denied: adding a pull request to the merge queue directly.${QUEUE_SUFFIX}`,
   approve: `merge-guard: denied: approving a pull request.${SUFFIX}`,
   "push-to-main": `merge-guard: denied: pushing to main or master. Push a branch and open a PR.${SUFFIX}`,
   "force-push": `merge-guard: denied: force-pushing (--force, -f, --force-with-lease, --force-if-includes or a + refspec).${SUFFIX}`,
@@ -35,6 +41,7 @@ export const MESSAGES = /** @type {const} */ ({
 /** Patterns in `gh api` arguments, most specific kind first. */
 const API_PATTERNS = /** @type {Array<[Kind, RegExp]>} */ ([
   ["auto-merge", /\/auto_merge\b|enablePullRequestAutoMerge/],
+  ["queue", /enqueuePullRequest/],
   ["merge", /\/pulls\/\d+\/merge\b|mergePullRequest/],
   ["approve", /\bevent\s*[=:]\s*"?APPROVE\b/],
 ]);

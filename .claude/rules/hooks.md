@@ -13,7 +13,7 @@ Detail behind the Hooks section of `AGENTS.md`. Spec: `docs/specs/hooks.md`. Six
 | Hook            | Runs on                                   | Does                                                                                                        | Fails         |
 | --------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------- |
 | `secrets-guard` | PreToolUse: Read, Edit, Write, Grep, Bash | Denies `.env` and `.env.*` (not `.env.example`), and globs that could match them.                           | closed (deny) |
-| `merge-guard`   | PreToolUse: Bash                          | Denies merge, auto-merge, approve, push to `main`/`master`, force-push.                                     | closed (deny) |
+| `merge-guard`   | PreToolUse: Bash                          | Denies merge, auto-merge, direct queueing, approve, push to `main`/`master`, force-push.                    | closed (deny) |
 | `after-edit`    | PostToolUse: Edit, Write                  | Prettier on the file; `tsc` for a `.ts` under `packages/<p>/`, errors as `path:line:col`.                   | open (warn)   |
 | `review-gate`   | PreToolUse: Bash                          | Denies `git push` of a branch behind `origin/main`, and of a tree with no passing in-session review record. | closed (deny) |
 | `review-record` | SubagentStop: reviewer                    | Records a passing reviewer report for the working tree in `.claude/reviews/`.                               | open (warn)   |
@@ -25,7 +25,7 @@ Detail behind the Hooks section of `AGENTS.md`. Spec: `docs/specs/hooks.md`. Six
 - **Unlock** (a human only, if the guards break): start Claude Code with `AI_BOOTSTRAP_HOOKS=off`, or rename `.claude/settings.json` from a human's own shell or the GitHub web editor. `AI_BOOTSTRAP_REVIEW_GATE=off` turns off `review-gate` alone (human only, same reason). An agent cannot set either variable: hooks inherit Claude Code's environment, not a Bash command's.
 - Known false positives: any Bash command that names `.env` outside a heredoc (write commit messages with `git commit -F - <<'EOF'`); `git push` with no refspec outside a git repo.
 - Known gaps (merge-guard does not catch):
-  - merges through `gh api --input -` or `-F query=@file`;
+  - merges and queue calls through `gh api --input -` or `-F query=@file`;
   - commands inside `bash -c "…"` (quoted text is ignored by design);
   - wrapper options with values, such as `sudo -u x gh pr merge 1`;
   - `gh pr review --approve=true`, and lowercase `event=approve` in `gh api`;

@@ -94,4 +94,8 @@ Product-owner decisions, dated.
 
 ## Live procedure results
 
-Filled in after merge for any live-procedure criterion: date, command, result, link.
+- AC-7, queueing: done 2026-12-23, after slice 2 merged and before slice 3, which doesn't change the script. In a cloud thread, on the human's request:
+  - `pnpm pr:queue 76` → `pr-queue: queued #76 at 9d64013`; `pnpm pr:queue 79` → `pr-queue: queued #79 at 0573ea9`.
+  - Both PRs' timelines show `added_to_merge_queue` (19:12 UTC). Both merged at 19:16 UTC as squash commits with one parent: `6132632` (https://github.com/sam-bush-projects/ai-bootstrap/pull/76) and `78da0dd` (https://github.com/sam-bush-projects/ai-bootstrap/pull/79).
+  - The first try on 79 was refused: its `pr-conflicts` run had been cancelled by a push to another PR. It was queued after one re-run.
+- AC-7, draft PR: pending, run on slice 3's own PR while it is a draft.
