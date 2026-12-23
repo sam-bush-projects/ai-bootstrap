@@ -25,20 +25,16 @@ Risks: the Claude GitHub App may be refused a push that carries workflow changes
 
 ## Slices
 
-| #   | State     | Branch                       | PR       |
-| --- | --------- | ---------------------------- | -------- |
-| 1   | merged    | claude/project-thread-awc0g8 | #67, #69 |
-| 2   | in review | claude/project-thread-x1z85g |          |
+| #   | State  | Branch                       | PR       |
+| --- | ------ | ---------------------------- | -------- |
+| 1   | merged | claude/project-thread-awc0g8 | #67, #69 |
+| 2   | merged | claude/project-thread-x1z85g | #84      |
 
 ## Next session
 
-Every slice is built once slice 2 merges. Start line: `Finish docs/specs/conflict-autofix.md: slice 1 follow-ups and status`, in a new session from latest main. One PR:
+Every slice is merged, and the slice 1 follow-ups (missing tests, spec text, status `implemented`) are done. No `Build slice` start line is left. Start line: `Port conflict-autofix to job-alerts`, then the same for Portfolio, one new session each (`port-template`).
 
-- Set the spec and its index row to `implemented` (AC-5 passed on 2026-12-23, results in the spec).
-- Add the missing slice 1 tests: the `no-conflict-autofix` label, the `refs/` branch skip, the label-or-fail step and the secret-unset exit.
-- Bring the spec's Behaviour and Open questions in line with its 2026-12-22 decisions. Don't change the criteria.
-
-Read: the spec, this file, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml` and its two tests.
+Read: the spec, this file, `scripts/conflict-autofix.mjs`, `scripts/merge-tree.mjs`, `.github/workflows/conflict-autofix.yml` and its two tests.
 
 Lessons:
 
@@ -46,3 +42,4 @@ Lessons:
 - `cross-pr-conflicts.test.ts` checks that the first `gh api` in `open-pr` step 11 follows the merge, so the label removal goes after the push.
 - Limits row names must not contain "CI reviewer" or "CI fix rounds": existing tests find rows by those words.
 - Compare slugs by code unit (`<`), not `localeCompare`, which may ignore hyphens and order `pr-loop` and `pre-push-review` the other way.
+- The label step's shell script is tested by running it from the parsed workflow, with stub `gh` and `jq` and git's `insteadOf` pointing GitHub at a temp repo.

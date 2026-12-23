@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root, harness]
 ---
@@ -33,7 +33,7 @@ When one PR merges, other open PRs that touched the same lines start to conflict
 
 **`pnpm conflict:autofix --list [--only <n>]`** reads the open PRs as JSON on stdin (the output of `gh api 'repos/{owner}/{repo}/pulls?state=open&base=main&per_page=100'`), and for each PR:
 
-1. Skips it, with a reason on stderr, if it is from a fork (`head.repo.full_name` is not the base repo), a draft (an agent marks a PR draft while it fixes it, `open-pr` step 11), labelled `conflict-autofix-failed` or `no-conflict-autofix`, or its branch name doesn't match `^[A-Za-z0-9][A-Za-z0-9._/-]*$` (the name goes into the prompt and the tool allowlist). With `--only <n>`, every other PR is skipped, and PR `<n>` is not skipped for being a draft; the other skips still apply.
+1. Skips it, with a reason on stderr, if it is from a fork (`head.repo.full_name` is not the base repo), a draft (an agent marks a PR draft while it fixes it, `open-pr` step 11), labelled `conflict-autofix-failed` or `no-conflict-autofix`, or its branch name doesn't match `^[A-Za-z0-9][A-Za-z0-9._/-]*$` (the name goes into the prompt and the tool allowlist) or starts with `refs/` (pushing to it could name another branch). With `--only <n>`, every other PR is skipped, and PR `<n>` is not skipped for being a draft; the other skips still apply.
 2. Fetches nothing itself: the workflow has fetched each head as `refs/remotes/origin/pr/<n>`.
 3. Runs `git merge-tree --write-tree --name-only --no-messages origin/main origin/pr/<n>`. Exit 1 means conflicts; the conflicted paths follow the tree id.
 
@@ -45,9 +45,9 @@ It prints one JSON array, oldest PR first, at most 5 entries (`[{"number":12,"br
 - Job `find` (`contents: read`, `pull-requests: read`, 5 minutes): checks out the default branch (`actions/checkout@v7`, `fetch-depth: 0`), so the script that runs is `main`'s, fetches every open PR head, and runs `node scripts/conflict-autofix.mjs --list`. If the `CLAUDE_CODE_OAUTH_TOKEN` secret is not set, it writes a notice to the job summary and lists nothing, so the run stays green.
 - Job `fix` (needs `find`; matrix over the list; `max-parallel: 1`; 15 minutes; `contents: write`, `pull-requests: write`, `issues: write`, `id-token: write`):
   1. Checks out the PR branch with full history and runs `git merge --no-commit --no-ff origin/main`. If it merges cleanly after all (the branch moved since `find`), it stops without pushing.
-  2. Runs `anthropics/claude-code-action@v1` with `claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` and **no** `github_token` input, so it authenticates as the Claude GitHub App and its push starts the PR's CI (a push made with `GITHUB_TOKEN` starts no workflows). The prompt names the PR, the conflicted files and the rules: keep both sides' intent (for a table, keep both rows in the table's order); edit only conflicted files; if a conflict needs a product decision or a file can't be edited as text, change nothing and stop; otherwise `git add` the files, `git commit --no-edit`, and `git push origin HEAD:<branch>`.
+  2. Runs `anthropics/claude-code-action@v1` with `claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` and **no** `github_token` input, so it authenticates as the Claude GitHub App and its push starts the PR's CI (a push made with `GITHUB_TOKEN` starts no workflows). `allowed_bots: github-merge-queue[bot]` is set, because the merge queue's push to `main` runs as that bot and the action refuses unlisted bots. The prompt names the PR, the conflicted files and the rules: keep both sides' intent (for a table, keep both rows in the table's order); edit only conflicted files; if a conflict needs a product decision or a file can't be edited as text, change nothing and stop; otherwise `git add` the files, `git commit --no-edit`, and `git push origin HEAD:<branch>`.
   3. `claude_args`: `--setting-sources user` (the PR branch's own `.claude/settings.json` doesn't load: its hooks would run PR code next to a write token and deny the push, and nobody can answer its `ask` rules in CI), `--max-turns 20`, the sandbox off (hosted runners can't start it, as for `ai-review`), `pnpm`, `npm`, `npx` and `node` denied, and `--allowedTools "Read,Edit,Grep,Glob,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin HEAD:<branch>)"`.
-  4. A last step (`if: always()`) checks that the remote branch now contains this run's `origin/main` (`git merge-base --is-ancestor`). If not, it adds the `conflict-autofix-failed` label and creates or edits one comment starting `<!-- conflict-autofix -->` that names the files and says `Merge main by hand (open-pr step 11), then remove the label.` The job fails only on a script or API error, never because Claude declined.
+  4. A last step (`if: always()`) checks that the remote branch now contains this run's `origin/main` (`git merge-base --is-ancestor`). If not, it adds the `conflict-autofix-failed` label and creates or edits one comment starting `<!-- conflict-autofix -->` that names the files and says `Merge main by hand (open-pr step 11), then remove the label.` Claude declining, or running out of turns or time, gets the label. If the Claude step breaks for a reason that isn't the PR's (token, quota, outage), the job fails and the PR gets no label, so the next run tries it again. The job also fails on a script or API error.
 - With the label on, later runs skip the PR, so a conflict Claude can't fix costs one try, not one per merge.
 
 **`open-pr` step 11:** after the agent merges `main` by hand and pushes, it removes the `conflict-autofix-failed` label if the PR has it (`gh api -X DELETE repos/{owner}/{repo}/issues/<n>/labels/conflict-autofix-failed`).
@@ -77,10 +77,12 @@ It prints one JSON array, oldest PR first, at most 5 entries (`[{"number":12,"br
 
 ## Open questions
 
+All settled; the answers are under Decisions.
+
 - Which credential pays for Claude in CI? → default: `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token`, on the maintainer's subscription, the same secret `ai-review` uses. The other option is an `ANTHROPIC_API_KEY` billed per token. The workflow takes either; the human picks.
 - Who pushes the merge commit? → default: Claude, through the Claude GitHub App (no `github_token`), so CI runs on it. The alternative, a separate app or a fine-grained PAT in a secret, adds a second credential to manage.
-- Should drafts be fixed too? → default: no. A draft usually means an agent is mid-fix, and a CI push would race it. `workflow_dispatch` with `pr` fixes one by hand.
-- Merge queue: GitHub attributes a queue merge's push, and the `ci` run it starts, to a bot, and the action refuses bot actors unless listed in `allowed_bots`. → default: leave it out while the queue is off (it is); the slice that turns the queue on adds the bot.
+- Should drafts be fixed too? → default: no. A draft usually means an agent is mid-fix, and a CI push would race it. `workflow_dispatch` with `pr` fixes one by hand (`--only`, 2026-12-22).
+- Merge queue: GitHub attributes a queue merge's push, and the `ci` run it starts, to a bot, and the action refuses bot actors unless listed in `allowed_bots`. → default was to leave it out while the queue was off. The queue is on now, so the workflow lists `github-merge-queue[bot]` (2026-12-22).
 - Ship slice 2 (the index) first? It needs no secret and removes most of tonight's conflicts. → default: no, keep the order above, since the resolver is what was asked for; but the two touch different files, so slice 2 may run in parallel in its own thread.
 - Land the spec alone first, as `cross-pr-conflicts` did? → default: yes. Slice 1 is near the 400-line target on its own.
 

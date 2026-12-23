@@ -90,6 +90,18 @@ describe("conflict-autofix", () => {
     }
   });
 
+  it("AC-1: a PR labelled no-conflict-autofix is skipped, with --only too", () => {
+    const { dir } = makeRepo([1, 3]);
+    const prs = [pr(1, { label: "no-conflict-autofix" }), pr(3)];
+    const all = run(dir, prs);
+    expect(all.status, all.stderr).toBe(0);
+    expect(all.list()).toEqual([3]);
+    const only = run(dir, prs, "--only", "1");
+    expect(only.status, only.stderr).toBe(0);
+    expect(only.list()).toEqual([]);
+    for (const r of [all, only]) expect(r.stderr).toMatch(/\b1\b.*labelled no-conflict-autofix/);
+  });
+
   it("AC-2: 7 conflicting PRs give the 5 oldest, and stderr counts the 2 left", () => {
     const all = [14, 13, 12, 11, 10, 9, 8];
     const r = run(
@@ -109,9 +121,12 @@ describe("conflict-autofix", () => {
       expect(r.stdout).toBe("");
       expect(r.stderr).toMatch(/^conflict-autofix: [^\n]+\n$/);
     }
-    const r = run(dir, [pr(1, { ref: "claude/x$(id)" }), pr(3)]);
-    expect(r.status, r.stderr).toBe(0);
-    expect(r.list()).toEqual([3]);
-    expect(r.stderr).toMatch(/\b1\b.*branch/);
+    // `refs/heads/main` as a branch name: pushing to it would push to main.
+    for (const ref of ["claude/x$(id)", "refs/heads/main"]) {
+      const r = run(dir, [pr(1, { ref }), pr(3)]);
+      expect(r.status, r.stderr).toBe(0);
+      expect(r.list(), ref).toEqual([3]);
+      expect(r.stderr, ref).toMatch(/\b1\b.*branch/);
+    }
   });
 });
