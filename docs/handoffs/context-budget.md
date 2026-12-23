@@ -39,19 +39,21 @@ Risks: slice 2 has little headroom (about 450 bytes after slice 1); slices 3 and
 
 | #   | State       | Branch                       | PR  |
 | --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-kch3dx |     |
-| 2   | not started |                              |     |
+| 1   | merged      | claude/project-thread-kch3dx | #61 |
+| 2   | in review   | claude/project-thread-6jzyqi |     |
 | 3   | not started |                              |     |
 | 4   | not started |                              |     |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/context-budget.md`, in a new session from latest main, after slice 1 merges.
+Start line: `Build slice 3 of docs/specs/context-budget.md`, in a new session from latest main, after slice 2 merges.
 
-Read: the spec, this file, `packages/harness/src/context-budget.ts`, `packages/harness/src/guardrails.ts`, `packages/harness/test/guardrails.test.ts`.
+Read: the spec, this file, `packages/harness/src/context-budget.ts`, `packages/harness/test/context-budget.test.ts`, and the Hooks and Guardrails sections of `AGENTS.md`.
 
 Lessons:
 
-- Every new Limits row needs a `LIMIT_PATTERNS` entry in `packages/harness/test/guardrails.test.ts` (guardrails AC-6) and a `<Limit>: <value>` comment in its Set in file. Slice 2's `Auto-compact threshold` row needs both; plan the test edit for the test-writer.
-- `AGENTS.md` is 32,548 bytes after slice 1. Main grew it past the cap several times while slice 1 was open; to fit, slice 1 folded the `pr-conflicts.yml` map row into the `scripts/pr-conflicts.mjs` row, shortened the Status `Exists` line, and dropped the Architecture map rows for files a later section already names (`.mcp.json`, `ai-review.yml`, the PR template, CODEOWNERS, the ruleset, settings, `retro-collect.mjs`, `retro.yml`). Slice 2 must trim as much as it adds, and any doc PR merged meanwhile can push main over the cap.
+- Every new Limits row needs a `LIMIT_PATTERNS` entry in `packages/harness/test/guardrails.test.ts` (guardrails AC-6), and its value in its Set in file: a `<Limit>: <value>` comment in code, the parsed value in JSON.
+- `AGENTS.md` is 32,743 bytes after slice 2, with a cap of 33,000. #68 and #69 also edit it and were open when slice 2 was built; whichever merges last may have to trim. Slice 3 lowers the cap to 24,000, so measure from latest main first.
+- Claude Code's docs (read 2026-12-23): `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` is a percentage of the auto-compact window, not of the model's context window. In local sessions on models with a native 1M window, setting it also raises the default window from 400K to 1M, so `50` alone compacts near 500K instead of near 367K. An `autoCompactWindow` in `.claude/settings.json` sets the window it applies to. That is outside AC-4; it was put to the human with slice 2's PR.
 - The checker exempts any line containing `(in context)`; the reviewer noted it as a known gap.
+- Before slice 3, verify in Claude Code's docs that `.claude/rules/*.md` files load by their `paths:` frontmatter.

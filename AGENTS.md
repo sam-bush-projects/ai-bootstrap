@@ -132,6 +132,7 @@ Every cap on an agent run lives here. Change it here and where it is set, togeth
 | Core lines per slice, hard cap                             | 600    | `scripts/slice-size.mjs`                                  |
 | Acceptance criteria per slice                              | 5      | `packages/harness/src/specs.ts`                           |
 | AGENTS.md size                                             | 33000  | `packages/harness/src/context-budget.ts` (bytes)          |
+| Auto-compact threshold                                     | 50%    | `.claude/settings.json`                                   |
 
 ## Subagents
 
@@ -159,7 +160,7 @@ Spec: `docs/specs/session-per-slice.md`. Short sessions, one task each.
 - A building session ends at a handoff: `docs/handoffs/<slug>.md` holds the approved plan, the slice states and the `Next session` start line (`pnpm check` checks it).
 - The next session starts from latest main with that start line and reads the handoff. The plan is not approved again.
 - Never poll, watch or sleep on CI in a building session. `open-pr` gives the PR link and the CI state, then the session ends. A red check is a new session's task.
-- If the context was summarized mid-slice, finish the current step, write the handoff and end the session.
+- End at a handoff when the slice's PR is open, after any compaction, or when the context passes half the window; if summarized mid-slice, finish the current step first.
 
 ## Skills
 
