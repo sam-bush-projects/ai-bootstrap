@@ -32,6 +32,19 @@ const page = Number(new URLSearchParams(pageField ?? query).get("page") ?? 1);
 
 /** @type {Record<string, unknown[]>} */
 const pages = JSON.parse(readFileSync(fixture, "utf8"));
-const body = pages[path]?.[page - 1];
+let body = /** @type {any} */ (pages[path]?.[page - 1]);
+if (body?.$calls) {
+  // The log already holds this call.
+  const calls = readFileSync(log, "utf8")
+    .split("\n")
+    .filter((line) => line.includes(`"${path}"`) || line.includes(`"${path}?`)).length;
+  body = body.$calls[Math.min(calls, body.$calls.length) - 1];
+}
 if (body === undefined) fail("gh: Not Found (HTTP 404)");
+if (body.$fail) {
+  const { stdout = "", stderr, status = 1 } = body.$fail;
+  process.stdout.write(stdout);
+  process.stderr.write(`${stderr}\n`);
+  process.exit(status);
+}
 process.stdout.write(JSON.stringify(body));

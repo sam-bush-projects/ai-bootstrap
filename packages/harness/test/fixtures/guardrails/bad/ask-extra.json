@@ -18,7 +18,8 @@
       "pnpm install*",
       "docker *",
       "pnpm test:e2e*",
-      "gh *"
+      "gh *",
+      "pnpm pr:queue *"
     ],
     "credentials": {
       "envVars": [
@@ -85,6 +86,7 @@
       "Write(/packages/harness/**)",
       "Bash(pnpm install*)",
       "Bash(pnpm test:e2e*)",
+      "Bash(pnpm pr:queue*)",
       "Edit(/README.md)"
     ],
     "deny": [
