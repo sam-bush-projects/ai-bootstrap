@@ -1,7 +1,10 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 import { runInNewContext } from "node:vm";
-import { describe, expect, it } from "vitest";
+import { cleanEnv } from "@ai-bootstrap/test-utils";
+import { afterEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { sectionText, tableUnder } from "../src/markdown.js";
 import { repoRoot } from "../src/repo.js";
@@ -10,7 +13,13 @@ const SCRIPT = "scripts/conflict-autofix.mjs";
 const WORKFLOW = ".github/workflows/conflict-autofix.yml";
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
 
-type Step = { uses?: string; run?: string; if?: string; with?: Record<string, unknown> };
+type Step = {
+  id?: string;
+  uses?: string;
+  run?: string;
+  if?: string;
+  with?: Record<string, unknown>;
+};
 type Concurrency = { group: string; "cancel-in-progress": boolean };
 type Job = { if?: string; permissions: object; concurrency?: Concurrency; steps: Step[] };
 type Workflow = { on: object; concurrency?: Concurrency; jobs: { find: Job; fix: Job } };
@@ -27,6 +36,81 @@ const context = (event_name: string, event?: string) => ({
 });
 const fill = (text: string, ctx: object) =>
   text.replace(/\$\{\{(.*?)\}\}/gs, (_, expr: string) => String(runInNewContext(expr, { ...ctx })));
+
+const tmpDirs: string[] = [];
+afterEach(() => {
+  for (const dir of tmpDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+/** Logs each call; lists the comment ids in $COMMENTS, as the step's --jq filter would. */
+const GH_STUB = `#!/bin/sh
+printf '%s\\n' "$*" >> gh.log
+case "$*" in *"/comments?per_page=100"*) [ -z "$COMMENTS" ] || echo "$COMMENTS" ;; esac
+`;
+/** The label step's one jq call, so \`pnpm check\` doesn't need jq installed. */
+const JQ_STUB = `#!/usr/bin/env node
+const files = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+console.log(files.map((file) => "    " + file).join("\\n"));
+`;
+
+/**
+ * Runs a step's shell script the way Actions does, in a temp repo that also stands in for GitHub:
+ * branch `merged` contains main, branch `behind` doesn't. `gh` and `jq` are stubs.
+ */
+function runStep(step: Step | undefined, env: (mainSha: string) => Record<string, string>) {
+  const dir = mkdtempSync(join(tmpdir(), "conflict-autofix-step-"));
+  tmpDirs.push(dir);
+  const id = ["user.name=harness", "user.email=harness@example.invalid", "commit.gpgsign=false"];
+  const git = (...args: string[]): string => {
+    const all = [...id.flatMap((c) => ["-c", c]), ...args];
+    const r = spawnSync("git", all, { cwd: dir, env: cleanEnv(), encoding: "utf8" });
+    expect(r.status, `git ${args.join(" ")}: ${r.stderr}`).toBe(0);
+    return r.stdout.trim();
+  };
+  git("init", "-q", "-b", "main", "--object-format=sha256");
+  git("commit", "-q", "--no-verify", "--allow-empty", "-m", "base");
+  git("branch", "behind");
+  git("commit", "-q", "--no-verify", "--allow-empty", "-m", "main");
+  git("branch", "merged");
+  mkdirSync(join(dir, "bin"));
+  writeFileSync(join(dir, "bin/gh"), GH_STUB, { mode: 0o755 });
+  writeFileSync(join(dir, "bin/jq"), JQ_STUB, { mode: 0o755 });
+  for (const file of ["gh.log", "summary", "output"]) writeFileSync(join(dir, file), "");
+  const r = spawnSync("bash", ["-e", "-c", step?.run ?? "exit 99"], {
+    cwd: dir,
+    encoding: "utf8",
+    env: {
+      ...cleanEnv(),
+      PATH: [join(dir, "bin"), process.env.PATH].join(delimiter),
+      GITHUB_REPOSITORY: "acme/widgets",
+      GITHUB_STEP_SUMMARY: join(dir, "summary"),
+      GITHUB_OUTPUT: join(dir, "output"),
+      RUNNER_TEMP: dir,
+      GIT_CONFIG_COUNT: "1",
+      GIT_CONFIG_KEY_0: `url.${dir}.insteadOf`,
+      GIT_CONFIG_VALUE_0: "https://github.com/acme/widgets.git",
+      ...env(git("rev-parse", "main")),
+    },
+  });
+  const file = (name: string) => readFileSync(join(dir, name), "utf8");
+  return { ...r, gh: file("gh.log"), summary: file("summary"), output: file("output") };
+}
+
+/** Runs job fix's last step for PR 12, by default just after Claude finished without a push. */
+function labelStep(o: Record<string, string> = {}) {
+  return runStep(workflow().jobs.fix.steps.at(-1), (mainSha) => ({
+    PR: "12",
+    BRANCH: "behind",
+    MAIN_SHA: mainSha,
+    FILES: '["docs/a.md","b c.md"]',
+    OUTCOME: "success",
+    STARTED: String(Math.floor(Date.now() / 1000)),
+    LOG: "",
+    COMMENTS: "",
+    ...o,
+  }));
+}
+const LABEL = "-X POST repos/acme/widgets/issues/12/labels -f labels[]=conflict-autofix-failed";
 
 describe("conflict-autofix", () => {
   it("AC-3: runs on main's ci run and on dispatch, one at a time; a PR's ci run never starts or displaces a fix", () => {
@@ -106,6 +190,55 @@ describe("conflict-autofix", () => {
       "Merge main by hand (open-pr step 11), then remove the label.",
     ])
       expect(last?.run).toContain(text);
+  });
+
+  it("AC-3: with the secret unset, job find's list step writes a notice, lists nothing and exits 0", () => {
+    const list = workflow().jobs.find.steps.find((s) => s.id === "list");
+    const r = runStep(list, () => ({ HAS_SECRET: "false", ONLY: "" }));
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.summary).toMatch(/^conflict-autofix: off, .*CLAUDE_CODE_OAUTH_TOKEN/);
+    expect([r.output, r.gh], "no `prs` output, so job fix is skipped; no API call").toEqual([
+      "",
+      "",
+    ]);
+  });
+
+  it("AC-3: the last step leaves a PR that has main alone, and labels and comments on one that doesn't", () => {
+    const merged = labelStep({ BRANCH: "merged" });
+    expect(merged.status, merged.stderr).toBe(0);
+    expect(merged.summary).toContain("merged main into #12");
+    expect(merged.gh).not.toContain("api");
+
+    const declined = labelStep();
+    expect(declined.status, declined.stderr).toBe(0);
+    expect(declined.gh).toContain(LABEL);
+    expect(declined.gh).toContain(
+      "-X POST repos/acme/widgets/issues/12/comments -f body=<!-- conflict-autofix -->\n",
+    );
+    expect(declined.gh).toContain("\n    docs/a.md\n    b c.md\n");
+
+    const again = labelStep({ COMMENTS: "501\n502" });
+    expect(again.status, again.stderr).toBe(0);
+    expect(again.gh).toContain("-X PATCH repos/acme/widgets/issues/comments/501 -f body=");
+    expect(again.gh).not.toMatch(/-X POST \S*\/comments/);
+  });
+
+  it("AC-3: the last step fails without labelling when Claude broke, but labels when it ran out of turns or time", () => {
+    // An empty outcome means the action never ran; an unknown commit is a script error.
+    for (const o of [{ OUTCOME: "failure" }, { OUTCOME: "" }, { MAIN_SHA: "0".repeat(64) }]) {
+      const broke = labelStep(o);
+      expect(broke.status, JSON.stringify(o)).not.toBe(0);
+      expect(broke.gh, JSON.stringify(o)).not.toContain("api");
+    }
+    const log = join(mkdtempSync(join(tmpdir(), "conflict-autofix-log-")), "log.json");
+    tmpDirs.push(join(log, ".."));
+    writeFileSync(log, '[{"type":"result","subtype":"error_max_turns"}]');
+    const tenMinutesAgo = String(Math.floor(Date.now() / 1000) - 600);
+    for (const o of [{ LOG: log }, { STARTED: tenMinutesAgo }]) {
+      const ranOut = labelStep({ OUTCOME: "failure", ...o });
+      expect(ranOut.status, ranOut.stderr).toBe(0);
+      expect(ranOut.gh, JSON.stringify(o)).toContain(LABEL);
+    }
   });
 
   it("AC-4: package.json and AGENTS.md name the script, the workflow, the three caps and the fork rule", () => {
