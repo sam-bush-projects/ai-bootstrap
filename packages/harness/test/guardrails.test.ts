@@ -107,6 +107,7 @@ const LIMIT_PATTERNS: Record<string, (text: string, n: number) => boolean> = {
     new RegExp(`Core lines per slice, hard cap: ${n}(?![0-9])`).test(text),
   "Acceptance criteria per slice": (text, n) =>
     new RegExp(`Acceptance criteria per slice: ${n}(?![0-9])`).test(text),
+  "AGENTS.md size": (text, n) => new RegExp(`AGENTS\\.md size: ${n}(?![0-9])`).test(text),
 };
 
 /** The file a "Set in" cell names: its first backticked path, or AGENTS.md for "this file". */

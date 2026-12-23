@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { parseFrontmatter, sectionText, tableUnder } from "../src/markdown.js";
+import { headings, parseFrontmatter, sectionText, tableUnder } from "../src/markdown.js";
 import { repoRoot } from "../src/repo.js";
 
 /** The checker under test. Loaded per test, so each test fails on its own. */
@@ -10,7 +10,14 @@ const load = () => import("../src/skills.js");
 
 const skillsDir = join(repoRoot, ".claude/skills");
 const agentsMd = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
-const NAMES = ["write-spec", "implement-spec", "add-package", "open-pr", "retro"] as const;
+const NAMES = [
+  "write-spec",
+  "implement-spec",
+  "add-package",
+  "open-pr",
+  "retro",
+  "port-template",
+] as const;
 const SECTIONS = ["Read first", "Steps", "Never", "Stop and report if", "Report"];
 
 /** A skill's SKILL.md text, or "" when the file does not exist. */
@@ -51,7 +58,7 @@ describe("skills", () => {
     return { root, dir };
   }
 
-  it('AC-1: exactly the five skills exist, each with name equal to its directory and a "Use when" description', async () => {
+  it('AC-1: exactly the six skills exist, each with name equal to its directory and a "Use when" description', async () => {
     for (const name of NAMES) {
       const text = skill(name);
       expect(text, `.claude/skills/${name}/SKILL.md exists`).not.toBe("");
@@ -114,6 +121,7 @@ describe("skills", () => {
       "add-package": skillFile("add-package"),
       "open-pr": skillFile("open-pr"),
       retro: skillFile("retro"),
+      "port-template": skillFile("port-template"),
     });
     expect(checkSkills(good.dir, good.root)).toEqual([]);
 
@@ -206,10 +214,49 @@ describe("skills", () => {
     expect(steps).toContain("2 review rounds");
   });
 
-  it("AC-8: AGENTS.md Skills section names the five skills", () => {
+  it("AC-8: AGENTS.md Skills section names the six skills", () => {
     const section = sectionText(agentsMd, "Skills");
     for (const name of NAMES) {
       expect(section, `Skills section names ${name}`).toContain(`\`${name}\``);
+    }
+  });
+});
+
+describe("template-sync", () => {
+  it('AC-6: port-template has the five sections and "Use when", and its Steps name the ledger, Closes #, Template: and one template PR per port PR', async () => {
+    const text = skill("port-template");
+    expect(text, ".claude/skills/port-template/SKILL.md exists").not.toBe("");
+    const { data, body } = parseFrontmatter(text);
+    expect(data.name).toBe("port-template");
+    expect(String(data.description ?? "")).toContain("Use when");
+    expect(headings(body, 2)).toEqual(expect.arrayContaining(SECTIONS));
+    const steps = sectionText(text, "Steps");
+    for (const needle of ["`docs/template-sync.md`", "Closes #", "Template:"]) {
+      expect(steps, `Steps name ${needle}`).toContain(needle);
+    }
+    expect(steps).toMatch(/one template PR per port PR/i);
+    const { checkSkills } = await load();
+    expect(checkSkills(skillsDir, repoRoot).filter((e) => e.startsWith("port-template"))).toEqual(
+      [],
+    );
+  });
+
+  it("AC-6: checkSkills accepts the absent ledger `docs/template-sync.md` and still reports other missing paths", async () => {
+    const { checkSkills } = await load();
+    const root = mkdtempSync(join(tmpdir(), "skills-"));
+    try {
+      const dir = join(root, "skills");
+      mkdirSync(join(dir, "port-template"), { recursive: true });
+      writeFileSync(
+        join(dir, "port-template", "SKILL.md"),
+        skillFile("port-template", { body: "Read `docs/template-sync.md` and `docs/gone.md`." }),
+      );
+      const errors = checkSkills(dir, root).filter(
+        (e) => e.startsWith("port-template") && e.includes("missing file"),
+      );
+      expect(errors).toEqual(["port-template: missing file `docs/gone.md`"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 });

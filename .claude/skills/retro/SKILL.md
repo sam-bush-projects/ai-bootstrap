@@ -13,7 +13,7 @@ The harness learns from its own mistakes here. You collect the week's facts, ask
 - `docs/retros/README.md`: how retros work, and the lessons log.
 - `docs/retros/_template.md`: the sections of a retro file.
 - The two most recent retro files in `docs/retros/`, if any, so a lesson is not logged twice.
-- `AGENTS.md`: Conventions, Boundaries, Limits and Guardrails.
+- `AGENTS.md` (in context): Conventions, Boundaries, Limits and Guardrails.
 - `docs/setup.md`: the human setup ledger.
 
 ## Steps

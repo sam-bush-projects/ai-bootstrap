@@ -129,11 +129,11 @@ Product-owner decisions, dated.
 Filled in after merge.
 
 - AC-6: pending.
-- AC-8: not run: queue left off
+- AC-8: pending. The queue is on in `sam-bush-projects/ai-bootstrap`, as a `merge_queue` rule inside the `main` ruleset (squash merges, 60-minute check timeout), not from `ruleset-merge-queue.json`. Seen 2026-12-22: PRs queued before `ci.yml` had `merge_group` got no `check` run; PR 65, which adds the trigger, then passed `check` in the queue (https://github.com/sam-bush-projects/ai-bootstrap/actions/runs/51192787112) and merged. The two-PR test has not been run.
 
 ## Human-only steps
 
-- Merge queue, optional, after slice 3 merges:
+- Merge queue, optional, after slice 3 merges, only where the queue is off. It is already on in `sam-bush-projects/ai-bootstrap` (see Live procedure results), so skip this there:
 
   ```sh
   gh api -X POST repos/{owner}/{repo}/rulesets --input docs/github/ruleset-merge-queue.json

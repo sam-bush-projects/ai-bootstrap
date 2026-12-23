@@ -11,8 +11,7 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
 
 - `docs/specs/README.md`: workflow, acceptance criteria rules, status values, the index.
 - `docs/specs/_template.md`: the sections every spec has.
-- `AGENTS.md`: Conventions, Definition of done, Boundaries.
-- The golden slice (`AGENTS.md`, Golden slice section): the file structure a new feature's first slice copies.
+- `AGENTS.md` (in context): Conventions, Definition of done, Boundaries, and the golden slice (Golden slice): the file structure a new feature's first slice copies.
 - `docs/harness-plan.md` when the spec is a harness layer: the layer row and the product owner's decisions.
 - `docs/testing.md`: test tiers, so each criterion names a test file at the lowest tier that proves it.
 - Two or three existing specs in `docs/specs/`, for tone and size.
