@@ -97,7 +97,18 @@
       "tool_input": { "command": "git push --force-if-includes origin x" },
       "kind": "force-push"
     },
-    { "tool_name": "Bash", "tool_input": { "command": "git push origin +x" }, "kind": "force-push" }
+    {
+      "tool_name": "Bash",
+      "tool_input": { "command": "git push origin +x" },
+      "kind": "force-push"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "gh api graphql -f query='mutation { enqueuePullRequest(input: {pullRequestId: \"x\"}) { clientMutationId } }'"
+      },
+      "kind": "queue"
+    }
   ],
   "allow": [
     { "tool_name": "Bash", "tool_input": { "command": "git push -u origin claude/x" } },
@@ -121,6 +132,7 @@
       "note": "Heredoc bodies are ignored."
     },
     { "tool_name": "Bash", "tool_input": { "command": "echo \"never gh pr merge\"" } },
+    { "tool_name": "Bash", "tool_input": { "command": "pnpm pr:queue 7" } },
     { "tool_name": "Read", "tool_input": { "file_path": "README.md" } }
   ]
 }
