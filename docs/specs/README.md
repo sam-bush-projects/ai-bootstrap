@@ -83,7 +83,7 @@ Too small:
 | [cross-pr-conflicts](cross-pr-conflicts.md)                         | harness | root, harness             | approved (AC-6, AC-8 pending after merge)                                    |
 | [conflict-autofix](conflict-autofix.md)                             | harness | root, harness             | approved (AC-5 pending after merge)                                          |
 | [commit-conventions](commit-conventions.md)                         | harness | root, harness             | approved (AC-7 pending after merge)                                          |
-| [context-budget](context-budget.md)                                 | harness | root, harness             | approved                                                                     |
+| [context-budget](context-budget.md)                                 | harness | root, harness             | approved (AC-5 pending after merge)                                          |
 | [usage-handoff](usage-handoff.md)                                   | harness | root, harness             | approved                                                                     |
 | [evidence-based-recommendations](evidence-based-recommendations.md) | harness | root, harness             | approved                                                                     |
 | [agent-queue](agent-queue.md)                                       | harness | root, harness             | approved (AC-7 pending after merge)                                          |
