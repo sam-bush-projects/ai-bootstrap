@@ -17,6 +17,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `src/markdown.ts`             | Frontmatter, heading and table parsers for the docs tests.                                    |
 | `src/specs.ts`                | `checkSpecIndex()`, `checkSpecSlices()` (Slices tables, budgets), `checkGoldenSlice()`.       |
 | `src/packages.ts`             | Package checks: network guard loaded, one `cleanEnv`, no harness imports.                     |
+| `src/models.ts`               | `checkModels()`: agents and Claude workflows match `docs/models.md`.                          |
 | `src/handoffs.ts`             | `checkHandoffs()`: `docs/handoffs/*.md` spec, sections and slice rows (states, branches).     |
 | `src/skills.ts`               | `checkSkills()`: skill frontmatter, sections, backticked repo paths exist.                    |
 | `src/mcp.ts`                  | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                               |
@@ -38,6 +39,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `test/golden-slice.test.ts`   | The golden slice's own test: the example spec's slice 1 (`docs/examples/golden-slice/`).      |
 | `test/fixtures/setup-check/`  | Fake `gh` and recorded `gh api` scenarios for `scripts/setup-check.mjs`; see its `README.md`. |
 | `test/fixtures/template-sync` | A sync ledger and `--input` JSON for `scripts/template-sync.mjs`.                             |
+| `test/fixtures/pr-queue/`     | Fake `gh` and a ready PR for `scripts/pr-queue.mjs`; see its `README.md`.                     |
 | `vitest.config.ts`            | Fast config: excludes `*.e2e.test.ts`.                                                        |
 | `vitest.e2e.config.ts`        | Drill config: long timeouts, one file at a time.                                              |
 
@@ -50,8 +52,10 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/hooks.md` → `test/hooks-*.test.ts`, `test/hooks-*.e2e.test.ts` (hooks: `.claude/hooks/`)
 - `docs/specs/pre-push-review.md` → `test/hooks-review.test.ts`, `test/hooks-config.test.ts`, `test/hooks-launcher.test.ts`, `test/pre-push-review.test.ts` (hooks: `review-record`, `review-gate`)
 - `docs/specs/cross-pr-conflicts.md` → `test/pr-conflicts.test.ts`, `test/cross-pr-conflicts.test.ts` (script: `scripts/pr-conflicts.mjs`; workflow: `.github/workflows/pr-conflicts.yml`; skill: `open-pr`)
+- `docs/specs/agent-queue.md` → `test/pr-queue.test.ts`, edits in `test/pr-queue-edits.ts` (script: `scripts/pr-queue.mjs`)
 - `docs/specs/conflict-autofix.md` → `test/conflict-autofix.test.ts`, `test/conflict-autofix-docs.test.ts` (script: `scripts/conflict-autofix.mjs`; workflow: `.github/workflows/conflict-autofix.yml`; skill: `open-pr`)
 - `docs/specs/merge-main-before-push.md` → `test/hooks-review.test.ts`, `test/merge-main-before-push.test.ts` (hook: `review-gate`; skill: `open-pr`)
+- `docs/specs/model-selection.md` → `test/models.test.ts` (checker: `src/models.ts`; file: `docs/models.md`)
 - `docs/specs/mcp.md` → `test/mcp.test.ts`, `test/mcp-config.test.ts` (checker: `src/mcp.ts`)
 - `docs/specs/pr-loop.md` → `test/pr-loop.test.ts`, `test/pr-spec-path.test.ts` (script: `scripts/pr-spec-path.mjs`)
 - `docs/specs/guardrails.md` → `test/guardrails.test.ts`, `test/credentials.test.ts` (checkers: `src/guardrails.ts`, `src/credentials.ts`)
