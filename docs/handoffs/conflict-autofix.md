@@ -20,10 +20,10 @@ Risks: the Claude GitHub App may be refused a push that carries workflow changes
 
 ## Slices
 
-| #   | State       | Branch                       | PR                        |
-| --- | ----------- | ---------------------------- | ------------------------- |
-| 1   | in review   | claude/project-thread-awc0g8 | #67, then the resolver PR |
-| 2   | not started |                              |                           |
+| #   | State       | Branch                       | PR       |
+| --- | ----------- | ---------------------------- | -------- |
+| 1   | in review   | claude/project-thread-awc0g8 | #67, #69 |
+| 2   | not started |                              |          |
 
 ## Next session
 

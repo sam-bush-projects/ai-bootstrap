@@ -1,17 +1,12 @@
-// Lists the open PRs that conflict with origin/main and may be fixed:
-// `pnpm conflict:autofix --list [--only <n>] < prs.json`. Used by
-// .github/workflows/conflict-autofix.yml. Stdin is the output of
-// `gh api 'repos/{owner}/{repo}/pulls?state=open&base=main&per_page=100'`; each PR's head must
-// already be fetched as refs/remotes/origin/pr/<n>. Changes no working tree, index or ref.
-//
-// Prints one JSON array, oldest PR first: [{"number", "branch", "files"}]. Notes (skipped PRs, PRs
-// over the cap) go to stderr. Exits 0, or 2 on an error (one `conflict-autofix:` line on stderr,
-// nothing on stdout). The git calls live in scripts/merge-tree.mjs. Node built-ins only.
+// Lists the open PRs that conflict with origin/main and may be fixed, for conflict-autofix.yml:
+// `pnpm conflict:autofix --list [--only <n>] < prs.json`. Stdin is GitHub's list of open PRs; each
+// PR's head must already be fetched as refs/remotes/origin/pr/<n>. Changes no working tree or ref.
+// Prints [{"number", "branch", "files"}], oldest PR first, with notes on stderr. Exits 0, or 2 on an
+// error (one `conflict-autofix:` line on stderr, nothing on stdout). Node built-ins only.
 import { readFileSync } from "node:fs";
 import { mergeTools } from "./merge-tree.mjs";
 
-/** PRs fixed per run; AGENTS.md Limits has the same number. */
-const MAX_PRS = 5;
+const MAX_PRS = 5; // per run; AGENTS.md Limits has the same number
 const SKIP_LABELS = ["conflict-autofix-failed", "no-conflict-autofix"];
 /** The branch name goes into Claude's prompt and tool allowlist, so only plain names pass. */
 const SAFE_BRANCH = /^(?!refs\/)[A-Za-z0-9][A-Za-z0-9._/-]*$/;
@@ -36,8 +31,7 @@ const { git, requireMergeTree, conflictPaths } = mergeTools(fail);
  */
 function skipReason(pr, only) {
   if (only !== undefined && pr.number !== only) return `not PR ${only}`;
-  // A deleted fork has no head.repo.
-  if (pr.head.repo?.full_name !== pr.base.repo.full_name) return "from a fork";
+  if (pr.head.repo?.full_name !== pr.base.repo.full_name) return "from a fork"; // null if deleted
   if (pr.draft && only === undefined) return "draft";
   const label = SKIP_LABELS.find((name) => pr.labels.some((l) => l.name === name));
   if (label) return `labelled ${label}`;

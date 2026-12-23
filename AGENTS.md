@@ -6,7 +6,7 @@
 
 ## Status
 
-- **Exists:** this file, `CLAUDE.md`, the spec system (`docs/specs/`), the harness plan (`docs/harness-plan.md`), the human setup ledger (`docs/setup.md`), the check command, the pre-commit hook, CI, `packages/harness`, `packages/test-utils` (network guard, `cleanEnv()`), the test tiers (`docs/testing.md`), the subagents (`.claude/agents/`), the skills (`.claude/skills/`), the hooks (`.claude/hooks/`, `.claude/settings.json`), the read-only GitHub MCP server (`.mcp.json`), the PR loop (PR template, AI reviewer, CODEOWNERS, ruleset file), the guardrails (sandbox, permission rules, credential scan) and the learning loop (retro collector, weekly retro workflow, `retro` skill, `docs/retros/`), the setup check (`pnpm setup:check`), the golden slice (`docs/examples/golden-slice/`) and handoff files (`docs/handoffs/`).
+- **Exists:** the spec system, the check command and CI, `packages/harness` and `packages/test-utils`, the test tiers, subagents, skills, hooks, the read-only GitHub MCP server, the PR loop, the guardrails, the learning loop, the setup check, the golden slice and handoffs. The Architecture map lists their files.
 - **Planned:** everything else, one layer per PR, in the order in `docs/harness-plan.md`. Commands below marked _planned_ do not work yet.
 
 ## Commands
@@ -17,14 +17,17 @@ pnpm check                # packages → format → lint → typecheck → test;
 pnpm format               # fix formatting (Prettier)
 pnpm test:e2e             # every package's e2e tests (harness drills ~30 s); also in CI
 grep -rn "AC-3:" packages # find the test that proves a criterion
+pnpm template:sync [--open]  # list (or open issues for) unported template PRs
 pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh signed in)
 pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh signed in)
-pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs (fetched as refs/remotes/origin/pr/<n>); exit 1 on a conflict (--all --json: every pair, used by the pr-conflicts workflow)
-pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs: PRs that conflict with main, for the conflict-autofix workflow
+pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs (fetched as refs/remotes/origin/pr/<n>); exit 1 on a conflict (--all --json: every pair, for pr-conflicts.yml)
+pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs, for conflict-autofix.yml
 pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec
 ```
 
 ## Architecture map
+
+Files a section below names (PR loop, MCP, settings, retro) are not repeated here.
 
 | Path                                     | What it is                                                                            |
 | ---------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -35,7 +38,6 @@ pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; e
 | `bootstrap.md`                           | Agent instructions behind the public raw URL. Routes to path A or B.                  |
 | `docs/harness-bootstrap-prompt.md`       | The bootstrap prompt for a new repo's harness. Retros update it.                      |
 | `docs/setup.md`                          | Human setup ledger: every human-only step, how to verify it, pending live procedures. |
-| `.mcp.json`                              | MCP servers: read-only `github`. See Connected tools.                                 |
 | `packages/harness/`                      | Dev-only tests that check the harness config itself. See its `AGENTS.md`.             |
 | `packages/*`                             | Workspace packages. Picked up by `pnpm check` with no root config change.             |
 | `packages/test-utils/`                   | Shared test helpers: network guard, `cleanEnv()`. See its `AGENTS.md`.                |
@@ -43,26 +45,21 @@ pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; e
 | `docs/testing.md`                        | Test tiers, network guard, how to add a package's tests.                              |
 | `scripts/check.mjs`                      | The check runner behind `pnpm check`.                                                 |
 | `.github/workflows/ci.yml`               | CI: `pnpm check` and the harness drills on every PR and push to `main`.               |
-| `.github/workflows/ai-review.yml`        | Advisory AI review of each PR against its spec. See Pull requests.                    |
-| `.github/pull_request_template.md`       | The PR body every PR fills in. `open-pr` writes the same headings.                    |
-| `.github/CODEOWNERS`                     | Requests the maintainer's review on every PR.                                         |
-| `.github/workflows/pr-conflicts.yml`     | Advisory: comments on open PRs that conflict with each other. See Pull requests.      |
-| `.github/workflows/conflict-autofix.yml` | Has Claude merge `main` into conflicting PRs. See Pull requests.                      |
 | `scripts/pr-spec-path.mjs`               | Finds and validates the PR body's `Spec:` line for `ai-review.yml`.                   |
-| `docs/github/ruleset-main.json`          | Ruleset for `main`; optional queue: `ruleset-merge-queue.json`. See Pull requests.    |
 | `.claude/agents/`                        | Subagents: `planner`, `test-writer`, `implementer`, `reviewer`.                       |
-| `.claude/skills/`                        | Skills: `write-spec`, `implement-spec`, `add-package`, `open-pr`, `retro`.            |
+| `.claude/skills/`                        | `write-spec`, `implement-spec`, `add-package`, `open-pr`, `retro`, `port-template`.   |
 | `.claude/hooks/`                         | Hooks: `run.sh` launcher and the six hooks in Hooks.                                  |
-| `.claude/settings.json`                  | Hooks, sandbox and permission rules. See Hooks and Guardrails.                        |
-| `scripts/retro-collect.mjs`              | Weekly retro data from `gh api`, behind `pnpm retro:collect`. See Learning loop.      |
 | `scripts/setup-check.mjs`                | Checks the human setup ledger against GitHub, behind `pnpm setup:check`.              |
-| `scripts/pr-conflicts.mjs`               | Conflicts between this branch and other open PRs, behind `pnpm pr:conflicts`.         |
-| `scripts/conflict-autofix.mjs`           | Lists the PRs `conflict-autofix.yml` fixes.                                           |
-| `scripts/merge-tree.mjs`                 | In-memory merge checks with `git merge-tree`, for the two scripts above.              |
+| `scripts/pr-conflicts.mjs`               | Conflicts with other open PRs, behind `pnpm pr:conflicts` and `pr-conflicts.yml`.     |
+| `scripts/conflict-autofix.mjs`           | Lists the PRs that `conflict-autofix.yml` fixes.                                      |
+| `.github/workflows/conflict-autofix.yml` | Has Claude merge `main` into conflicting PRs.                                         |
+| `scripts/merge-tree.mjs`                 | In-memory merge checks, for the two scripts above.                                    |
 | `scripts/slice-size.mjs`                 | Core lines and specs touched by a change, behind `pnpm slice:size`.                   |
 | `scripts/core-lines.mjs`                 | The core-lines rule and the Limits reader, shared by `slice-size` and `specs.ts`.     |
-| `.github/workflows/retro.yml`            | Opens the weekly `Retro: week of <date>` issue. See Learning loop.                    |
 | `docs/retros/`                           | Retro files, `_template.md` and the lessons log (`README.md`).                        |
+| `scripts/template-sync.mjs`              | Template PRs still to port, behind `pnpm template:sync`.                              |
+| `.github/workflows/template-sync.yml`    | Opens `template-sync` issues daily.                                                   |
+| `docs/template-sync.md`                  | Sync ledger, only in projects that copy the template.                                 |
 
 ## Dependency rules
 
@@ -89,7 +86,6 @@ The reference slice: new features copy its file structure. A project replaces it
 - Acceptance criteria are never renumbered.
 - One slice per PR. Every spec has a Slices table (`docs/specs/README.md`, Slice rules). Unrelated fixes get their own PR.
 - Every package under `packages/` has `typecheck` and `test` scripts. `pnpm check` fails naming the `package.json` if one is missing.
-- A new package needs `pnpm install` before `pnpm check`, so its dependencies and the lockfile are in place. CI installs with `--frozen-lockfile`.
 - Toolchain is pinned: Node in `.nvmrc`, pnpm in `packageManager`, dev dependencies at exact versions (`.npmrc` `save-exact`). TypeScript stays below 6.1 until typescript-eslint supports newer.
 - Tests: pick the lowest tier that proves the criterion (`docs/testing.md`). Slow tests are `*.e2e.test.ts` and run in `pnpm test:e2e`, not in `pnpm check`.
 - Every package's `vitest.config.ts` loads `@ai-bootstrap/test-utils/network-guard` in `setupFiles`. Unit tests can reach local hosts only. Never work around the guard; a test that needs a real service belongs in the integration tier.
@@ -140,6 +136,7 @@ Every cap on an agent run lives here. Change it here and where it is set, togeth
 | Conflict autofix `--max-turns`                             | 20     | `.github/workflows/conflict-autofix.yml`                  |
 | Conflict autofix job timeout                               | 15 min | `.github/workflows/conflict-autofix.yml`                  |
 | Conflict autofix PRs per run                               | 5      | `scripts/conflict-autofix.mjs`                            |
+| AGENTS.md size                                             | 33000  | `packages/harness/src/context-budget.ts` (bytes)          |
 
 ## Subagents
 
@@ -171,7 +168,7 @@ Spec: `docs/specs/session-per-slice.md`. Short sessions, one task each.
 
 ## Skills
 
-Five skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`retro`: `docs/specs/learning-loop.md`). Each has **Read first**, **Steps**, **Never**, **Stop and report if** and **Report**; `skills.test.ts` checks them.
+Six skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`retro`: `docs/specs/learning-loop.md`; `port-template`: `docs/specs/template-sync.md`). Each has **Read first**, **Steps**, **Never**, **Stop and report if** and **Report**; `skills.test.ts` checks them.
 
 | Skill            | Use when                                                                    |
 | ---------------- | --------------------------------------------------------------------------- |
@@ -180,6 +177,7 @@ Five skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`
 | `add-package`    | A change needs a new workspace package under `packages/`.                   |
 | `open-pr`        | The human asks to commit, push or open a PR.                                |
 | `retro`          | The weekly `Retro:` issue opens, or the human asks for a retro.             |
+| `port-template`  | Porting a `template-sync` issue.                                            |
 
 - Follow the skill's Steps in order; don't re-derive the procedure from this file.
 
@@ -258,10 +256,10 @@ Spec: `docs/specs/pr-loop.md`. A human merges every PR. Agents never merge, appr
 - **Review in session (default):** `open-pr` runs the `reviewer` subagent in session before the commit, with only the spec path and the base ref, and puts its verdict in the PR body under Commands run. It costs no CI run.
 - **AI reviewer (opt-in example):** `.github/workflows/ai-review.yml` runs the `reviewer` agent only when a non-draft PR from this repository gets the `ai-review` label, and keeps one comment per PR. To review again, remove the label and add it back. It is advisory, not a required check. A missing or invalid `Spec:` line fails it with a `pr-spec-path:` message.
 - The AI reviewer loads `.claude/` and `AGENTS.md` from the **base branch**: a change to the reviewer reaches CI only after it merges. Check its comments against the committed diff.
-- It needs the `CLAUDE_CODE_OAUTH_TOKEN` repository secret, so it runs on the maintainer's Claude subscription (human setup: run `claude setup-token` locally, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN` and paste the token at the prompt). Create the label once with `gh label create ai-review`.
-- It runs the reviewer with the sandbox off: hosted runners lack `CAP_SYS_ADMIN` for the nested sandbox. The `--settings` JSON in `claude_args` turns the sandbox off and denies `pnpm`, `npm`, `npx` and `node`, so PR code (such as `scripts/check.mjs` behind `pnpm check`) does not run. The reviewer keeps its `--allowedTools`, and credential hiding is off in CI (see Known gaps under Guardrails). The job runs no `pnpm install`.
+- It needs the `CLAUDE_CODE_OAUTH_TOKEN` secret (`claude setup-token`, the maintainer's subscription) and the `ai-review` label: human steps in `docs/setup.md`.
+- It runs the reviewer with the sandbox off: hosted runners can't start it. The `--settings` JSON in `claude_args` denies `pnpm`, `npm`, `npx` and `node`, so PR code does not run. The reviewer keeps its `--allowedTools`; credential hiding is off in CI (see Known gaps under Guardrails).
 - **Cross-PR conflicts:** `.github/workflows/pr-conflicts.yml` runs `scripts/pr-conflicts.mjs --all --json` on PR events and keeps one `<!-- pr-conflicts -->` comment on each open PR that conflicts with another open PR. Advisory, never a required check, skipped for fork PRs.
-- **Conflict autofix:** after each merge, `.github/workflows/conflict-autofix.yml` has Claude (sandbox off) push a merge commit to same-repo PRs that conflict with `main`, never to forks. If it can't, it labels the PR `conflict-autofix-failed`. Opt out: label `no-conflict-autofix`.
+- **Conflict autofix:** after each merge, `conflict-autofix.yml` has Claude push a merge commit to same-repo PRs that conflict with `main`, never to forks. If it can't, it labels the PR `conflict-autofix-failed`. Opt out: label `no-conflict-autofix`.
 - **CODEOWNERS:** `.github/CODEOWNERS` requests the maintainer's review. Requested, not required.
 - **Ruleset:** `docs/github/ruleset-main.json` blocks deletion and force-push on `main`, requires a PR and requires `check` to pass on an up-to-date branch. The maintainer applies it once, by hand; agents never do:
 
@@ -272,9 +270,9 @@ Spec: `docs/specs/pr-loop.md`. A human merges every PR. Agents never merge, appr
 - Merge only after every check has **finished** and is green. A check still running is not a pass.
 - While an agent fixes an open PR (red check, review finding), it marks the PR draft, so it can't be merged half-fixed (`open-pr` step 11).
 - Should-fix findings the PR doesn't fix go under its **Risks**, each with a reason or a follow-up, so the human sees them before merging (`open-pr` step 2). Unlisted, they were merged and needed a follow-up PR (job-alerts #41).
-- **Merge queue (optional, off by default):** `docs/github/ruleset-merge-queue.json` turns it on, and only org-owned repos can use it. A human applies it (command in `docs/setup.md`) and queues each PR; agents never queue a PR. The queue re-runs required checks on a `merge_group` event. Every workflow behind a required check must also trigger on `merge_group`, or queued PRs wait forever. `ci.yml` already has the trigger; for any other required workflow, add it in its own PR, merged before the queue is on. Queue a stacked PR only after its base has merged and GitHub has retargeted it to `main`.
+- **Merge queue:** on in `sam-bush-projects/ai-bootstrap`, inside the `main` ruleset. A human queues each PR; agents never do. A copied project turns it on with `docs/github/ruleset-merge-queue.json` (see `docs/setup.md`); only org-owned repos can use it. The queue re-runs required checks on a `merge_group` event. Every workflow behind a required check must also trigger on `merge_group`, or queued PRs wait forever. `ci.yml` has the trigger; for any other required workflow, merge the trigger in its own PR before the check is required. Queue a stacked PR only after its base has merged and GitHub has retargeted it to `main`.
 - A PR that adds or removes a language lists the CodeQL default-setup change under Risks, if code scanning is on: it is a repository setting, so a human makes it.
-- Every repository setting (ruleset, secret scanning, secrets, labels, workflow state, template flag) is a human step. Give the exact command and keep its row in `docs/setup.md` current. Apply the ruleset from the file, not the GitHub UI; to replace a UI-made one, `PUT` the file to `rulesets/<id>`.
+- Every repository setting (ruleset, secret scanning, secrets, labels, workflow state, template flag) is a human step. Give the exact command and keep its row in `docs/setup.md` current. Apply the ruleset from the file, not the GitHub UI; to replace a UI-made one, `PUT` the file to `rulesets/<id>` (not while the queue is on: `docs/setup.md`, Merge queue notes).
 - A project that copies the template follows `README.md` (Use it for a new project): it replaces `@sbush92` and `sbush92/ai-bootstrap` in the files listed there, then does `docs/setup.md`.
 
 ## Guardrails
@@ -337,10 +335,9 @@ Known gaps:
 
 Spec: `docs/specs/learning-loop.md`. Turns hand fixes into harness rules, once a week.
 
-- **Collector:** `pnpm retro:collect --since YYYY-MM-DD [--repo owner/name]` runs `scripts/retro-collect.mjs`. Read-only, Node built-ins only. It reads merged PRs, their commits (an agent commit has an author email in `AGENT_AUTHORS`, or the old `Co-Authored-By: Claude` / `Claude-Session:` trailers), check runs and comments through `gh api` and prints a Markdown table: agent and human commits, CI and red runs, review rounds, bot comments, a `Core lines` column (lockfiles and `test/fixtures/` excluded; `?` without file stats), and a `human fix` / `red CI` / `follow-up` flag (`follow-up`: the title starts with `Record`). Errors are one `retro-collect:` line and exit 1.
+- **Collector:** `pnpm retro:collect --since YYYY-MM-DD [--repo owner/name]` runs `scripts/retro-collect.mjs`. Read-only. For each merged PR it prints agent and human commits (an agent commit has an author email in `AGENT_AUTHORS`, or the old `Co-Authored-By: Claude` / `Claude-Session:` trailers), CI and red runs, review rounds, bot comments, `Core lines`, and a `human fix` / `red CI` / `follow-up` flag. Errors are one `retro-collect:` line and exit 1.
 - **Weekly issue:** `.github/workflows/retro.yml` runs the collector Mondays at 15:00 UTC (and on `workflow_dispatch`) and opens a `Retro: week of <date>` issue labelled `retro`. It uses only `GITHUB_TOKEN`; no AI model runs in CI. Job timeout: 10 minutes (no agent runs there, so it is not in Limits).
 - **Retro:** a human runs the `retro` skill in session. It reads the issue, asks which tasks were fixed or steered by hand, finds each root cause, writes `docs/retros/<YYYY>-W<ww>.md` and adds to the lessons log in `docs/retros/README.md`. Small fixes go in the retro's PR; behaviour changes go through `write-spec`.
-- **Sandbox:** in a sandboxed session `GH_TOKEN` and `GITHUB_TOKEN` are hidden, so `pnpm retro:collect` may fail locally. Read the weekly issue instead, or run the collector where `gh` is signed in outside the sandbox.
 - **Human setup, once:** create the label, then try the workflow:
 
   ```sh
