@@ -111,7 +111,7 @@ Slice 1 changes more than 4 files outside tests and docs (four agent files, one 
 
 ## Open questions
 
-The options tables follow the approved `evidence-based-recommendations` spec (PR #63, not merged yet).
+The options tables follow the approved `evidence-based-recommendations` spec (PR #63).
 
 What this repo's own data can and cannot say: job-alerts, which pins Sonnet for tests and code, merged 39 PRs from 2026-12-08 to 2026-12-20 with 0 CI failures and 3 with a blocking review. That is no sign of a problem with Sonnet, but not proof that it is as good as Opus: no PR records which model ran, there is no comparable Opus-only set, and those PRs were built before Sonnet 5.6 came out on 2026-12-21.
 
@@ -159,8 +159,8 @@ Product-owner decisions, dated.
 
 ## Dependencies
 
-- `context-budget` slice 1 (PR #61, merged) caps the size of `AGENTS.md`, at 33,000 bytes, and about 350 were left on 2026-12-23. The edits there are small: slice 1 adds one line to Subagents, saying that `docs/models.md` sets each agent's model and the escalation rule (so slice 2 adds nothing); slice 3 adds one Limits row and names `Explore` in Subagents as outside the build order. No Architecture map row.
-- `evidence-based-recommendations` (PR #63, open) defines the options tables. Not needed to build this.
+- `context-budget` slice 1 (PR #61, merged) caps `AGENTS.md` at 33,000 bytes, and 164 were left on 2026-12-23. Later context-budget slices free space and lower the cap; a slice here that doesn't fit shortens a line it touches and never raises the cap. The edits are small: slice 1 adds one line to Subagents, saying that `docs/models.md` sets each agent's model and the escalation rule (so slice 2 adds nothing); slice 3 adds one Limits row and names `Explore` in Subagents as outside the build order. No Architecture map row.
+- `evidence-based-recommendations` (PR #63, merged) defines the options tables. Not needed to build this.
 
 ## Live procedure results
 
