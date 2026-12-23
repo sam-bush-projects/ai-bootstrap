@@ -147,14 +147,15 @@ Four agents in `.claude/agents/`, run by the main session in this order. Spec: `
 3. `implementer`: gets the spec, the plan, the slice and the test report, changes source until `pnpm check` passes. Never edits tests, fixtures or criteria.
 4. `reviewer` (read-only): gets **only** the spec path and the base ref. Never pass it a summary, the plan or your reasoning.
 
-The plan is approved once and saved in `docs/handoffs/<slug>.md`. Steps 2–4 then run once per slice, one slice per session (`implement-spec`, Sessions).
+The plan is approved once and saved in `docs/handoffs/<slug>.md`. Steps 2–4 then run once per slice (see Sessions).
 
 Rules for the main session:
 
-- Subagents never start subagents. Only the main session runs them.
+- `docs/models.md` sets each agent's model and effort, and the escalation rule. Pass neither otherwise.
+- Subagents never start subagents.
 - Send blocking findings back to the `implementer`, or to the `test-writer` for test gaps. After **2 review rounds** that still have blocking findings, stop and ask a human.
-- When an agent hits its `maxTurns` (see Limits), its output is partial: report it and ask before going on.
-- A report is a claim, not proof. Run `pnpm check` and read the diff yourself before telling the human it is done.
+- An agent that hits its `maxTurns` gave partial output: report it and ask before going on.
+- A report is a claim, not proof. Run `pnpm check` and read the diff yourself.
 
 ## Sessions
 

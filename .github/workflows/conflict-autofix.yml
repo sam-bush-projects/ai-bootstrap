@@ -131,6 +131,8 @@ jobs:
             --setting-sources user
             --strict-mcp-config
             --settings '{"sandbox":{"enabled":false},"permissions":{"deny":["Bash(pnpm)","Bash(pnpm *)","Bash(npm *)","Bash(npx *)","Bash(node *)"]}}'
+            --model sonnet
+            --effort medium
             --max-turns 20
             --permission-mode default
             --allowedTools "Read,Edit,Grep,Glob,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin HEAD:${{ matrix.pr.branch }})"

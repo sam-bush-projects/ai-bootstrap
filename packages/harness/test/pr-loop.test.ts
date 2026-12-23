@@ -213,7 +213,7 @@ describe("pr-loop", () => {
     expect(String(inputs["github_token"] ?? "")).toContain("secrets.GITHUB_TOKEN");
     expect([true, "true"]).toContain(inputs["use_sticky_comment"]);
 
-    // claude_args: max turns from Limits, strict permission mode, exact allowlist, no model.
+    // claude_args: max turns from Limits, strict permission mode, exact allowlist, a model alias.
     const args = String(inputs["claude_args"] ?? "");
     const limit = ciReviewerLimit(read("AGENTS.md"));
     expect(limit, "AGENTS.md Limits has a CI reviewer row").toBeDefined();
@@ -228,7 +228,7 @@ describe("pr-loop", () => {
       .map((t) => t.trim())
       .filter(Boolean);
     expect([...allowed].sort()).toEqual([...ALLOWED_TOOLS].sort());
-    expect(args).not.toContain("--model");
+    expect(args).toMatch(/--model[\s=]+(opus|sonnet|haiku)(?![\w-])/);
 
     // Prompt: follow reviewer.md, spec path and base ref only, one comment.
     const prompt = String(inputs["prompt"] ?? "");
