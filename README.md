@@ -21,7 +21,7 @@ It asks you a few questions, then takes path A or B below and stops wherever you
 1. Create the repo from this one: **Use this template** on GitHub, or `gh repo create <owner>/<name> --template sbush92/ai-bootstrap --private --clone`.
 2. Delete `bootstrap.md`: its URL points to the template, not your repo. Then replace the maintainer and repo names. These files name them:
    - `.github/CODEOWNERS` (`@sbush92`);
-   - `AGENTS.md` (Pull requests and Guardrails commands);
+   - `AGENTS.md` (the Pull requests commands);
    - `docs/setup.md` (every command);
    - `packages/harness/test/pr-loop.test.ts` (the CODEOWNERS test).
 

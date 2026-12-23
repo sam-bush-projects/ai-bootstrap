@@ -62,6 +62,7 @@ Slices 3 and 4 are mostly moved lines, which count twice (deletion and addition)
 - Cap value. → default: 16,000 bytes (about 4,000 tokens, half of today). 12,000 is possible but would cut rules the agents use every task.
 - Auto-compact at 50%. → default: 50. Lower wastes window on short tasks; higher lets the context crowd before the handoff rule fires.
 - **Proposed deviation, not confirmed by the product owner** (2026-12-23, slice 2): `.claude/settings.json` also sets `autoCompactWindow` to `300000`, so sessions should compact near 150K tokens. Why: Claude Code's docs say the override is a percentage of the auto-compact window, and that setting it on native 1M models outside cloud sessions raises that window from 400K to 1M. So 50 alone should compact near 500K, later than the default (about 367K). The numbers come from the docs, not a live session. No criterion or test covers this key. → default: keep it. To decline, delete the key, this item and the window note in the `Auto-compact threshold` Limits row.
+- **Proposed deviation, not confirmed by the product owner** (2026-12-23, slice 3): the cap after slice 3 is 27,500 bytes, not 24,000. Why: the Hooks and Guardrails sections held about 9,400 of the 32,995 bytes, and the short versions every task needs take about 2,700, so `AGENTS.md` ends at about 26,400. Reaching 24,000 means cutting sections that belong to slice 4. The 16,000 target (AC-6) also needs more than slice 4 lists. → default: keep 27,500 until slice 4 and settle the final cap in that slice.
 
 ## Decisions
 

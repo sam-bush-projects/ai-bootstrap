@@ -22,7 +22,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `src/mcp.ts`                  | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                               |
 | `src/credentials.ts`          | `TOKEN_SHAPES` and `scanCredentials()`. `mcp.ts` takes its prefixes from here.                |
 | `src/guardrails.ts`           | `checkGuardrails()`: sandbox, permission rules and `env` in `.claude/settings.json`.          |
-| `src/context-budget.ts`       | `checkContextBudget()`: root `AGENTS.md` size cap; skills and agents never re-read it.        |
+| `src/context-budget.ts`       | `checkContextBudget()`: `AGENTS.md` size cap and re-reads; `.claude/rules/` `paths:`.         |
 | `src/agent-setup.ts`          | `checkBootstrap()`, `checkReadmePrompt()`: `bootstrap.md` and its README prompt.              |
 | `src/sandbox.ts`              | `copyRepo()`: throwaway copy of the repo (no `.git`, linked `node_modules`).                  |
 | `test/*.test.ts`              | Fast tests. Run in `pnpm check`.                                                              |

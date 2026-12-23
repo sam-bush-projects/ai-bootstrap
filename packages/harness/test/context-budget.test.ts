@@ -1,9 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, matchesGlob } from "node:path";
+import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { describe, expect, it } from "vitest";
 import { checkGuardrails } from "../src/guardrails.js";
-import { sectionText, tableUnder } from "../src/markdown.js";
+import { parseFrontmatter, sectionText, tableUnder } from "../src/markdown.js";
 import { repoRoot } from "../src/repo.js";
 
 /** The checker under test. Loaded per test, so each test fails on its own. */
@@ -51,6 +53,27 @@ function agentsMd(rows: Array<[string, string]>, extra = ""): string {
 /** A root whose AGENTS.md is well under its cap, plus `files`. */
 const rootWith = (files: Record<string, string>) =>
   fakeRoot({ "AGENTS.md": agentsMd([["AGENTS.md size", "100000"]]), ...files });
+
+const RULE = ".claude/rules/demo.md";
+/** A temp git repo whose AGENTS.md says `pointer`, with `rule` as its rule file. Tracks all but `untracked.ts`. */
+function ruleRepo(rule: string, pointer = `Details: \`${RULE}\`.`): string {
+  const root = fakeRoot({
+    "AGENTS.md": agentsMd([["AGENTS.md size", "100000"]], ` ${pointer}`),
+    [RULE]: rule,
+    "src/a.ts": "",
+    "src/deep/b.mjs": "",
+    "docs/x.md": "",
+    "untracked.ts": "",
+  });
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: root, env: cleanEnv(), stdio: "pipe" });
+  git("init", "-q");
+  git("add", "AGENTS.md", ".claude", "src", "docs");
+  return root;
+}
+/** A rule file with `paths` (YAML, after `paths:`), or no `paths:` key. */
+const ruleFile = (paths?: string) =>
+  `---\n${paths === undefined ? "description: Demo." : `paths: ${paths}`}\n---\n\n# Demo\n`;
 
 const SKILL = (body: string) =>
   `---\nname: demo\ndescription: A demo skill.\n---\n\n# demo\n\n## Read first\n\n${body}\n`;
@@ -120,6 +143,58 @@ describe("context-budget", () => {
       /\.claude\/(skills|agents)\//.test(e),
     );
     expect(realErrors).toEqual([]);
+  });
+
+  it("AC-3: a rule file whose paths: is missing, empty or not a list of strings fails naming the file", async () => {
+    const checkContextBudget = await load();
+    const bad = [ruleFile(), ruleFile("[]"), ruleFile("src/**"), ruleFile("[1]"), "# Demo\n"];
+    for (const rule of bad) {
+      const errors = checkContextBudget(ruleRepo(rule));
+      expect.soft(errors, `one error for ${JSON.stringify(rule)}`).toHaveLength(1);
+      expect.soft(errors.join()).toContain(RULE);
+      expect.soft(errors.join()).toMatch(/\bpaths\b/);
+    }
+  });
+
+  it("AC-3: a glob that matches no tracked file fails naming the file and the glob; matching globs pass", async () => {
+    const checkContextBudget = await load();
+
+    // `untracked.ts` exists but is not tracked; `*` does not cross `/`.
+    for (const glob of ["gone/**", "untracked.ts", "src/*.mjs", "src/{x,y}.ts"]) {
+      const errors = checkContextBudget(ruleRepo(ruleFile(`["src/a.ts", "${glob}"]`)));
+      expect.soft(errors, `one error for ${glob}`).toHaveLength(1);
+      expect.soft(errors.join()).toContain(RULE);
+      expect.soft(errors.join()).toContain(glob);
+    }
+
+    const good = ["src/**", "**/*.mjs", "src/*.ts", "src/{a,z}.ts", "**/*.{md,txt}", "docs/x.md"];
+    expect(checkContextBudget(ruleRepo(ruleFile(JSON.stringify(good))))).toEqual([]);
+  });
+
+  it("AC-3: a rule file that AGENTS.md never names fails naming both", async () => {
+    const checkContextBudget = await load();
+    const errors = checkContextBudget(ruleRepo(ruleFile('["src/**"]'), "No pointer."));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain(RULE);
+    expect(errors[0]).toContain("AGENTS.md");
+  });
+
+  it("AC-3: the repo's Hooks and Guardrails sections name their rule files, which pass the check", async () => {
+    const checkContextBudget = await load();
+    const agents = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
+    for (const [section, path] of [
+      ["Hooks", ".claude/rules/hooks.md"],
+      ["Guardrails", ".claude/rules/guardrails.md"],
+    ] as const) {
+      expect.soft(existsSync(join(repoRoot, path)), `${path} exists`).toBe(true);
+      expect.soft(sectionText(agents, section), `AGENTS.md ${section}`).toContain(path);
+    }
+    expect(checkContextBudget(repoRoot)).toEqual([]);
+
+    // AC-5 reads this file to load the rule.
+    const hooks = readFileSync(join(repoRoot, ".claude/rules/hooks.md"), "utf8");
+    const paths = parseFrontmatter(hooks).data["paths"] as string[];
+    expect(paths.some((glob) => matchesGlob(".claude/hooks/merge-guard.mjs", glob))).toBe(true);
   });
 
   it("AC-4: Sessions names the three handoff triggers, Limits has the 50% threshold, and settings sets it as a string that checkGuardrails() accepts", () => {
