@@ -205,6 +205,12 @@ You take a finished, checked change to an open pull request. A human merges it. 
     git push origin <branch>
     ```
 
+    After the push, remove the `conflict-autofix-failed` label, so the `conflict-autofix` workflow handles this PR again. A 404 means the PR doesn't have the label: carry on.
+
+    ```sh
+    gh api -X DELETE repos/{owner}/{repo}/issues/<number>/labels/conflict-autofix-failed
+    ```
+
     Never amend or force-push a pushed commit. Note the round in the handoff's `Next session`. Stop after 2 CI fix rounds that are still red, and ask the human.
 
 12. End the fix session the same way as step 9: the PR link, the CI state at that moment, then end the session.

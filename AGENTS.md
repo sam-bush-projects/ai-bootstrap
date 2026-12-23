@@ -21,6 +21,7 @@ pnpm template:sync [--open]  # list (or open issues for) unported template PRs
 pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh signed in)
 pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh signed in)
 pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs (fetched as refs/remotes/origin/pr/<n>); exit 1 on a conflict (--all --json: every pair, for pr-conflicts.yml)
+pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs, for conflict-autofix.yml
 pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec
 ```
 
@@ -28,35 +29,36 @@ pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; e
 
 Files a section below names (PR loop, MCP, settings, retro) are not repeated here.
 
-| Path                                  | What it is                                                                            |
-| ------------------------------------- | ------------------------------------------------------------------------------------- |
-| `AGENTS.md`                           | Project memory. Single source; `CLAUDE.md` only imports it.                           |
-| `docs/specs/`                         | Specs. `README.md` has the workflow and the index; `_template.md` is the template.    |
-| `docs/handoffs/`                      | One handoff per spec being built: plan, slice states, next session. See Sessions.     |
-| `docs/harness-plan.md`                | Layer plan and the product owner's harness decisions.                                 |
-| `bootstrap.md`                        | Agent instructions behind the public raw URL. Routes to path A or B.                  |
-| `docs/harness-bootstrap-prompt.md`    | The bootstrap prompt for a new repo's harness. Retros update it.                      |
-| `docs/setup.md`                       | Human setup ledger: every human-only step, how to verify it, pending live procedures. |
-| `packages/harness/`                   | Dev-only tests that check the harness config itself. See its `AGENTS.md`.             |
-| `packages/*`                          | Workspace packages. Picked up by `pnpm check` with no root config change.             |
-| `packages/test-utils/`                | Shared test helpers: network guard, `cleanEnv()`. See its `AGENTS.md`.                |
-| `docs/examples/`                      | Example sliced spec and the golden slice that builds it. See Golden slice.            |
-| `docs/testing.md`                     | Test tiers, network guard, how to add a package's tests.                              |
-| `scripts/check.mjs`                   | The check runner behind `pnpm check`.                                                 |
-| `.github/workflows/ci.yml`            | CI: `pnpm check` and the harness drills on every PR and push to `main`.               |
-| `scripts/pr-spec-path.mjs`            | Finds and validates the PR body's `Spec:` line for `ai-review.yml`.                   |
-| `.claude/agents/`                     | Subagents: `planner`, `test-writer`, `implementer`, `reviewer`.                       |
-| `.claude/skills/`                     | `write-spec`, `implement-spec`, `add-package`, `open-pr`, `retro`, `port-template`.   |
-| `.claude/hooks/`                      | Hooks: `run.sh` launcher and the six hooks in Hooks.                                  |
-| `scripts/setup-check.mjs`             | Checks the human setup ledger against GitHub, behind `pnpm setup:check`.              |
-| `scripts/pr-conflicts.mjs`            | Conflicts with other open PRs, behind `pnpm pr:conflicts` and `pr-conflicts.yml`.     |
-| `scripts/merge-tree.mjs`              | In-memory merge checks with `git merge-tree`, used by `pr-conflicts.mjs`.             |
-| `scripts/slice-size.mjs`              | Core lines and specs touched by a change, behind `pnpm slice:size`.                   |
-| `scripts/core-lines.mjs`              | The core-lines rule and the Limits reader, shared by `slice-size` and `specs.ts`.     |
-| `docs/retros/`                        | Retro files, `_template.md` and the lessons log (`README.md`).                        |
-| `scripts/template-sync.mjs`           | Template PRs still to port, behind `pnpm template:sync`.                              |
-| `.github/workflows/template-sync.yml` | Opens `template-sync` issues daily.                                                   |
-| `docs/template-sync.md`               | Sync ledger, only in projects that copy the template.                                 |
+| Path                                     | What it is                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------- |
+| `AGENTS.md`                              | Project memory. Single source; `CLAUDE.md` only imports it.                           |
+| `docs/specs/`                            | Specs. `README.md` has the workflow and the index; `_template.md` is the template.    |
+| `docs/handoffs/`                         | One handoff per spec being built: plan, slice states, next session. See Sessions.     |
+| `docs/harness-plan.md`                   | Layer plan and the product owner's harness decisions.                                 |
+| `bootstrap.md`                           | Agent instructions behind the public raw URL. Routes to path A or B.                  |
+| `docs/harness-bootstrap-prompt.md`       | The bootstrap prompt for a new repo's harness. Retros update it.                      |
+| `docs/setup.md`                          | Human setup ledger: every human-only step, how to verify it, pending live procedures. |
+| `packages/harness/`                      | Dev-only tests that check the harness config itself. See its `AGENTS.md`.             |
+| `packages/*`                             | Workspace packages. Picked up by `pnpm check` with no root config change.             |
+| `packages/test-utils/`                   | Shared test helpers: network guard, `cleanEnv()`. See its `AGENTS.md`.                |
+| `docs/examples/`                         | Example sliced spec and the golden slice that builds it. See Golden slice.            |
+| `docs/testing.md`                        | Test tiers, network guard, how to add a package's tests.                              |
+| `scripts/check.mjs`                      | The check runner behind `pnpm check`.                                                 |
+| `.github/workflows/ci.yml`               | CI: `pnpm check` and the harness drills on every PR and push to `main`.               |
+| `scripts/pr-spec-path.mjs`               | Finds and validates the PR body's `Spec:` line for `ai-review.yml`.                   |
+| `.claude/agents/`                        | Subagents: `planner`, `test-writer`, `implementer`, `reviewer`.                       |
+| `.claude/skills/`                        | `write-spec`, `implement-spec`, `add-package`, `open-pr`, `retro`, `port-template`.   |
+| `.claude/hooks/`                         | Hooks: `run.sh` launcher and the six hooks in Hooks.                                  |
+| `scripts/setup-check.mjs`                | Checks the human setup ledger against GitHub, behind `pnpm setup:check`.              |
+| `scripts/pr-conflicts.mjs`               | Conflicts with other open PRs, behind `pnpm pr:conflicts` and `pr-conflicts.yml`.     |
+| `scripts/conflict-autofix.mjs`           | Lists the PRs that `conflict-autofix.yml` fixes.                                      |
+| `.github/workflows/conflict-autofix.yml` | Has Claude merge `main` into conflicting PRs.                                         |
+| `scripts/slice-size.mjs`                 | Core lines and specs touched by a change, behind `pnpm slice:size`.                   |
+| `scripts/core-lines.mjs`                 | The core-lines rule and the Limits reader, shared by `slice-size` and `specs.ts`.     |
+| `docs/retros/`                           | Retro files, `_template.md` and the lessons log (`README.md`).                        |
+| `scripts/template-sync.mjs`              | Template PRs still to port, behind `pnpm template:sync`.                              |
+| `.github/workflows/template-sync.yml`    | Opens `template-sync` issues daily.                                                   |
+| `docs/template-sync.md`                  | Sync ledger, only in projects that copy the template.                                 |
 
 ## Dependency rules
 
@@ -83,7 +85,6 @@ The reference slice: new features copy its file structure. A project replaces it
 - Acceptance criteria are never renumbered.
 - One slice per PR. Every spec has a Slices table (`docs/specs/README.md`, Slice rules). Unrelated fixes get their own PR.
 - Every package under `packages/` has `typecheck` and `test` scripts. `pnpm check` fails naming the `package.json` if one is missing.
-- A new package needs `pnpm install` before `pnpm check`, so its dependencies and the lockfile are in place. CI installs with `--frozen-lockfile`.
 - Toolchain is pinned: Node in `.nvmrc`, pnpm in `packageManager`, dev dependencies at exact versions (`.npmrc` `save-exact`). TypeScript stays below 6.1 until typescript-eslint supports newer.
 - Tests: pick the lowest tier that proves the criterion (`docs/testing.md`). Slow tests are `*.e2e.test.ts` and run in `pnpm test:e2e`, not in `pnpm check`.
 - Every package's `vitest.config.ts` loads `@ai-bootstrap/test-utils/network-guard` in `setupFiles`. Unit tests can reach local hosts only. Never work around the guard; a test that needs a real service belongs in the integration tier.
@@ -131,6 +132,9 @@ Every cap on an agent run lives here. Change it here and where it is set, togeth
 | Core lines per slice                                       | 400    | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
 | Core lines per slice, hard cap                             | 600    | `scripts/slice-size.mjs`                                  |
 | Acceptance criteria per slice                              | 5      | `packages/harness/src/specs.ts`                           |
+| Conflict autofix `--max-turns`                             | 20     | `.github/workflows/conflict-autofix.yml`                  |
+| Conflict autofix job timeout                               | 15 min | `.github/workflows/conflict-autofix.yml`                  |
+| Conflict autofix PRs per run                               | 5      | `scripts/conflict-autofix.mjs`                            |
 | AGENTS.md size                                             | 33000  | `packages/harness/src/context-budget.ts` (bytes)          |
 | Auto-compact threshold                                     | 50%    | `.claude/settings.json` (of a 300000-token window)        |
 
@@ -252,9 +256,10 @@ Spec: `docs/specs/pr-loop.md`. A human merges every PR. Agents never merge, appr
 - **Review in session (default):** `open-pr` runs the `reviewer` subagent in session before the commit, with only the spec path and the base ref, and puts its verdict in the PR body under Commands run. It costs no CI run.
 - **AI reviewer (opt-in example):** `.github/workflows/ai-review.yml` runs the `reviewer` agent only when a non-draft PR from this repository gets the `ai-review` label, and keeps one comment per PR. To review again, remove the label and add it back. It is advisory, not a required check. A missing or invalid `Spec:` line fails it with a `pr-spec-path:` message.
 - The AI reviewer loads `.claude/` and `AGENTS.md` from the **base branch**: a change to the reviewer reaches CI only after it merges. Check its comments against the committed diff.
-- It needs the `CLAUDE_CODE_OAUTH_TOKEN` repository secret, so it runs on the maintainer's Claude subscription (human setup: run `claude setup-token` locally, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN` and paste the token at the prompt). Create the label once with `gh label create ai-review`.
-- It runs the reviewer with the sandbox off: hosted runners lack `CAP_SYS_ADMIN` for the nested sandbox. The `--settings` JSON in `claude_args` turns the sandbox off and denies `pnpm`, `npm`, `npx` and `node`, so PR code (such as `scripts/check.mjs` behind `pnpm check`) does not run. The reviewer keeps its `--allowedTools`, and credential hiding is off in CI (see Known gaps under Guardrails). The job runs no `pnpm install`.
+- It needs the `CLAUDE_CODE_OAUTH_TOKEN` secret (`claude setup-token`, the maintainer's subscription) and the `ai-review` label: human steps in `docs/setup.md`.
+- It runs the reviewer with the sandbox off: hosted runners can't start it. The `--settings` JSON in `claude_args` denies `pnpm`, `npm`, `npx` and `node`, so PR code does not run. The reviewer keeps its `--allowedTools`; credential hiding is off in CI (see Known gaps under Guardrails).
 - **Cross-PR conflicts:** `.github/workflows/pr-conflicts.yml` runs `scripts/pr-conflicts.mjs --all --json` on PR events and keeps one `<!-- pr-conflicts -->` comment on each open PR that conflicts with another open PR. Advisory, never a required check, skipped for fork PRs.
+- **Conflict autofix:** after each merge, `conflict-autofix.yml` has Claude push a merge commit to same-repo PRs that conflict with `main`, never to forks. If it can't: label `conflict-autofix-failed`. Opt out: label `no-conflict-autofix`.
 - **CODEOWNERS:** `.github/CODEOWNERS` requests the maintainer's review. Requested, not required.
 - **Ruleset:** `docs/github/ruleset-main.json` blocks deletion and force-push on `main`, requires a PR and requires `check` to pass on an up-to-date branch. The maintainer applies it once, by hand; agents never do:
 
@@ -276,7 +281,7 @@ Spec: `docs/specs/guardrails.md`. Set in `.claude/settings.json`; `checkGuardrai
 
 Sandbox (`sandbox`):
 
-- `enabled: true`, `failIfUnavailable: true`, `allowUnsandboxedCommands: false`. Fails closed: Claude Code exits at startup if the sandbox can't start. On Linux it needs `bubblewrap` and `socat`. The CI reviewer is the exception: it runs with the sandbox off (see Pull requests).
+- `enabled: true`, `failIfUnavailable: true`, `allowUnsandboxedCommands: false`. Fails closed: Claude Code exits at startup if the sandbox can't start. On Linux it needs `bubblewrap` and `socat`. Exceptions, sandbox off: the CI reviewer and the `conflict-autofix` job (see Pull requests).
 - Shell commands write only in the repo and the temp directory. There is no `allowWrite` entry.
 - Network allowlist (`network.allowedDomains`): `registry.npmjs.org`, `github.com`, `api.github.com`, `*.githubusercontent.com`. Any other host prompts the human.
 - Excluded commands run outside the sandbox, but still pass the permission rules and the hooks: `git push *`, `git fetch *`, `git pull *`, `pnpm install*`, `docker *`, `pnpm test:e2e*`, `gh *`.
@@ -323,17 +328,16 @@ Known gaps:
 - A bare `git push` may not match `git push *`, so it may run sandboxed. Use `git push origin <branch>`.
 - Excluded commands run repo or dependency code without the sandbox, with tokens visible and no network fence: `pnpm install` (lifecycle scripts), `pnpm test:e2e` (any `*.e2e.test.ts`), `gh`, `git push`/`fetch`/`pull`, `docker`.
 - `ask` covers Edit and Write only. A Bash write (`sed -i AGENTS.md`) is not prompted; the sandbox still limits it to the repo.
-- The CI reviewer runs with the sandbox off, so nothing fences its writes: its allowed `git diff`/`log`/`show` accept `--output=<path>`, and its Read tool can read `/proc/self/environ` (the tokens). Only same-repository PRs run it; PR text can still carry prompt injection.
+- The CI reviewer runs with the sandbox off, so nothing fences its writes: its allowed `git diff`/`log`/`show` accept `--output=<path>`, and its Read tool can read `/proc/self/environ` (the tokens). Only same-repository PRs run it; PR text can still carry prompt injection. Same for `conflict-autofix`, whose token can also write.
 - The credential scan ignores a token right after a letter, digit, `+`, `/`, `_` or `-`, so base64 hashes in `pnpm-lock.yaml` don't match. A token in a URL path (`https://ghp_…@github.com`) is missed; GitHub push protection (AC-10) is the backstop.
 
 ## Learning loop
 
 Spec: `docs/specs/learning-loop.md`. Turns hand fixes into harness rules, once a week.
 
-- **Collector:** `pnpm retro:collect --since YYYY-MM-DD [--repo owner/name]` runs `scripts/retro-collect.mjs`. Read-only, Node built-ins only. It reads merged PRs, their commits (an agent commit has an author email in `AGENT_AUTHORS`, or the old `Co-Authored-By: Claude` / `Claude-Session:` trailers), check runs and comments through `gh api` and prints a Markdown table: agent and human commits, CI and red runs, review rounds, bot comments, a `Core lines` column (lockfiles and `test/fixtures/` excluded; `?` without file stats), and a `human fix` / `red CI` / `follow-up` flag (`follow-up`: the title starts with `Record`). Errors are one `retro-collect:` line and exit 1.
+- **Collector:** `pnpm retro:collect --since YYYY-MM-DD [--repo owner/name]` runs `scripts/retro-collect.mjs`. Read-only. For each merged PR it prints agent and human commits (an agent commit has an author email in `AGENT_AUTHORS`, or the old `Co-Authored-By: Claude` / `Claude-Session:` trailers), CI and red runs, review rounds, bot comments, `Core lines`, and a `human fix` / `red CI` / `follow-up` flag. Errors are one `retro-collect:` line and exit 1.
 - **Weekly issue:** `.github/workflows/retro.yml` runs the collector Mondays at 15:00 UTC (and on `workflow_dispatch`) and opens a `Retro: week of <date>` issue labelled `retro`. It uses only `GITHUB_TOKEN`; no AI model runs in CI. Job timeout: 10 minutes (no agent runs there, so it is not in Limits).
 - **Retro:** a human runs the `retro` skill in session. It reads the issue, asks which tasks were fixed or steered by hand, finds each root cause, writes `docs/retros/<YYYY>-W<ww>.md` and adds to the lessons log in `docs/retros/README.md`. Small fixes go in the retro's PR; behaviour changes go through `write-spec`.
-- **Sandbox:** in a sandboxed session `GH_TOKEN` and `GITHUB_TOKEN` are hidden, so `pnpm retro:collect` may fail locally. Read the weekly issue instead, or run the collector where `gh` is signed in outside the sandbox.
 - **Human setup, once:** create the label, then try the workflow:
 
   ```sh

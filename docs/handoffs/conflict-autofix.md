@@ -20,16 +20,16 @@ Risks: the Claude GitHub App may be refused a push that carries workflow changes
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | in progress | claude/project-thread-awc0g8 |     |
-| 2   | not started |                              |     |
+| #   | State       | Branch                       | PR       |
+| --- | ----------- | ---------------------------- | -------- |
+| 1   | in review   | claude/project-thread-awc0g8 | #67, #69 |
+| 2   | not started |                              |          |
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/conflict-autofix.md`, in a new session from latest main, once PR 1 of slice 1 is merged. Build PR 2 from the plan above.
+Start line: `Build slice 2 of docs/specs/conflict-autofix.md`, in a new session from latest main. Run the `planner` for slice 2 first.
 
-Read: the spec, this file, `scripts/merge-tree.mjs`, `scripts/pr-conflicts.mjs`, `.github/workflows/pr-conflicts.yml`, `.github/workflows/ai-review.yml`.
+Read: the spec, this file, `packages/harness/src/specs.ts` (`checkSpecIndex()`), `docs/specs/README.md`. AC-5 is separate: it waits for the `docs/setup.md` rows.
 
 Lessons:
 

@@ -15,6 +15,7 @@
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "test:e2e": "pnpm -r --if-present run test:e2e",
+    "conflict:autofix": "node scripts/conflict-autofix.mjs",
     "pr:conflicts": "node scripts/pr-conflicts.mjs",
     "retro:collect": "node scripts/retro-collect.mjs",
     "setup:check": "node scripts/setup-check.mjs",
