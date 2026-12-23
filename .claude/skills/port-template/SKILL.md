@@ -10,7 +10,7 @@ One `template-sync` issue names one merged template PR. You port it, adapted to 
 ## Read first
 
 - `docs/template-sync.md`: the sync ledger, with `Upstream:`, `Since:` and one row per template PR. Only projects that copied the template have it.
-- `AGENTS.md`: Conventions, Boundaries and Limits.
+- `AGENTS.md` (in context): Conventions, Boundaries and Limits.
 - `docs/specs/template-sync.md` if the project has it, else the same file in the template.
 - `.claude/skills/write-spec/SKILL.md` and `.claude/skills/open-pr/SKILL.md`: how a port gets a spec and a PR.
 
