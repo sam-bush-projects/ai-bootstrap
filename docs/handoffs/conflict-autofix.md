@@ -22,14 +22,14 @@ Risks: the Claude GitHub App may be refused a push that carries workflow changes
 
 | #   | State       | Branch                       | PR       |
 | --- | ----------- | ---------------------------- | -------- |
-| 1   | in review   | claude/project-thread-awc0g8 | #67, #69 |
+| 1   | merged      | claude/project-thread-awc0g8 | #67, #69 |
 | 2   | not started |                              |          |
 
 ## Next session
 
 Start line: `Build slice 2 of docs/specs/conflict-autofix.md`, in a new session from latest main. Run the `planner` for slice 2 first.
 
-Read: the spec, this file, `packages/harness/src/specs.ts` (`checkSpecIndex()`), `docs/specs/README.md`. AC-5 is separate: it waits for the `docs/setup.md` rows.
+Read: the spec, this file, `packages/harness/src/specs.ts` (`checkSpecIndex()`), `docs/specs/README.md`. AC-5 passed on 2026-12-23 (results in the spec).
 
 Lessons:
 
