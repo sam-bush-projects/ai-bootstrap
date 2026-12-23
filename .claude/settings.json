@@ -1,4 +1,8 @@
 {
+  "env": {
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50"
+  },
+  "autoCompactWindow": 300000,
   "permissions": {
     "disableBypassPermissionsMode": "disable",
     "allow": [

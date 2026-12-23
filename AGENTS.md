@@ -20,7 +20,7 @@ grep -rn "AC-3:" packages # find the test that proves a criterion
 pnpm template:sync [--open]  # list (or open issues for) unported template PRs
 pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh signed in)
 pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh signed in)
-pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs (fetched as refs/remotes/origin/pr/<n>); exit 1 on a conflict (--all --json: every pair, for pr-conflicts.yml)
+pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: test-merge this branch with other open PRs (fetched as refs/remotes/origin/pr/<n>); exit 1 on a conflict (--all --json: every pair, for pr-conflicts.yml)
 pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs, for conflict-autofix.yml
 pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec
 ```
@@ -53,7 +53,6 @@ Files a section below names (PR loop, MCP, settings, retro) are not repeated her
 | `scripts/pr-conflicts.mjs`               | Conflicts with other open PRs, behind `pnpm pr:conflicts` and `pr-conflicts.yml`.     |
 | `scripts/conflict-autofix.mjs`           | Lists the PRs that `conflict-autofix.yml` fixes.                                      |
 | `.github/workflows/conflict-autofix.yml` | Has Claude merge `main` into conflicting PRs.                                         |
-| `scripts/merge-tree.mjs`                 | In-memory merge checks, for the two scripts above.                                    |
 | `scripts/slice-size.mjs`                 | Core lines and specs touched by a change, behind `pnpm slice:size`.                   |
 | `scripts/core-lines.mjs`                 | The core-lines rule and the Limits reader, shared by `slice-size` and `specs.ts`.     |
 | `docs/retros/`                           | Retro files, `_template.md` and the lessons log (`README.md`).                        |
@@ -137,6 +136,7 @@ Every cap on an agent run lives here. Change it here and where it is set, togeth
 | Conflict autofix job timeout                               | 15 min | `.github/workflows/conflict-autofix.yml`                  |
 | Conflict autofix PRs per run                               | 5      | `scripts/conflict-autofix.mjs`                            |
 | AGENTS.md size                                             | 33000  | `packages/harness/src/context-budget.ts` (bytes)          |
+| Auto-compact threshold                                     | 50%    | `.claude/settings.json` (of a 300000-token window)        |
 
 ## Subagents
 
@@ -164,7 +164,7 @@ Spec: `docs/specs/session-per-slice.md`. Short sessions, one task each.
 - A building session ends at a handoff: `docs/handoffs/<slug>.md` holds the approved plan, the slice states and the `Next session` start line (`pnpm check` checks it).
 - The next session starts from latest main with that start line and reads the handoff. The plan is not approved again.
 - Never poll, watch or sleep on CI in a building session. `open-pr` gives the PR link and the CI state, then the session ends. A red check is a new session's task.
-- If the context was summarized mid-slice, finish the current step, write the handoff and end the session.
+- End at a handoff when the slice's PR is open, after any compaction, or when the context passes half the window; if summarized mid-slice, finish the current step first.
 
 ## Skills
 
@@ -259,7 +259,7 @@ Spec: `docs/specs/pr-loop.md`. A human merges every PR. Agents never merge, appr
 - It needs the `CLAUDE_CODE_OAUTH_TOKEN` secret (`claude setup-token`, the maintainer's subscription) and the `ai-review` label: human steps in `docs/setup.md`.
 - It runs the reviewer with the sandbox off: hosted runners can't start it. The `--settings` JSON in `claude_args` denies `pnpm`, `npm`, `npx` and `node`, so PR code does not run. The reviewer keeps its `--allowedTools`; credential hiding is off in CI (see Known gaps under Guardrails).
 - **Cross-PR conflicts:** `.github/workflows/pr-conflicts.yml` runs `scripts/pr-conflicts.mjs --all --json` on PR events and keeps one `<!-- pr-conflicts -->` comment on each open PR that conflicts with another open PR. Advisory, never a required check, skipped for fork PRs.
-- **Conflict autofix:** after each merge, `conflict-autofix.yml` has Claude push a merge commit to same-repo PRs that conflict with `main`, never to forks. If it can't, it labels the PR `conflict-autofix-failed`. Opt out: label `no-conflict-autofix`.
+- **Conflict autofix:** after each merge, `conflict-autofix.yml` has Claude push a merge commit to same-repo PRs that conflict with `main`, never to forks. If it can't: label `conflict-autofix-failed`. Opt out: label `no-conflict-autofix`.
 - **CODEOWNERS:** `.github/CODEOWNERS` requests the maintainer's review. Requested, not required.
 - **Ruleset:** `docs/github/ruleset-main.json` blocks deletion and force-push on `main`, requires a PR and requires `check` to pass on an up-to-date branch. The maintainer applies it once, by hand; agents never do:
 
@@ -281,7 +281,7 @@ Spec: `docs/specs/guardrails.md`. Set in `.claude/settings.json`; `checkGuardrai
 
 Sandbox (`sandbox`):
 
-- `enabled: true`, `failIfUnavailable: true`, `allowUnsandboxedCommands: false`. Fails closed: Claude Code exits at startup if the sandbox can't start. On Linux it needs `bubblewrap` and `socat`. The CI reviewer and the `conflict-autofix` job are the exceptions: they run with the sandbox off (see Pull requests).
+- `enabled: true`, `failIfUnavailable: true`, `allowUnsandboxedCommands: false`. Fails closed: Claude Code exits at startup if the sandbox can't start. On Linux it needs `bubblewrap` and `socat`. Exceptions, sandbox off: the CI reviewer and the `conflict-autofix` job (see Pull requests).
 - Shell commands write only in the repo and the temp directory. There is no `allowWrite` entry.
 - Network allowlist (`network.allowedDomains`): `registry.npmjs.org`, `github.com`, `api.github.com`, `*.githubusercontent.com`. Any other host prompts the human.
 - Excluded commands run outside the sandbox, but still pass the permission rules and the hooks: `git push *`, `git fetch *`, `git pull *`, `pnpm install*`, `docker *`, `pnpm test:e2e*`, `gh *`.
@@ -328,7 +328,7 @@ Known gaps:
 - A bare `git push` may not match `git push *`, so it may run sandboxed. Use `git push origin <branch>`.
 - Excluded commands run repo or dependency code without the sandbox, with tokens visible and no network fence: `pnpm install` (lifecycle scripts), `pnpm test:e2e` (any `*.e2e.test.ts`), `gh`, `git push`/`fetch`/`pull`, `docker`.
 - `ask` covers Edit and Write only. A Bash write (`sed -i AGENTS.md`) is not prompted; the sandbox still limits it to the repo.
-- The CI reviewer runs with the sandbox off, so nothing fences its writes: its allowed `git diff`/`log`/`show` accept `--output=<path>`, and its Read tool can read `/proc/self/environ` (the tokens). Only same-repository PRs run it; PR text can still carry prompt injection. The same holds for `conflict-autofix`, whose token can also write.
+- The CI reviewer runs with the sandbox off, so nothing fences its writes: its allowed `git diff`/`log`/`show` accept `--output=<path>`, and its Read tool can read `/proc/self/environ` (the tokens). Only same-repository PRs run it; PR text can still carry prompt injection. Same for `conflict-autofix`, whose token can also write.
 - The credential scan ignores a token right after a letter, digit, `+`, `/`, `_` or `-`, so base64 hashes in `pnpm-lock.yaml` don't match. A token in a URL path (`https://ghp_…@github.com`) is missed; GitHub push protection (AC-10) is the backstop.
 
 ## Learning loop
