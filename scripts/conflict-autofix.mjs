@@ -14,7 +14,7 @@ import { mergeTools } from "./merge-tree.mjs";
 const MAX_PRS = 5;
 const SKIP_LABELS = ["conflict-autofix-failed", "no-conflict-autofix"];
 /** The branch name goes into Claude's prompt and tool allowlist, so only plain names pass. */
-const SAFE_BRANCH = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
+const SAFE_BRANCH = /^(?!refs\/)[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 
 /**
  * Prints one error line and exits 2.

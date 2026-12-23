@@ -75,6 +75,9 @@ describe("conflict-autofix", () => {
     const claude = fix.steps.find((s) => s.uses === "anthropics/claude-code-action@v1")?.with;
     expect(claude?.claude_code_oauth_token).toBe("${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}");
     expect(claude).not.toHaveProperty("github_token");
+    expect(claude?.allowed_bots, "main's merge queue starts the run").toBe(
+      "github-merge-queue[bot]",
+    );
     const args = String(claude?.claude_args);
     expect(args).toMatch(/--setting-sources user(?![\w,])/);
     expect(args).toMatch(/--max-turns 20(?!\d)/);

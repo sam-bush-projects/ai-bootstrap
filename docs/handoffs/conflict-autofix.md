@@ -33,7 +33,6 @@ Read: the spec, this file, `packages/harness/src/specs.ts` (`checkSpecIndex()`),
 
 Lessons:
 
-- A workflow-level concurrency group is taken even when every job is skipped, so skipped runs need a group of their own.
 - `claude-code-action` accepts only `workflow_dispatch`, `repository_dispatch`, `schedule` and `workflow_run` as automation events. Check an action's docs for the event before a spec fixes its trigger.
 - `cross-pr-conflicts.test.ts` checks that the first `gh api` in `open-pr` step 11 follows the merge, so the label removal goes after the push.
 - Limits row names must not contain "CI reviewer" or "CI fix rounds": existing tests find rows by those words.

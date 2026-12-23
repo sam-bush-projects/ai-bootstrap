@@ -96,7 +96,7 @@ Product-owner decisions, dated.
   - `--only <n>` fixes a draft; the fork, label and branch-name skips still apply.
   - A PR with an unusual branch name is skipped.
   - Slice 1 ships as two PRs. The first has this amendment and moves the merge-tree helper out of `scripts/pr-conflicts.mjs` into `scripts/merge-tree.mjs`, with no behaviour change and no criterion of its own; `packages/harness/test/pr-conflicts.test.ts`, unedited, proves it. The second has AC-1 to AC-5.
-- 2026-12-22: The merge queue is on, so the Claude step sets `allowed_bots: github-merge-queue[bot]` (checked: PR 65's queue merge ran `ci` on `main` as that actor). If the Claude step breaks for a reason that isn't the PR's (token, quota, outage), the job fails and doesn't label the PR; running out of turns or time does label it. Both pending Sam's confirmation in the second PR of slice 1.
+- 2026-12-22: The merge queue is on, so the Claude step sets `allowed_bots: github-merge-queue[bot]` (checked: PR 65's queue merge ran `ci` on `main` as that actor). If the Claude step breaks for a reason that isn't the PR's (token, quota, outage), the job fails and doesn't label the PR; running out of turns or time does label it. A branch name that starts with `refs/` is skipped too, because pushing to it could name another branch. All pending Sam's confirmation in the second PR of slice 1.
 
 ## Dependencies
 

@@ -31,7 +31,6 @@ jobs:
     outputs:
       prs: ${{ steps.list.outputs.prs }}
     steps:
-      # v7 or later: this repository uses SHA-256 object IDs.
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
@@ -128,9 +127,8 @@ jobs:
             - Otherwise `git add` the conflicted files by name, then run `git commit --no-edit`, then `git push origin HEAD:${{ matrix.pr.branch }}`, each as its own command.
             - Never rebase, amend or force-push. If the push is refused, stop.
           # User settings only, no MCP servers from the checkout: the PR branch's .claude/ and
-          # .mcp.json would run PR code next to a write token. Permission mode `default` denies what
-          # --allowedTools leaves out (the action's own default is `auto`). The sandbox is off
-          # because hosted runners can't start it, as in ai-review.yml.
+          # .mcp.json would run PR code next to a write token. Mode `default` denies what --allowedTools
+          # leaves out (the action uses `auto`). Hosted runners can't start the sandbox (ai-review.yml).
           claude_args: >-
             --setting-sources user
             --strict-mcp-config
