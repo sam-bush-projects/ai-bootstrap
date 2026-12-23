@@ -1,8 +1,4 @@
 {
-  "env": {
-    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50"
-  },
-  "autoCompactWindow": 300000,
   "permissions": {
     "disableBypassPermissionsMode": "disable",
     "allow": [
@@ -38,7 +34,8 @@
       "Write(/docs/github/**)",
       "Write(/packages/harness/**)",
       "Bash(pnpm install*)",
-      "Bash(pnpm test:e2e*)"
+      "Bash(pnpm test:e2e*)",
+      "Bash(pnpm pr:queue*)"
     ],
     "deny": [
       "Read(**/.env)",
@@ -79,7 +76,8 @@
       "pnpm install*",
       "docker *",
       "pnpm test:e2e*",
-      "gh *"
+      "gh *",
+      "pnpm pr:queue *"
     ],
     "credentials": {
       "envVars": [

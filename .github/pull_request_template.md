@@ -42,4 +42,4 @@ None.
 
 ---
 
-A human merges this PR. Agents never merge, approve or enable auto-merge.
+A human merges this PR, or asks an agent to queue it. Agents never merge or approve, and enable auto-merge only through `pnpm pr:queue`, when the human asked for this PR.

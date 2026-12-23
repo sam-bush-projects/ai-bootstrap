@@ -32,11 +32,13 @@
   {
     "file": "excluded-extra-bash.json",
     "ruleWord": "excludedCommands",
+    "entry": "bash *",
     "note": "An extra excluded command: bash *."
   },
   {
     "file": "excluded-missing.json",
     "ruleWord": "excludedCommands",
+    "entry": "docker *",
     "note": "docker * is missing from the excluded commands."
   },
   {
@@ -116,11 +118,6 @@
     "file": "deny-broad-push.json",
     "ruleWord": "claude/domain-fix",
     "note": "A broad push rule, Bash(git push*main*), that also denies a push of claude/domain-fix."
-  },
-  {
-    "file": "autocompact-number.json",
-    "ruleWord": "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE",
-    "note": "env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE is the number 50, not the string \"50\"."
   },
   {
     "file": "malformed.json.txt",

@@ -43,6 +43,5 @@ Prettier cannot format broken JSON, so `pnpm format` and the check would fail on
 - The cases mirror the list in the spec's AC-2: one extra and one missing entry for each of `allow`, `ask`, `deny`, `excludedCommands` and `allowedDomains`.
 - `allow-git-branch-wildcard.json` puts `Bash(git branch*)` back in place of the four exact rules; it would auto-allow `git branch -D`.
 - `allow-env-example.json` adds `Read(**/.env.example)` to `allow`. The `.env.*` deny rule wins, so the entry does nothing and the checker rejects it like any extra entry.
-- `autocompact-number.json` adds an `env` block with `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` as the number 50; settings `env` values are strings (context-budget AC-4).
 - `deny-broad-push.json` adds `Bash(git push*main*)`. It matches `git push origin claude/domain-fix` (`domain` holds `main`), so the problem must name that branch.
 - `guardrails.test.ts` checks that every case the spec lists is in `cases.json` and that every file in `bad/` is in it, so a fixture cannot be dropped silently.

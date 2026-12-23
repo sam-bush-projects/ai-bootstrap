@@ -68,3 +68,37 @@ export const fromFork = pr({ head: fork });
 export const fromDeletedFork = pr({ head: { ...fork, repo: null } });
 export const byBot = pr({ user: { login: "app[bot]", type: "Bot" } });
 export const noQueue: Edit = (d) => void rules(d).shift();
+
+export const CCR = `${PR}/ccr/auto_merge`;
+const answer =
+  (path: string, body: unknown): Edit =>
+  (d) =>
+    void (d[path] = [body]);
+const failure = (stderr: string, stdout = "") => ({ $fail: { stderr, stdout } });
+export const fails = (path: string, stderr: string) => answer(path, failure(`gh: ${stderr}`));
+/** A GraphQL answer with `errors`; `gh` exits 1 on one unless `exit0`. */
+export const graphqlError = (message: string, exit0 = false) => {
+  const body = { errors: [{ message }] };
+  return answer("graphql", exit0 ? body : failure(`gh: ${message}`, JSON.stringify(body)));
+};
+const refusal = "GitHub GraphQL is not available from Claude Code sessions; use REST";
+/** The cloud session's refusal of GraphQL, then the `ccr/auto_merge` route. */
+export const cloud = (put: unknown = {}): Edit =>
+  both(
+    answer("graphql", failure(`gh: ${refusal} (HTTP 403)`, JSON.stringify({ message: refusal }))),
+    answer(CCR, put),
+  );
+export const putFails = (stderr: string) => cloud(failure(`gh: ${stderr}`));
+/** From read number `read` on, the PR shows a newer head commit. */
+export const headMoves =
+  (read: number): Edit =>
+  (d) => {
+    const first = d[PR]![0] as { head: Obj };
+    const moved = { ...first, head: { ...first.head, sha: "a".repeat(sha.length) } };
+    d[PR] = [{ $calls: [...Array<unknown>(read - 1).fill(first), moved] }];
+  };
+export const autoMergeOn = pr({ auto_merge: { merge_method: "squash" } });
+export const mergeMethod =
+  (method: string): Edit =>
+  (d) =>
+    void (rules(d)[0]!.parameters.merge_method = method);

@@ -17,7 +17,8 @@
       "git pull *",
       "pnpm install*",
       "pnpm test:e2e*",
-      "gh *"
+      "gh *",
+      "pnpm pr:queue *"
     ],
     "credentials": {
       "envVars": [
@@ -83,7 +84,8 @@
       "Write(/docs/github/**)",
       "Write(/packages/harness/**)",
       "Bash(pnpm install*)",
-      "Bash(pnpm test:e2e*)"
+      "Bash(pnpm test:e2e*)",
+      "Bash(pnpm pr:queue*)"
     ],
     "deny": [
       "Read(**/.env)",
