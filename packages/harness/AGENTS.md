@@ -21,7 +21,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `src/skills.ts`               | `checkSkills()`: skill frontmatter, sections, backticked repo paths exist.                    |
 | `src/mcp.ts`                  | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                               |
 | `src/credentials.ts`          | `TOKEN_SHAPES` and `scanCredentials()`. `mcp.ts` takes its prefixes from here.                |
-| `src/guardrails.ts`           | `checkGuardrails()`: sandbox and permission rules in `.claude/settings.json`.                 |
+| `src/guardrails.ts`           | `checkGuardrails()`: sandbox, permission rules and `env` in `.claude/settings.json`.          |
 | `src/context-budget.ts`       | `checkContextBudget()`: root `AGENTS.md` size cap; skills and agents never re-read it.        |
 | `src/agent-setup.ts`          | `checkBootstrap()`, `checkReadmePrompt()`: `bootstrap.md` and its README prompt.              |
 | `src/sandbox.ts`              | `copyRepo()`: throwaway copy of the repo (no `.git`, linked `node_modules`).                  |
@@ -62,7 +62,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/slice-sizing.md` → `test/slice-size.test.ts`, `test/slice-sizing.test.ts` (scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)
 - `docs/specs/template-sync.md` → `test/template-sync.test.ts`, `test/skills.test.ts` (script: `scripts/template-sync.mjs`; skill: `port-template`)
 - `docs/specs/session-per-slice.md` → `test/session-per-slice.test.ts` (checker: `src/handoffs.ts`; skills: `implement-spec`, `open-pr`)
-- `docs/specs/context-budget.md` → `test/context-budget.test.ts` (checker: `src/context-budget.ts`)
+- `docs/specs/context-budget.md` → `test/context-budget.test.ts` (checkers: `src/context-budget.ts`, `src/guardrails.ts`)
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
 
 ## Gotchas

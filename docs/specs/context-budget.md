@@ -61,6 +61,7 @@ Slices 3 and 4 are mostly moved lines, which count twice (deletion and addition)
 - Do cloud threads in a claude.ai project load `.claude/rules/`? → default: assume yes (rules are memory, not settings); AC-5 checks it locally, and a cloud thread checks it once with `/context` or by asking for a rule's content. If not, the moved text stays reachable by path from the `AGENTS.md` pointer.
 - Cap value. → default: 16,000 bytes (about 4,000 tokens, half of today). 12,000 is possible but would cut rules the agents use every task.
 - Auto-compact at 50%. → default: 50. Lower wastes window on short tasks; higher lets the context crowd before the handoff rule fires.
+- **Proposed deviation, not confirmed by the product owner** (2026-12-23, slice 2): `.claude/settings.json` also sets `autoCompactWindow` to `300000`, so sessions should compact near 150K tokens. Why: Claude Code's docs say the override is a percentage of the auto-compact window, and that setting it on native 1M models outside cloud sessions raises that window from 400K to 1M. So 50 alone should compact near 500K, later than the default (about 367K). The numbers come from the docs, not a live session. No criterion or test covers this key. → default: keep it. To decline, delete the key, this item and the window note in the `Auto-compact threshold` Limits row.
 
 ## Decisions
 
