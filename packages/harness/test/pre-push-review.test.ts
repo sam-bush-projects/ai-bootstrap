@@ -17,18 +17,18 @@ function subsection(text: string, heading: string): string {
 }
 
 describe("pre-push-review", () => {
-  it("AC-9: AGENTS.md Hooks has review-record and review-gate rows, and Known gaps names AI_BOOTSTRAP_REVIEW_GATE=off", () => {
+  it("AC-9: AGENTS.md Hooks has review-record and review-gate rows, and Known gaps in .claude/rules/hooks.md names AI_BOOTSTRAP_REVIEW_GATE=off", () => {
     const agents = read("AGENTS.md");
     const hooks = tableUnder(agents, "Hooks").map((row) => row.Hook);
     expect(hooks).toContain("`review-record`");
     expect(hooks).toContain("`review-gate`");
 
-    const section = sectionText(agents, "Hooks");
-    const start = section.indexOf("- Known gaps");
-    const end = section.indexOf("- Fixtures:");
-    expect(start, "a `- Known gaps` bullet in the Hooks section").toBeGreaterThan(-1);
+    const rules = read(".claude/rules/hooks.md");
+    const start = rules.indexOf("- Known gaps");
+    const end = rules.indexOf("- Fixtures:");
+    expect(start, "a `- Known gaps` bullet in .claude/rules/hooks.md").toBeGreaterThan(-1);
     expect(end, "a `- Fixtures:` bullet after it").toBeGreaterThan(start);
-    expect(section.slice(start, end)).toContain("AI_BOOTSTRAP_REVIEW_GATE=off");
+    expect(rules.slice(start, end)).toContain("AI_BOOTSTRAP_REVIEW_GATE=off");
   });
 
   it("AC-9: open-pr says the push is gated by review-gate and that a fix after the review needs a new review", () => {

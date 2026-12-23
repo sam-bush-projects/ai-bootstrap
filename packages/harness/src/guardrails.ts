@@ -199,13 +199,6 @@ function permissionProblems(permissions: unknown): string[] {
   return problems;
 }
 
-/** The auto-compact override is optional here, but a present value must be the agreed one. */
-function envProblems(env: unknown): string[] {
-  const key = "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE";
-  if (!isObject(env) || !(key in env) || env[key] === "50") return [];
-  return [`env.${key} must be the string "50", got ${JSON.stringify(env[key])}`];
-}
-
 /**
  * Checks the text of `.claude/settings.json` against the guardrails spec.
  * Returns one problem per broken rule, each naming its key. An empty list
@@ -219,9 +212,5 @@ export function checkGuardrails(settingsText: string): string[] {
     return [`settings.json: not valid JSON (${(error as Error).message})`];
   }
   if (!isObject(settings)) return ["settings.json: must be a JSON object"];
-  return [
-    ...sandboxProblems(settings.sandbox),
-    ...permissionProblems(settings.permissions),
-    ...envProblems(settings.env),
-  ];
+  return [...sandboxProblems(settings.sandbox), ...permissionProblems(settings.permissions)];
 }

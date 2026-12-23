@@ -114,10 +114,6 @@ const LIMIT_PATTERNS: Record<string, (text: string, n: number) => boolean> = {
   },
   "Conflict autofix PRs per run": (text, n) => new RegExp(`MAX_PRS = ${n}(?![0-9])`).test(text),
   "AGENTS.md size": (text, n) => new RegExp(`AGENTS\\.md size: ${n}(?![0-9])`).test(text),
-  "Auto-compact threshold": (text, n) => {
-    const settings = JSON.parse(text) as { env?: Record<string, unknown> };
-    return settings.env?.["CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"] === String(n);
-  },
 };
 
 /** The file a "Set in" cell names: its first backticked path, or AGENTS.md for "this file". */
@@ -220,7 +216,7 @@ describe("guardrails", () => {
     expect(ignores?.[1]).toMatch(new RegExp(`["']${escape(".claude/worktrees/")}["']`));
   });
 
-  it("AC-8: AGENTS.md Guardrails section names the sandbox, rules, worktree rule and secret scanning command; Status lists guardrails", () => {
+  it("AC-8: AGENTS.md Guardrails section, with .claude/rules/guardrails.md, names the sandbox, rules, worktree rule and secret scanning command; Status lists guardrails", () => {
     const agents = read("AGENTS.md");
     const section = sectionText(agents, "Guardrails");
     expect(section.trim(), "Guardrails section exists").not.toBe("");
@@ -240,8 +236,21 @@ describe("guardrails", () => {
       "security_and_analysis",
       "secret_scanning_push_protection",
     ];
-    const missing = required.filter((text) => !section.includes(text));
-    expect(missing, "texts missing from the Guardrails section").toEqual([]);
+    // What every task needs stays in AGENTS.md; the rest may live in the rule file it names.
+    const always = [
+      "sandbox",
+      "worktree",
+      "claude --worktree",
+      "pnpm install",
+      "git switch --no-track",
+      "git commit -a",
+      ".claude/rules/guardrails.md",
+    ];
+    const missingHere = always.filter((text) => !section.includes(text));
+    expect.soft(missingHere, "texts missing from the Guardrails section").toEqual([]);
+    const both = `${section}\n${read(".claude/rules/guardrails.md")}`;
+    const missing = required.filter((text) => !both.includes(text));
+    expect(missing, "texts missing from the section and its rule file").toEqual([]);
 
     const exists = sectionText(agents, "Status")
       .split("\n")

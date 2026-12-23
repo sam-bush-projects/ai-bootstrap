@@ -54,16 +54,19 @@ describe("merge-main-before-push", () => {
     ).toBe(true);
   });
 
-  it("AC-4: AGENTS.md says review-gate denies a branch behind origin/main, and its Known gaps name the stale local ref", () => {
+  it("AC-4: AGENTS.md says review-gate denies a branch behind origin/main, and Known gaps in .claude/rules/hooks.md name the stale local ref", () => {
     const agents = read("AGENTS.md");
     const row = tableUnder(agents, "Hooks").find((r) => r.Hook === "`review-gate`");
     expect(row, "a `review-gate` row in the Hooks table").toBeDefined();
     expect(row!.Does).toMatch(/behind `origin\/main`/);
 
-    const section = sectionText(agents, "Hooks");
-    const start = section.indexOf("- Known gaps (review-gate");
-    expect(start, "a `- Known gaps (review-gate…` bullet in the Hooks section").toBeGreaterThan(-1);
-    const rest = section.slice(start + 1);
+    const rules = read(".claude/rules/hooks.md");
+    const start = rules.indexOf("- Known gaps (review-gate");
+    expect(
+      start,
+      "a `- Known gaps (review-gate…` bullet in .claude/rules/hooks.md",
+    ).toBeGreaterThan(-1);
+    const rest = rules.slice(start + 1);
     const next = rest.search(/\n- /);
     const gaps = next === -1 ? rest : rest.slice(0, next);
     expect(gaps).toMatch(/stale/i);
