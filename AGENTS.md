@@ -54,6 +54,7 @@ pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; e
 | `scripts/retro-collect.mjs`        | Weekly retro data from `gh api`, behind `pnpm retro:collect`. See Learning loop.      |
 | `scripts/setup-check.mjs`          | Checks the human setup ledger against GitHub, behind `pnpm setup:check`.              |
 | `scripts/pr-conflicts.mjs`         | Conflicts with other open PRs, behind `pnpm pr:conflicts` and `pr-conflicts.yml`.     |
+| `scripts/merge-tree.mjs`           | In-memory merge checks with `git merge-tree`, used by `pr-conflicts.mjs`.             |
 | `scripts/slice-size.mjs`           | Core lines and specs touched by a change, behind `pnpm slice:size`.                   |
 | `scripts/core-lines.mjs`           | The core-lines rule and the Limits reader, shared by `slice-size` and `specs.ts`.     |
 | `.github/workflows/retro.yml`      | Opens the weekly `Retro: week of <date>` issue. See Learning loop.                    |
