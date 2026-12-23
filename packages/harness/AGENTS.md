@@ -53,7 +53,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/pre-push-review.md` → `test/hooks-review.test.ts`, `test/hooks-config.test.ts`, `test/hooks-launcher.test.ts`, `test/pre-push-review.test.ts` (hooks: `review-record`, `review-gate`)
 - `docs/specs/cross-pr-conflicts.md` → `test/pr-conflicts.test.ts`, `test/cross-pr-conflicts.test.ts` (script: `scripts/pr-conflicts.mjs`; workflow: `.github/workflows/pr-conflicts.yml`; skill: `open-pr`)
 - `docs/specs/agent-queue.md` → `test/pr-queue.test.ts`, `test/pr-queue-docs.test.ts`, edits in `test/pr-queue-edits.ts`, `test/hooks-merge.test.ts` (script: `scripts/pr-queue.mjs`; hook: `merge-guard`)
-- `docs/specs/conflict-autofix.md` → `test/conflict-autofix.test.ts`, `test/conflict-autofix-docs.test.ts` (script: `scripts/conflict-autofix.mjs`; workflow: `.github/workflows/conflict-autofix.yml`; skill: `open-pr`)
+- `docs/specs/conflict-autofix.md` → `test/conflict-autofix.test.ts`, `test/conflict-autofix-docs.test.ts`, `test/specs.test.ts` (checker: `src/specs.ts`; script: `scripts/conflict-autofix.mjs`; workflow: `.github/workflows/conflict-autofix.yml`; skill: `open-pr`)
 - `docs/specs/merge-main-before-push.md` → `test/hooks-review.test.ts`, `test/merge-main-before-push.test.ts` (hook: `review-gate`; skill: `open-pr`)
 - `docs/specs/model-selection.md` → `test/models.test.ts` (checker: `src/models.ts`; file: `docs/models.md`)
 - `docs/specs/mcp.md` → `test/mcp.test.ts`, `test/mcp-config.test.ts` (checker: `src/mcp.ts`)

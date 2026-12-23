@@ -40,8 +40,8 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
    - check each slice against the size signs in `docs/specs/README.md`, then split or merge it, or say in its Slices row why it stays;
    - each slice stays within the target (`Core lines per slice`) and `Acceptance criteria per slice` in `AGENTS.md` Limits; split one that doesn't.
 8. Write **Open questions**, each with a default that applies if nobody answers. Write **Dependencies**.
-9. Add a row to the index in `docs/specs/README.md` with status `draft`.
-10. Run `pnpm format`, then `pnpm check`. The spec index test fails if the row and the file disagree; the slice check fails on a bad Slices table.
+9. Add a row to the index in `docs/specs/README.md` with status `draft`, in slug order, on one line with single spaces around cells and no padding.
+10. Run `pnpm format`, then `pnpm check`. The spec index test fails if the row and the file disagree, or the row is out of slug order or padded; the slice check fails on a bad Slices table.
 11. Ask the human to approve. Show:
     - the spec path and a one-paragraph summary;
     - the Slices table, so the human approves the slice order and slice 1;
