@@ -66,31 +66,9 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | session-per-slice      | AC-7        | Next spec's 2+ slices, each in a new session, after merge                    | pending                                             |
 | cross-pr-conflicts     | AC-6        | Two open PRs that conflict, `pr-conflicts` workflow run, after merge         | pending                                             |
 | cross-pr-conflicts     | AC-8        | The queue on (row above) and two scratch PRs, after merge                    | pending                                             |
-| agent-setup            | AC-4        | `curl` of the raw `bootstrap.md` URL, after merge                            | done 2026-12-17                                     |
-| agent-setup            | AC-5        | A fresh Claude Code session in an empty folder                               | done 2026-12-17                                     |
-| template-sync          | AC-8        | job-alerts' port merged and its `template-sync` label (row above)            | pending                                             |
-| model-selection        | AC-5        | One slice built in a local session on Opus, after slice 1 merges             | pending                                             |
-| agent-queue            | AC-7        | A green PR the human asked to queue, in a cloud thread, after slice 3 merges | pending                                             |
-| Spec                   | Criterion   | Needs                                                                        | State                                               |
-| ---------------------- | ----------- | ---------------------------------------------------------------------        | --------------------------------------------------- |
-| hooks                  | AC-13       | A local session on `main` with the hooks loaded                              | done 2026-12-13                                     |
-| mcp                    | AC-6        | A local session with `GITHUB_MCP_PAT` set                                    | done 2026-12-13                                     |
-| pr-loop                | AC-8 case 4 | The CI reviewer turned on (row above)                                        | pending; skip while the reviewer is off             |
-| pr-loop                | AC-9        | The ruleset applied from the file                                            | done 2026-12-13                                     |
-| guardrails             | AC-9        | A local sandboxed session (the `claude` VM)                                  | done 2026-12-13 except step 8 (pending)             |
-| guardrails             | AC-10       | Secret scanning and push protection on                                       | done 2026-12-13                                     |
-| learning-loop          | AC-11       | `retro` label, `gh workflow run retro.yml`                                   | done 2026-12-13                                     |
-| learning-loop          | AC-12       | A retro run with the `retro` skill                                           | done 2026-12-13 (`docs/retros/2026-W50.md`, PR #19) |
-| setup-check            | AC-7        | `pnpm setup:check` where `gh` is signed in, after merge                      | done 2026-12-13: 5 ok, 0 fail, exit 0               |
-| vertical-slices        | AC-12       | `pnpm retro:collect` where `gh` is signed in, after merge                    | failed 2026-12-16 (PR 24 at 441 core lines)         |
-| pre-push-review        | AC-10       | A local session on the `claude` VM with the hooks loaded                     | done 2026-12-16                                     |
-| agent-commits          | AC-5        | `pnpm retro:collect` after merge, `gh` signed in                             | done 2026-12-16                                     |
-| merge-main-before-push | AC-5        | A local session on the `claude` VM with the hooks loaded, after merge        | pending                                             |
-| session-per-slice      | AC-7        | Next spec's 2+ slices, each in a new session, after merge                    | pending                                             |
-| cross-pr-conflicts     | AC-6        | Two open PRs that conflict, `pr-conflicts` workflow run, after merge         | pending                                             |
-| cross-pr-conflicts     | AC-8        | The queue on (row above) and two scratch PRs, after merge                    | pending                                             |
 | conflict-autofix       | AC-5        | The `conflict-autofix` rows above, then scratch PRs, after merge             | pending                                             |
 | agent-setup            | AC-4        | `curl` of the raw `bootstrap.md` URL, after merge                            | done 2026-12-17                                     |
 | agent-setup            | AC-5        | A fresh Claude Code session in an empty folder                               | done 2026-12-17                                     |
 | template-sync          | AC-8        | job-alerts' port merged and its `template-sync` label (row above)            | pending                                             |
 | model-selection        | AC-5        | One slice built in a local session on Opus, after slice 1 merges             | pending                                             |
+| agent-queue            | AC-7        | A green PR the human asked to queue, in a cloud thread, after slice 3 merges | pending                                             |

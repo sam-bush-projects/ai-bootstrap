@@ -76,13 +76,18 @@ Output:
 Product-owner decisions, dated.
 
 - 2026-12-23: Approved with both defaults: an agent queues only a PR the human asked to queue, never any green PR on its own; a PR with a check still running is refused.
-- 2026-12-23: Agent change after approval, for the human to confirm by merging this spec: three slices instead of two, because the closest existing script with its test is already 440 core lines, so the approved slice 1 (AC-1 to AC-5) would not fit. An ask from the project chat counts when the human's own message is attached.
+- 2026-12-23: Agent changes after that approval, for the human to confirm by merging this spec:
+  - Three slices instead of two: the closest existing script with its test is already 440 core lines, so the approved slice 1 (AC-1 to AC-5) would not fit.
+  - An ask holds only in the thread where it was made. The human's own project chat message counts when it is attached word for word.
+  - What stops an agent is narrower and defined: "a risk marked for the human" became a `Human setup` step due before the merge.
+  - The script refuses a PR that lacks a required approval, and says when auto-merge is already on for a PR that is not ready (AC-2, AC-4).
+  - The `merge` and `auto-merge` guard messages name `pnpm pr:queue` too (AC-6).
 
 ## Dependencies
 
 - cross-pr-conflicts slice 3 (merged): the `merge_group` trigger and the queue. Approving this spec replaces its line "agents still never merge or queue" for queueing only.
 - hooks (`merge-guard`), guardrails (`checkGuardrails()`), pr-loop (PR template).
-- context-budget: `AGENTS.md` has 164 bytes left under its 33,000 cap (2026-12-23), and its open slices edit the file too. This change rewrites the queue lines in place, and slice 2 trims as many bytes as it adds. It never raises the cap.
+- context-budget: `AGENTS.md` has 5 bytes left under its 33,000 cap (2026-12-23), and its open slices edit the file too. This change rewrites the queue lines in place, and slice 2 trims as many bytes as it adds. It never raises the cap.
 - Tests of earlier specs that pin what this spec changes, updated on purpose and listed under Risks in the slice's PR: the excluded commands in `guardrails.test.ts` (slice 2) and the list of kinds in `hooks-merge.test.ts` (slice 3). The PR template keeps the words `pr-loop.test.ts` requires.
 
 ## Live procedure results
