@@ -56,7 +56,7 @@ Risks: GraphQL is refused in cloud threads, so nothing can be queued from one be
 | --- | --------- | ---------------------------- | --- |
 | 1   | merged    | claude/project-thread-3eh1x0 | #75 |
 | 2   | merged    | claude/project-thread-l02947 | #80 |
-| 3   | in review | claude/project-thread-cdnvss |     |
+| 3   | in review | claude/project-thread-cdnvss | #82 |
 
 ## Next session
 
