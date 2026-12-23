@@ -31,6 +31,7 @@ export interface Agent {
   description: string;
   tools: string[];
   model: string;
+  effort: string;
   maxTurns: number;
   body: string;
 }
@@ -47,6 +48,7 @@ export function readAgent(path: string): Agent {
     description: String(data.description ?? "").trim(),
     tools,
     model: String(data.model ?? ""),
+    effort: String(data.effort ?? ""),
     maxTurns: Number(data.maxTurns),
     body,
   };

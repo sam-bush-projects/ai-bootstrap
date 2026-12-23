@@ -2,7 +2,8 @@
 name: planner
 description: Turns an approved spec into an implementation plan with an AC → test map. Use first, before any tests or code, when the main session has a spec with status approved. Read-only.
 tools: Read, Grep, Glob
-model: inherit
+model: opus
+effort: medium
 maxTurns: 30
 ---
 
