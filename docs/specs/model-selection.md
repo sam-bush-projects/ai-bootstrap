@@ -73,6 +73,7 @@ Starts with `Checked: YYYY-MM-DD`. Models are aliases (`opus`, `sonnet`, `haiku`
 
 - `docs/models.md: no Checked: YYYY-MM-DD line`
 - `docs/models.md: <runs>: model "<value>" is not opus, sonnet or haiku`
+- `docs/models.md: <runs>: effort "<value>" is not low, medium, high, xhigh or max`
 - `<file>: model "<found>" differs from docs/models.md ("<expected>")`, and the same for `effort`
 - `<file>: no row in docs/models.md`, for an agent, or a workflow that uses `anthropics/claude-code-action`
 - `docs/models.md: <runs>: file not found`
@@ -83,16 +84,15 @@ An absent value is shown as `none`: `reviewer.md: effort "none" differs from doc
 
 - `subagents` (2026-12-09): "every agent uses `model: inherit`". Replaced by the Agents table.
 - `pr-loop` (2026-12-10): "no `--model` flag", so that the template pins no ID that ages. An alias keeps that intent, so the flag is added.
+- `subagents` AC-1: "exactly" four agents exist. Slice 3 makes it the four build agents plus `Explore`: it adds a dated note to that spec, an `Explore` entry to `AGENT_RULES`, the change to the AC-1 test, and capital letters to the Limits row pattern in `limitsMaxTurns()`. Its new Limits row also needs a pattern in `LIMIT_PATTERNS` (`guardrails.test.ts`, guardrails AC-6).
 
 Slice 1 adds a dated note to both specs and changes the two test assertions that hold the old decisions (`agents.test.ts` AC-1, `pr-loop.test.ts` AC-4).
-
-- `subagents` AC-1: "exactly" four agents exist. Slice 3 makes it the four build agents plus `Explore`: it adds a dated note to that spec, an `Explore` entry to `AGENT_RULES`, the change to the AC-1 test, and capital letters to the Limits row pattern in `limitsMaxTurns()`.
 
 ## Acceptance criteria
 
 - **AC-1:** Given the repo, when `checkModels()` runs, then it returns no errors, and `docs/models.md` has the `Checked:` line and both tables, with a row for each of the four build agents and `ai-review.yml`. — `packages/harness/test/models.test.ts`
-- **AC-2:** Given a temp copy where `implementer.md` says `model: opus`, `reviewer.md` has no `effort`, one table row says `claude-opus-5-6`, one row names a missing file and the `Checked:` line is gone, when `checkModels()` runs, then it returns the matching error from Behaviour for each, naming the file or row. — same file
-- **AC-3:** Given a temp workflow that uses `anthropics/claude-code-action` with no `--model`, or with no row in the table, when `checkModels()` runs, then it returns an error naming the workflow; with a matching row, `--model` and `--effort` it returns none. — same file
+- **AC-2:** Given a temp copy where `implementer.md` says `model: opus`, `reviewer.md` has no `effort`, one table row says `claude-opus-5-6`, one says effort `hihg`, one row names a missing file and the `Checked:` line is gone, when `checkModels()` runs, then it returns the matching error from Behaviour for each, naming the file or row. — same file
+- **AC-3:** Given a temp workflow that uses `anthropics/claude-code-action` with no `--model`, with an `--effort` that differs from its row, or with no row in the table, when `checkModels()` runs, then it returns an error naming the workflow; with a matching row, `--model` and `--effort` it returns none. — same file
 - **AC-4:** Given `AGENTS.md`, `subagents.md` and `pr-loop.md`, then the Subagents section links `docs/models.md`, and both specs have a dated note naming `model-selection`. — same file
 - **AC-5 (live procedure):** Given slice 1 is merged, when a human runs one slice with `/implement-spec` in a local session on Opus and opens `/tasks` while `implementer` runs, then its row shows Sonnet; while `reviewer` runs, it shows Opus. — results recorded below after merge.
 - **AC-6:** Given `implement-spec`, then its Steps say to pass no `model` to an agent, except `opus` for the `implementer` or `test-writer` run that fixes blocking findings. — `models.test.ts`
