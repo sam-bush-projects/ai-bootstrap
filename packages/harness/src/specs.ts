@@ -9,13 +9,38 @@ export const SPEC_STATUSES = ["draft", "approved", "implemented", "superseded"] 
 const NOT_SPECS = new Set(["README.md", "_template.md"]);
 
 /**
+ * Rows in slug order (by code unit) with single spaces around cells, so that two
+ * PRs that each add a spec touch different lines. Reads the raw lines, because
+ * `tableUnder()` trims cells.
+ */
+function checkIndexRows(readme: string): string[] {
+  const errors: string[] = [];
+  let previous = "";
+  for (const line of sectionText(readme, "Index").split("\n")) {
+    const slug = /^\|\s*\[([^\]]+)\]/.exec(line)?.[1];
+    if (slug === undefined) continue;
+    if (/^\|\s{2}|\s{2}\||\|\s{2}|\s$/.test(line)) {
+      errors.push(`docs/specs/README.md: Index row ${slug} is padded (one space around each cell)`);
+    }
+    if (slug < previous) {
+      errors.push(
+        `docs/specs/README.md: Index rows must be in slug order (${slug} before ${previous})`,
+      );
+    }
+    previous = slug;
+  }
+  return errors;
+}
+
+/**
  * Checks that every spec in `specsDir` is listed in the README's Index table,
- * has a known status, and that the index status (its first word) matches the
- * frontmatter. Returns one message per problem; empty means consistent.
+ * has a known status, that the index status (its first word) matches the
+ * frontmatter, and that the Index rows are unpadded and in slug order.
+ * Returns one message per problem; empty means consistent.
  */
 export function checkSpecIndex(specsDir: string): string[] {
-  const errors: string[] = [];
   const readme = readFileSync(join(specsDir, "README.md"), "utf8");
+  const errors = checkIndexRows(readme);
   const indexStatus = new Map<string, string>();
   for (const row of tableUnder(readme, "Index")) {
     const slug = /\[([^\]]+)\]/.exec(row.Spec ?? "")?.[1];

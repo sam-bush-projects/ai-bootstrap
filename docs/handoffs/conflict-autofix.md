@@ -14,25 +14,35 @@ Approved 2026-12-22 by Sam (slice 1 only, with the spec amendment dated the same
   - `scripts/conflict-autofix.mjs` on top of `mergeTools`; `conflict:autofix` in `package.json`.
   - `.github/workflows/conflict-autofix.yml`: jobs `find` and `fix`. `fix` is skipped when the list is empty, sets `fail-fast: false`, and checks out with `persist-credentials: false`. The Claude step has `continue-on-error: true`. The last step labels only a PR that really conflicted, and checks the `origin/main` commit that this run merged. Branch, file names and the `pr` input reach shell steps only through `env`.
   - `AGENTS.md`, `docs/setup.md`, `open-pr` step 11 (label removal after the push), `packages/harness/AGENTS.md`, the spec index.
-- Slice 2 (AC-6, AC-7): not planned yet. Run the `planner` for slice 2.
+- Slice 2 (AC-6, AC-7), approved 2026-12-23 by Sam, about 200 core lines:
+  - Tests, all in a new `packages/harness/test/specs.test.ts`, `describe("conflict-autofix")`. AC-6: the real `docs/specs` passes; in a temp copy, two swapped rows give `docs/specs/README.md: Index rows must be in slug order (<smaller> before <larger>)`, and a padded row gives an error naming its slug. AC-7: a temp git repo (`cleanEnv()`) whose `main` has the real README; branches `a` and `b` each insert one row at its place in slug order, without re-sorting, and run the README through Prettier with the repo's config before committing (realigning the table is what conflicts today; one new slug is longer than every listed one). `git merge-tree --write-tree a b` exits 0; a control with two rows in the same gap exits 1. Also AC-7: the README Workflow and `write-spec` step 9 say "in slug order".
+  - `checkSpecIndex()` in `packages/harness/src/specs.ts` reports both, from the raw lines (`tableUnder()` trims cells). It compares slugs by code unit, not `localeCompare`.
+  - `docs/specs/README.md`: the rows sorted and unpadded under `<!-- prettier-ignore -->`, no status text changed.
+  - Docs: README Workflow step 2, `write-spec` steps 9 and 10, `packages/harness/AGENTS.md`.
+  - The slice 1 follow-ups (missing tests, spec text behind the 2026-12-22 decisions) are not in this slice.
 
 Risks: the Claude GitHub App may be refused a push that carries workflow changes (the PR then gets the label); a delete/modify conflict may end up labelled, because `git rm` isn't allowed; the app's push starting CI is unproven until AC-5.
 
 ## Slices
 
-| #   | State       | Branch                       | PR       |
-| --- | ----------- | ---------------------------- | -------- |
-| 1   | merged      | claude/project-thread-awc0g8 | #67, #69 |
-| 2   | not started |                              |          |
+| #   | State     | Branch                       | PR       |
+| --- | --------- | ---------------------------- | -------- |
+| 1   | merged    | claude/project-thread-awc0g8 | #67, #69 |
+| 2   | in review | claude/project-thread-x1z85g |          |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/conflict-autofix.md`, in a new session from latest main. Run the `planner` for slice 2 first.
+Every slice is built once slice 2 merges. Start line: `Finish docs/specs/conflict-autofix.md: slice 1 follow-ups and status`, in a new session from latest main. One PR:
 
-Read: the spec, this file, `packages/harness/src/specs.ts` (`checkSpecIndex()`), `docs/specs/README.md`. AC-5 passed on 2026-12-23 (results in the spec).
+- Set the spec and its index row to `implemented` (AC-5 passed on 2026-12-23, results in the spec).
+- Add the missing slice 1 tests: the `no-conflict-autofix` label, the `refs/` branch skip, the label-or-fail step and the secret-unset exit.
+- Bring the spec's Behaviour and Open questions in line with its 2026-12-22 decisions. Don't change the criteria.
+
+Read: the spec, this file, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml` and its two tests.
 
 Lessons:
 
 - `claude-code-action` accepts only `workflow_dispatch`, `repository_dispatch`, `schedule` and `workflow_run` as automation events. Check an action's docs for the event before a spec fixes its trigger.
 - `cross-pr-conflicts.test.ts` checks that the first `gh api` in `open-pr` step 11 follows the merge, so the label removal goes after the push.
 - Limits row names must not contain "CI reviewer" or "CI fix rounds": existing tests find rows by those words.
+- Compare slugs by code unit (`<`), not `localeCompare`, which may ignore hyphens and order `pr-loop` and `pre-push-review` the other way.
