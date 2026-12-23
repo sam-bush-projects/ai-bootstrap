@@ -13,6 +13,7 @@ import { delimiter, join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { sectionText, tableUnder } from "../src/markdown.js";
 import { repoRoot } from "../src/repo.js";
 
 const fixturesDir = join(import.meta.dirname, "fixtures/template-sync");
@@ -29,9 +30,14 @@ afterEach(() => {
 /**
  * A project directory with `docs/template-sync.md` (when `ledger` is given) and
  * a fake `gh` on PATH that logs each call's arguments, one JSON array per line.
- * The fake prints `[]`, or fails when `ghFails` is set.
+ * The fake prints `[]`, or fails when `ghFails` is set. A GET whose arguments
+ * contain a key of `replies` (first match wins) prints that value instead.
  */
-function project(ledger: string | undefined, ghFails = false) {
+function project(
+  ledger: string | undefined,
+  ghFails = false,
+  replies: Record<string, unknown> = {},
+) {
   const dir = mkdtempSync(join(tmpdir(), "template-sync-"));
   dirs.push(dir);
   if (ledger !== undefined) {
@@ -49,7 +55,10 @@ function project(ledger: string | undefined, ghFails = false) {
       `require("node:fs").appendFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(2)) + "\\n");`,
       ghFails
         ? `process.stderr.write("HTTP 403: Resource not accessible\\n"); process.exit(1);`
-        : `process.stdout.write(process.argv.includes("POST") ? JSON.stringify({ number: 7, html_url: "https://github.com/sam-bush-projects/job-alerts/issues/7" }) : "[]");`,
+        : [
+            `const hit = Object.entries(${JSON.stringify(replies)}).find(([k]) => process.argv.join(" ").includes(k));`,
+            `process.stdout.write(process.argv.includes("POST") ? JSON.stringify({ number: 7, html_url: "https://github.com/sam-bush-projects/job-alerts/issues/7" }) : JSON.stringify(hit ? hit[1] : []));`,
+          ].join("\n"),
     ].join("\n"),
   );
   chmodSync(fake, 0o755);
@@ -183,6 +192,26 @@ describe("template-sync", () => {
       expect(p.calls()).toEqual([]);
     });
 
+    it("AC-2: without --input it fetches the PR's files and lists them in the issue body", () => {
+      const merged = "2026-12-16T10:00:00Z";
+      const p = project(ledger, false, {
+        "/pulls/43/files": [{ filename: "scripts/x.mjs" }, { filename: "docs/specs/x.md" }],
+        "/pulls?": [{ number: 43, title: "Add x", merged_at: merged, updated_at: merged }],
+        "/issues?": [],
+        [`api repos/${UPSTREAM}`]: { default_branch: "main" },
+      });
+      const r = run(p, ["--open", "--repo", REPO]);
+      expect(r.status, detail(r)).toBe(0);
+      expect(
+        p.calls().some((c) => c.join(" ").includes(`repos/${UPSTREAM}/pulls/43/files`)),
+        "fetches the files",
+      ).toBe(true);
+      const [call] = posts(p);
+      const body = field(call ?? [], "body=") ?? "";
+      expect(body).toContain("- `scripts/x.mjs`");
+      expect(body).toContain("- `docs/specs/x.md`");
+    });
+
     it("AC-2: a POST that fails is one error line and exit 1", () => {
       const p = project(ledger, true);
       const r = run(p, openArgs("input-open.json"));
@@ -191,6 +220,25 @@ describe("template-sync", () => {
       expect(lines, detail(r)).toHaveLength(1);
       expect(lines[0], detail(r)).toMatch(/^template-sync: /);
     });
+  });
+
+  it("AC-7: AGENTS.md lists the command, the skill, the script, the workflow and the ledger", () => {
+    const agentsMd = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
+    expect(
+      sectionText(agentsMd, "Commands")
+        .split("\n")
+        .some((l) => l.startsWith("pnpm template:sync")),
+      "a Commands line starts with pnpm template:sync",
+    ).toBe(true);
+    expect(tableUnder(agentsMd, "Skills").map((r) => r.Skill)).toContain("`port-template`");
+    const paths = tableUnder(agentsMd, "Architecture map").map((r) => r.Path);
+    for (const path of [
+      "scripts/template-sync.mjs",
+      ".github/workflows/template-sync.yml",
+      "docs/template-sync.md",
+    ]) {
+      expect(paths, `Architecture map lists ${path}`).toContain(`\`${path}\``);
+    }
   });
 
   it("AC-5: the workflow runs daily with least privilege, v7 checkout, a timeout and no install", () => {

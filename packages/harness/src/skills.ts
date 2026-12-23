@@ -2,8 +2,18 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { headings, parseFrontmatter } from "./markdown.js";
 
-/** The five skills from docs/specs/skills.md (retro: docs/specs/learning-loop.md). */
-export const SKILL_NAMES = ["write-spec", "implement-spec", "add-package", "open-pr", "retro"];
+/** The skills from docs/specs/skills.md, plus retro (learning-loop) and port-template (template-sync). */
+export const SKILL_NAMES = [
+  "write-spec",
+  "implement-spec",
+  "add-package",
+  "open-pr",
+  "retro",
+  "port-template",
+];
+
+/** Paths a skill may name although only projects that copy the template have them. */
+const PROJECT_ONLY_PATHS = ["docs/template-sync.md"];
 
 /** The `##` sections every SKILL.md must have. */
 export const SKILL_SECTIONS = ["Read first", "Steps", "Never", "Stop and report if", "Report"];
@@ -78,6 +88,7 @@ export function checkSkills(skillsDir: string, root: string): string[] {
     }
 
     for (const path of new Set(repoPaths(body))) {
+      if (PROJECT_ONLY_PATHS.includes(path)) continue;
       if (!existsSync(join(root, path))) errors.push(`${dir}: missing file \`${path}\``);
     }
   }
