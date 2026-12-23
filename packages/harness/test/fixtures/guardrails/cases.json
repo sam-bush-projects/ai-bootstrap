@@ -32,11 +32,13 @@
   {
     "file": "excluded-extra-bash.json",
     "ruleWord": "excludedCommands",
+    "entry": "bash *",
     "note": "An extra excluded command: bash *."
   },
   {
     "file": "excluded-missing.json",
     "ruleWord": "excludedCommands",
+    "entry": "docker *",
     "note": "docker * is missing from the excluded commands."
   },
   {

@@ -15,6 +15,7 @@ export const EXCLUDED_COMMANDS = [
   "docker *",
   "pnpm test:e2e*",
   "gh *",
+  "pnpm pr:queue *",
 ];
 
 /** Variables hidden from sandboxed commands, each with `mode: "deny"`. */
@@ -61,6 +62,7 @@ export const ASK_RULES = [
   ...ASK_PATHS.map((p) => `Write(${p})`),
   "Bash(pnpm install*)",
   "Bash(pnpm test:e2e*)",
+  "Bash(pnpm pr:queue*)",
 ];
 
 export const DENY_RULES = [

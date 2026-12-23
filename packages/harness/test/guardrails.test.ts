@@ -135,6 +135,7 @@ const EXCLUDED = [
   "docker *",
   "pnpm test:e2e*",
   "gh *",
+  "pnpm pr:queue *",
 ];
 
 describe("guardrails", () => {

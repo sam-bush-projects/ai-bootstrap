@@ -11,6 +11,7 @@ import type { Data, Edit, Obj } from "./pr-queue-edits.js";
 const { PR, RULES, RUNS, STATUS, sha, ready } = edits;
 const { pr, both, approvals, reviews, check, runPages, required, runs, full, status } = edits;
 const { otherBase, fromFork, fromDeletedFork, byBot, noQueue } = edits;
+const { CCR, fails, graphqlError, cloud, putFails, headMoves, autoMergeOn, mergeMethod } = edits;
 const fixtures = join(import.meta.dirname, "fixtures/pr-queue");
 let dir: string;
 
@@ -59,6 +60,7 @@ function run(edit: Edit = () => {}, args = ["7", "--repo", "o/r"]) {
   const lines = `${r.stdout}${r.stderr}`.split("\n").filter(Boolean);
   return {
     ...r,
+    calls,
     writes,
     lines,
     detail: `status ${r.status}\n${r.stdout}${r.stderr}${calls.join("\n")}`,
@@ -73,6 +75,17 @@ function expectQueued(r: ReturnType<typeof run>) {
   for (const part of ["graphql", "enablePullRequestAutoMerge", "expectedHeadOid", "PR_node7", sha])
     expect(r.writes[0]).toContain(part);
 }
+
+/** The exact write attempts, in order: `graphql`, or the other call's arguments, sorted. */
+function expectAttempts(r: ReturnType<typeof run>, ...attempts: string[]) {
+  const made = r.writes.map((line) => {
+    const argv = JSON.parse(line) as string[];
+    return argv.includes("graphql") ? "graphql" : argv.slice(1).sort().join(" ");
+  });
+  expect(made, r.detail).toEqual(attempts);
+}
+const put = (method = "squash") =>
+  ["-X", "PUT", CCR, "-f", `merge_method=${method}`].sort().join(" ");
 
 function expectRefused(r: ReturnType<typeof run>, ...reasons: RegExp[]) {
   expect(r.status, r.detail).toBe(1);
@@ -176,10 +189,83 @@ describe("agent-queue", () => {
       `a gh error on ${path}`,
       both(approvals(1), reviews("a:APPROVED"), (d) => void delete d[path]),
     ]),
-  ])("stops before the write on %s", (_, edit) => {
+    ["unknown mergeability, auto-merge on", both(autoMergeOn, pr({ mergeable: null }))],
+  ])("AC-4: stops before the write on %s", (_, edit) => {
     const r = run(edit);
     expect(r.status, r.detail).toBe(2);
     expect(r.stderr, r.detail).toMatch(/^pr-queue: .+\n$/);
     expect(r.writes, r.detail).toEqual([]);
   });
+
+  it.each(["SQUASH", "REBASE"])("AC-4: GraphQL refused, queues by ccr/auto_merge (%s)", (m) => {
+    const r = run(both(cloud(), mergeMethod(m)));
+    expect(r.status, r.detail).toBe(0);
+    expect(r.stdout, r.detail).toBe(`pr-queue: queued #7 at ${sha.slice(0, 7)}\n`);
+    expectAttempts(r, "graphql", put(m.toLowerCase()));
+    expect(
+      r.calls.filter((c) => c.includes(`"${PR}"`)),
+      r.detail,
+    ).toHaveLength(2);
+  });
+
+  it.each<[string, Edit]>([
+    ["GraphQL refused", cloud()],
+    ["GraphQL rejects expectedHeadOid", graphqlError("Head branch was modified.")],
+    ["GraphQL rejects it with exit 0", graphqlError("Head branch was modified.", true)],
+    ["the PUT fails", putFails("Server Error (HTTP 500)")],
+  ])("AC-4: exits 1 when the head commit changed and %s", (name, edit) => {
+    // The PUT is only sent if the head still matches just before it, so it moves one read later.
+    const r = run(both(edit, headMoves(name === "the PUT fails" ? 3 : 2)));
+    expect(r.status, r.detail).toBe(1);
+    expect(r.lines, r.detail).toEqual(["pr-queue: not queued: head commit changed while checking"]);
+    // Refused GraphQL: the head is read again before the PUT, so none is sent.
+    expectAttempts(r, "graphql", ...(name === "the PUT fails" ? [put()] : []));
+  });
+
+  const queued = "Pull request is already in the merge queue";
+  it.each<[string, Edit, ...string[]]>([
+    ["auto-merge is on", autoMergeOn],
+    ["GraphQL says it is queued", graphqlError(queued), "graphql"],
+    ["GraphQL says so with exit 0", graphqlError(queued, true), "graphql"],
+    ["the PUT says it is queued", putFails(`${queued} (HTTP 422)`), "graphql", put()],
+  ])("AC-4: exits 0 and changes nothing when %s", (_, edit, ...attempts) => {
+    const r = run(edit);
+    expect(r.status, r.detail).toBe(0);
+    expect(r.stdout, r.detail).toBe("pr-queue: #7 is already queued or set to queue\n");
+    expectAttempts(r, ...attempts);
+  });
+
+  it("AC-4: a PR that is not ready, with auto-merge on, says a human must turn it off", () => {
+    const r = run(both(autoMergeOn, pr({ draft: true })));
+    expect(r.status, r.detail).toBe(1);
+    expect(r.lines, r.detail).toEqual([
+      expect.stringMatching(/^pr-queue: not queued: .*draft/),
+      "pr-queue: auto-merge is already on for #7, so GitHub may still queue it: a human must turn it off",
+    ]);
+    expectAttempts(r);
+  });
+
+  it.each<[string, Edit, string, ...string[]]>([
+    ["another GraphQL error", graphqlError("Not allowed here"), "Not allowed here", "graphql"],
+    ["the same with exit 0", graphqlError("Not allowed here", true), "Not allowed here", "graphql"],
+    ["a GraphQL 502", both(cloud(), fails("graphql", "(HTTP 502)")), "502", "graphql"],
+    ["a failed PUT", putFails("Server Error (HTTP 500)"), "500", "graphql", put()],
+  ])("AC-4: exits 2 on %s", (_, edit, error, ...attempts) => {
+    const r = run(edit);
+    expect(r.status, r.detail).toBe(2);
+    expect(r.stdout, r.detail).toBe("");
+    expect(r.stderr, r.detail).toMatch(/^pr-queue: .*PR page.*\n$/i);
+    expect(r.stderr, r.detail).toContain(error);
+    expectAttempts(r, ...attempts);
+  });
+
+  it.each([[""], ["0"], ["abc"], ["7 8"], ["7 --repo"], ["7 --repo x"]])(
+    'AC-4: exits 2 on the arguments "%s" without calling gh',
+    (args) => {
+      const r = run(undefined, args.split(" ").filter(Boolean));
+      expect(r.status, r.detail).toBe(2);
+      expect(r.stderr, r.detail).toMatch(/^pr-queue: .+\n$/);
+      expect(r.calls, r.detail).toEqual([]);
+    },
+  );
 });
