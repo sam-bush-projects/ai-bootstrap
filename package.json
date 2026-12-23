@@ -17,6 +17,7 @@
     "test:e2e": "pnpm -r --if-present run test:e2e",
     "conflict:autofix": "node scripts/conflict-autofix.mjs",
     "pr:conflicts": "node scripts/pr-conflicts.mjs",
+    "pr:queue": "node scripts/pr-queue.mjs",
     "retro:collect": "node scripts/retro-collect.mjs",
     "setup:check": "node scripts/setup-check.mjs",
     "slice:size": "node scripts/slice-size.mjs",
