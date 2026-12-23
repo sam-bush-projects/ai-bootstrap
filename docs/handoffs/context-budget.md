@@ -40,7 +40,7 @@ Risks: slice 2 has little headroom (about 450 bytes after slice 1); slices 3 and
 | #   | State       | Branch                       | PR  |
 | --- | ----------- | ---------------------------- | --- |
 | 1   | merged      | claude/project-thread-kch3dx | #61 |
-| 2   | in review   | claude/project-thread-6jzyqi |     |
+| 2   | in review   | claude/project-thread-6jzyqi | #70 |
 | 3   | not started |                              |     |
 | 4   | not started |                              |     |
 
@@ -53,7 +53,7 @@ Read: the spec, this file, `packages/harness/src/context-budget.ts`, `packages/h
 Lessons:
 
 - Every new Limits row needs a `LIMIT_PATTERNS` entry in `packages/harness/test/guardrails.test.ts` (guardrails AC-6), and its value in its Set in file: a `<Limit>: <value>` comment in code, the parsed value in JSON.
-- `AGENTS.md` is 32,743 bytes after slice 2, with a cap of 33,000. #68 and #69 also edit it and were open when slice 2 was built; whichever merges last may have to trim. Slice 3 lowers the cap to 24,000, so measure from latest main first.
-- Claude Code's docs (read 2026-12-23): `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` is a percentage of the auto-compact window, not of the model's context window. In local sessions on models with a native 1M window, setting it also raises the default window from 400K to 1M, so `50` alone compacts near 500K instead of near 367K. An `autoCompactWindow` in `.claude/settings.json` sets the window it applies to. That is outside AC-4; it was put to the human with slice 2's PR.
+- `AGENTS.md` is 32,836 bytes after slice 2 with main merged in, and the cap is 33,000. #69 also edits it and was open when slice 2 was built; whichever merges second may have to trim. Slice 3 lowers the cap to 24,000, so measure from latest main first.
+- `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` is a percentage of the auto-compact window, not of the model's context window (Claude Code docs, read 2026-12-23). Slice 2 therefore also sets `autoCompactWindow` to `300000`, a proposed deviation Sam has not confirmed (spec, Open questions). Check whether they confirmed or declined it before slice 3.
 - The checker exempts any line containing `(in context)`; the reviewer noted it as a known gap.
 - Before slice 3, verify in Claude Code's docs that `.claude/rules/*.md` files load by their `paths:` frontmatter.
