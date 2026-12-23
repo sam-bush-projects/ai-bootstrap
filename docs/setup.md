@@ -71,5 +71,5 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | agent-setup            | AC-5        | A fresh Claude Code session in an empty folder                               | done 2026-12-17                                     |
 | template-sync          | AC-8        | job-alerts' port merged and its `template-sync` label (row above)            | pending                                             |
 | model-selection        | AC-5        | One slice built in a local session on Opus, after slice 1 merges             | pending                                             |
-| agent-queue            | AC-7        | A green PR the human asked to queue, in a cloud thread, after slice 3 merges | pending                                             |
+| agent-queue            | AC-7        | A green PR the human asked to queue, in a cloud thread; the same for a draft | done 2026-12-23 (PRs 76, 79 and 82)                 |
 | context-budget         | AC-5        | Local `main`: `/context` before and after reading `merge-guard.mjs`          | pending                                             |
