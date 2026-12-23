@@ -16,7 +16,7 @@ The template does not choose models. All four agents say `model: inherit`, so th
 **In:**
 
 - `docs/models.md`: the only place models are chosen. One table for agents and CI jobs (checked), one for sessions a human starts (advice), and the date it was last checked.
-- `model` and `effort` in the four agent files, and `--model` in `ai-review.yml`, set from that table.
+- `model` and `effort` in the four agent files, and `--model` and `--effort` in `ai-review.yml`, set from that table.
 - `checkModels()` in `pnpm check`: fails when a file and the table disagree.
 - One escalation rule: the run that fixes a review's blocking findings uses Opus.
 - The PR body says which model ran each agent, so a retro can judge the choice.
@@ -59,13 +59,13 @@ Starts with `Checked: YYYY-MM-DD`. Models are aliases (`opus`, `sonnet`, `haiku`
 
 ### Rules
 
-- The main session passes no `model` when it starts an agent, because that would override the agent file. One exception: when a `reviewer` round has blocking findings, the `implementer` or `test-writer` run that fixes them gets `model: opus`. The limit of 2 review rounds does not change.
+- The main session passes no `model` or `effort` when it starts an agent, because either would override the agent file. One exception: when a `reviewer` round has blocking findings, the `implementer` or `test-writer` run that fixes them gets `model: opus`. The limit of 2 review rounds does not change.
 - The PR body's Commands run section has one line: `Models: planner opus, test-writer sonnet, implementer sonnet, reviewer opus; escalated: no`. An agent that did not run is left out.
 - The retro reads that line on flagged PRs. It re-checks `docs/models.md` when `Checked:` is more than 90 days old or a new model generation is out.
 
 ### `Explore`
 
-`.claude/agents/Explore.md` replaces Claude Code's built-in agent of the same name, which otherwise runs on the main session's model. It is read-only (Read, Grep, Glob), has `maxTurns: 20` with a Limits row, and reports paths with line numbers. It is not a step in the build order.
+`.claude/agents/Explore.md` replaces Claude Code's built-in agent of the same name, which otherwise runs on the main session's model (on Opus in a Fable session). Like the built-in, it skips `AGENTS.md`: its frontmatter sets `omitClaudeMd: true`. It is read-only (Read, Grep, Glob), has `maxTurns: 20` with a Limits row, and reports paths with line numbers. It is not a step in the build order.
 
 ### Checker
 
@@ -91,13 +91,13 @@ Slice 1 adds a dated note to both specs and changes the two test assertions that
 ## Acceptance criteria
 
 - **AC-1:** Given the repo, when `checkModels()` runs, then it returns no errors, and `docs/models.md` has the `Checked:` line and both tables, with a row for each of the four build agents and `ai-review.yml`. — `packages/harness/test/models.test.ts`
-- **AC-2:** Given a temp copy where `implementer.md` says `model: opus`, `reviewer.md` has no `effort`, one table row says `claude-opus-5-6`, one says effort `hihg`, one row names a missing file and the `Checked:` line is gone, when `checkModels()` runs, then it returns the matching error from Behaviour for each, naming the file or row. — same file
-- **AC-3:** Given a temp workflow that uses `anthropics/claude-code-action` with no `--model`, with an `--effort` that differs from its row, or with no row in the table, when `checkModels()` runs, then it returns an error naming the workflow; with a matching row, `--model` and `--effort` it returns none. — same file
+- **AC-2:** Given a temp copy where `implementer.md` says `model: opus`, `reviewer.md` has no `effort`, one table row says `claude-opus-5-6`, one says effort `hihg`, one row names a missing file, an extra agent file has no row and the `Checked:` line is gone, when `checkModels()` runs, then it returns the matching error from Behaviour for each, naming the file or row. — same file
+- **AC-3:** Given a temp workflow that uses `anthropics/claude-code-action` with no `--model`, with a `--model` or `--effort` that differs from its row, or with no row in the table, when `checkModels()` runs, then it returns an error naming the workflow; with a matching row, `--model` and `--effort` it returns none. — same file
 - **AC-4:** Given `AGENTS.md`, `subagents.md` and `pr-loop.md`, then the Subagents section links `docs/models.md`, and both specs have a dated note naming `model-selection`. — same file
 - **AC-5 (live procedure):** Given slice 1 is merged, when a human runs one slice with `/implement-spec` in a local session on Opus and opens `/tasks` while `implementer` runs, then its row shows Sonnet; while `reviewer` runs, it shows Opus. — results recorded below after merge.
 - **AC-6:** Given `implement-spec`, then its Steps say to pass no `model` to an agent, except `opus` for the `implementer` or `test-writer` run that fixes blocking findings. — `models.test.ts`
 - **AC-7:** Given the PR template and `open-pr`, then both have the `Models:` line under Commands run; given `retro`, then its Steps read that line on flagged PRs and re-check `docs/models.md` after 90 days or on a new model generation. — same file
-- **AC-8:** Given `.claude/agents/Explore.md`, when `checkAgents()` and `checkModels()` run, then both pass: it has `model: haiku`, only Read, Grep and Glob, the five required sections and a `maxTurns` equal to its Limits row; a copy with `Edit` or `Bash` fails. — `packages/harness/test/agents.test.ts`
+- **AC-8:** Given `.claude/agents/Explore.md`, when `checkAgents()` and `checkModels()` run, then both pass: it has `model: haiku`, `omitClaudeMd: true`, only Read, Grep and Glob, the five required sections and a `maxTurns` equal to its Limits row; a copy with `Edit` or `Bash` fails. — `packages/harness/test/agents.test.ts`
 
 ## Slices
 
@@ -159,7 +159,7 @@ Product-owner decisions, dated.
 
 ## Dependencies
 
-- `context-budget` slice 1 (PR #61, merged) caps the size of `AGENTS.md`, so slice 1 adds only one link line there, and slice 3 one Limits row.
+- `context-budget` slice 1 (PR #61, merged) caps the size of `AGENTS.md`, at 33,000 bytes, and about 350 were left on 2026-12-23. The edits there are small: slice 1 adds one line to Subagents, saying that `docs/models.md` sets each agent's model and the escalation rule (so slice 2 adds nothing); slice 3 adds one Limits row and names `Explore` in Subagents as outside the build order. No Architecture map row.
 - `evidence-based-recommendations` (PR #63, open) defines the options tables. Not needed to build this.
 
 ## Live procedure results
