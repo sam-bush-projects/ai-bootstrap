@@ -25,19 +25,23 @@ Then one port thread per project (job-alerts, Portfolio): script, workflow, ledg
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | merged      | claude/template-sync-slice-1 | #51 |
-| 2   | in review   | claude/project-thread-ks6adb |     |
-| 3   | not started |                              |     |
+| #   | State     | Branch                       | PR  |
+| --- | --------- | ---------------------------- | --- |
+| 1   | merged    | claude/template-sync-slice-1 | #51 |
+| 2   | merged    | claude/project-thread-ks6adb | #56 |
+| 3   | in review | claude/project-thread-wvh2hw |     |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/template-sync.md`, in a new session from latest main, after slice 2 merges.
+Every slice is built once slice 3 merges. What is left happens in the projects, one new session per repo, from that repo's latest default branch:
 
-Read: the spec, this file, `.claude/skills/retro/SKILL.md` (a skill with the five sections), `packages/harness/test/skills.test.ts`.
+Start line: `Port template-sync (docs/specs/template-sync.md in sam-bush-projects/ai-bootstrap) to job-alerts`. Then the same for Portfolio.
+
+Read: the spec, this file, `.claude/skills/port-template/SKILL.md`, `scripts/template-sync.mjs`, `.github/workflows/template-sync.yml`.
+
+Each port adds the script, workflow, skill and ledger (`Since:` = the last full sync; Portfolio 2026-12-13, job-alerts' date is found in its port), with its own spec. The human creates the label: `gh label create template-sync -R <owner>/<repo>`. After job-alerts' port merges, the maintainer runs AC-8, records the result in the spec and `docs/setup.md`, and the spec becomes `implemented`.
 
 Lessons:
 
 - Slice 1 split in two after it measured 665 core lines with the spec in it: land a spec in its own PR when the code is near the cap.
-- Slice 2 measured 247 core lines. Its review left two should-fix items for slice 3: add the workflow to the root `AGENTS.md` Architecture map and Status (with AC-7), and consider a fake-`gh` test of `--open` without `--input` (the files fetch from `/pulls/<n>/files` is only covered by AC-8).
+- `docs/specs/skills.md` AC-1 and AC-8 still say five skills; the tests now expect six. Amending that approved spec is a human decision and would be a second spec in slice 3's PR, so it needs its own small PR.

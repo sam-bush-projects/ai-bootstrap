@@ -33,7 +33,7 @@ Answers (defaults):
 3. Slice 3: the git-in-sandbox rules (no-track branch, push without `-u`, no `commit -a`, stash recovery) stay in `AGENTS.md` as a short list; only known gaps, launcher internals, unlock and cloud notes move.
 4. If slice 2 runs past 33000 bytes, tighten the Sessions wording; don't raise the cap.
 
-Risks: slice 2 has little headroom (about 210 bytes after slice 1); slices 3 and 4 edit other specs' tests (covered by the approval, listed under Risks); verify Claude Code's `.claude/rules` `paths:` frontmatter and settings `env` before slices 2 and 3.
+Risks: slice 2 has little headroom (about 450 bytes after slice 1); slices 3 and 4 edit other specs' tests (covered by the approval, listed under Risks); verify Claude Code's `.claude/rules` `paths:` frontmatter and settings `env` before slices 2 and 3.
 
 ## Slices
 
@@ -53,5 +53,5 @@ Read: the spec, this file, `packages/harness/src/context-budget.ts`, `packages/h
 Lessons:
 
 - Every new Limits row needs a `LIMIT_PATTERNS` entry in `packages/harness/test/guardrails.test.ts` (guardrails AC-6) and a `<Limit>: <value>` comment in its Set in file. Slice 2's `Auto-compact threshold` row needs both; plan the test edit for the test-writer.
-- `AGENTS.md` is 32,787 bytes after slice 1. Main grew it past the cap several times while slice 1 was open; slice 1 folded the `pr-conflicts.yml` map row into the `scripts/pr-conflicts.mjs` row and shortened the Status `Exists` line to fit. Slice 2 must trim as much as it adds, and any doc PR merged meanwhile can push main over the cap.
+- `AGENTS.md` is 32,548 bytes after slice 1. Main grew it past the cap several times while slice 1 was open; to fit, slice 1 folded the `pr-conflicts.yml` map row into the `scripts/pr-conflicts.mjs` row, shortened the Status `Exists` line, and dropped the Architecture map rows for files a later section already names (`.mcp.json`, `ai-review.yml`, the PR template, CODEOWNERS, the ruleset, settings, `retro-collect.mjs`, `retro.yml`). Slice 2 must trim as much as it adds, and any doc PR merged meanwhile can push main over the cap.
 - The checker exempts any line containing `(in context)`; the reviewer noted it as a known gap.
