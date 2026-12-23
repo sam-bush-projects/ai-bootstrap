@@ -137,7 +137,6 @@ Every cap on an agent run lives here. Change it here and where it is set, togeth
 | Conflict autofix job timeout                               | 15 min | `.github/workflows/conflict-autofix.yml`                  |
 | Conflict autofix PRs per run                               | 5      | `scripts/conflict-autofix.mjs`                            |
 | AGENTS.md size                                             | 27500  | `packages/harness/src/context-budget.ts` (bytes)          |
-| Auto-compact threshold                                     | 50%    | `.claude/settings.json` (of a 300000-token window)        |
 
 ## Subagents
 

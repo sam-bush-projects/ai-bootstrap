@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { dirname, join, matchesGlob } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { describe, expect, it } from "vitest";
-import { checkGuardrails } from "../src/guardrails.js";
 import { parseFrontmatter, sectionText, tableUnder } from "../src/markdown.js";
 import { repoRoot } from "../src/repo.js";
 
@@ -197,11 +196,10 @@ describe("context-budget", () => {
     expect(paths.some((glob) => matchesGlob(".claude/hooks/merge-guard.mjs", glob))).toBe(true);
   });
 
-  it("AC-4: Sessions names the three handoff triggers, Limits has the 50% threshold, and settings sets it as a string that checkGuardrails() accepts", () => {
+  it("AC-4: Sessions names the three handoff triggers, and nothing in settings or Limits makes auto-compaction fire early", () => {
     const agents = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
     const settingsText = readFileSync(join(repoRoot, ".claude/settings.json"), "utf8");
-    const settings = JSON.parse(settingsText) as { env?: Record<string, unknown> };
-    const key = "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE";
+    const settings = JSON.parse(settingsText) as Record<string, unknown>;
 
     // One Sessions rule: end at a handoff on any of the three triggers.
     const triggers = [
@@ -221,19 +219,17 @@ describe("context-budget", () => {
       )
       .toHaveLength(1);
 
-    const row = tableUnder(agents, "Limits").find((r) => r["Limit"] === "Auto-compact threshold");
-    expect.soft(row?.["Value"], "Limits row `Auto-compact threshold`").toBe("50%");
-
-    expect.soft(settings.env?.[key], `.claude/settings.json env.${key}`).toBe("50");
-    expect.soft(checkGuardrails(settingsText), "the real settings pass").toEqual([]);
-
-    // A wrong value or a number is rejected; settings without `env` still pass.
-    const withEnv = (env: unknown) => checkGuardrails(JSON.stringify({ ...settings, env }));
-    for (const bad of ["80", 50]) {
-      expect
-        .soft(withEnv({ [key]: bad }), `env.${key} ${JSON.stringify(bad)} is rejected`)
-        .toEqual([expect.stringContaining(key)]);
-    }
-    expect.soft(withEnv(undefined), "no env key").toEqual([]);
+    // Sessions stay short instead: Claude Code's default auto-compaction is only the last resort.
+    expect.soft(Object.keys(settings), "settings.json").not.toContain("autoCompactWindow");
+    expect
+      .soft(Object.keys((settings["env"] as object | undefined) ?? {}), "settings.json env")
+      .not.toContain("CLAUDE_AUTOCOMPACT_PCT_OVERRIDE");
+    const limits = tableUnder(agents, "Limits").map((r) => r["Limit"] ?? "");
+    expect
+      .soft(
+        limits.filter((l) => /auto-?compact/i.test(l)),
+        "Limits rows",
+      )
+      .toEqual([]);
   });
 });

@@ -22,7 +22,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `src/skills.ts`               | `checkSkills()`: skill frontmatter, sections, backticked repo paths exist.                    |
 | `src/mcp.ts`                  | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                               |
 | `src/credentials.ts`          | `TOKEN_SHAPES` and `scanCredentials()`. `mcp.ts` takes its prefixes from here.                |
-| `src/guardrails.ts`           | `checkGuardrails()`: sandbox, permission rules and `env` in `.claude/settings.json`.          |
+| `src/guardrails.ts`           | `checkGuardrails()`: sandbox and permission rules in `.claude/settings.json`.                 |
 | `src/context-budget.ts`       | `checkContextBudget()`: `AGENTS.md` size cap and re-reads; `.claude/rules/` `paths:`.         |
 | `src/agent-setup.ts`          | `checkBootstrap()`, `checkReadmePrompt()`: `bootstrap.md` and its README prompt.              |
 | `src/sandbox.ts`              | `copyRepo()`: throwaway copy of the repo (no `.git`, linked `node_modules`).                  |

@@ -114,10 +114,6 @@ const LIMIT_PATTERNS: Record<string, (text: string, n: number) => boolean> = {
   },
   "Conflict autofix PRs per run": (text, n) => new RegExp(`MAX_PRS = ${n}(?![0-9])`).test(text),
   "AGENTS.md size": (text, n) => new RegExp(`AGENTS\\.md size: ${n}(?![0-9])`).test(text),
-  "Auto-compact threshold": (text, n) => {
-    const settings = JSON.parse(text) as { env?: Record<string, unknown> };
-    return settings.env?.["CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"] === String(n);
-  },
 };
 
 /** The file a "Set in" cell names: its first backticked path, or AGENTS.md for "this file". */
