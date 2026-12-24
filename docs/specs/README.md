@@ -67,7 +67,7 @@ Too small:
 | [agent-setup](agent-setup.md) | harness | root, harness | implemented |
 | [commit-conventions](commit-conventions.md) | harness | root, harness | approved (AC-7 pending after merge) |
 | [conflict-autofix](conflict-autofix.md) | harness | root, harness | implemented |
-| [context-budget](context-budget.md) | harness | root, harness | approved (AC-5 pending after merge) |
+| [context-budget](context-budget.md) | harness | root, harness | implemented |
 | [cross-pr-conflicts](cross-pr-conflicts.md) | harness | root, harness | approved (AC-6, AC-8 pending after merge) |
 | [evidence-based-recommendations](evidence-based-recommendations.md) | harness | root, harness | approved |
 | [fast-feedback](fast-feedback.md) | harness | root, harness | implemented |
