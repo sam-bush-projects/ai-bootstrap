@@ -45,7 +45,10 @@ export const ALLOW_RULES = [
   "Bash(git branch -r)",
 ];
 
-/** Paths whose edits ask first: the files that steer the harness. */
+/**
+ * Paths whose edits ask first: the files that steer the harness. `Edit(path)` covers every
+ * built-in file-editing tool; Claude Code never matches a `Write(path)` rule.
+ */
 const ASK_PATHS = [
   "/.claude/**",
   "/.github/workflows/**",
@@ -59,14 +62,13 @@ const ASK_PATHS = [
 
 export const ASK_RULES = [
   ...ASK_PATHS.map((p) => `Edit(${p})`),
-  ...ASK_PATHS.map((p) => `Write(${p})`),
   "Bash(pnpm install*)",
   "Bash(pnpm test:e2e*)",
   "Bash(pnpm pr:queue*)",
 ];
 
 export const DENY_RULES = [
-  ...["Read", "Edit", "Write"].flatMap((tool) => [`${tool}(**/.env)`, `${tool}(**/.env.*)`]),
+  ...["Read", "Edit"].flatMap((tool) => [`${tool}(**/.env)`, `${tool}(**/.env.*)`]),
   "Bash(gh pr merge*)",
   "Bash(gh pr review*--approve*)",
   "Bash(git push --force*)",
