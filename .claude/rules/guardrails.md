@@ -25,8 +25,9 @@ Sandbox (`sandbox`):
 Permission rules (`permissions`):
 
 - `allow`: `pnpm check`, `pnpm format`, `pnpm test`, `pnpm lint`, `pnpm typecheck`, read-only git (`status`, `diff`, `log`, `show`), and exactly `git branch`, `git branch --show-current`, `git branch -a`, `git branch -r`.
-- `ask`: Edit and Write on `.claude/**`, `.github/workflows/**`, `.mcp.json`, `AGENTS.md`, `CLAUDE.md`, `scripts/**`, `docs/github/**`, `packages/harness/**`; and `pnpm install*`, `pnpm test:e2e*`, `pnpm pr:queue*`.
-- `deny`: Read, Edit and Write on `.env` and `.env.*` anywhere; `gh pr merge`, `gh pr review --approve`, force-push, and a push that names `main` or `master` as the target.
+- `Edit(path)` rules cover every built-in file-editing tool, Write included; Claude Code never matches a `Write(path)` rule and warns about it at startup.
+- `ask`: Edit on `.claude/**`, `.github/workflows/**`, `.mcp.json`, `AGENTS.md`, `CLAUDE.md`, `scripts/**`, `docs/github/**`, `packages/harness/**`; and `pnpm install*`, `pnpm test:e2e*`, `pnpm pr:queue*`.
+- `deny`: Read and Edit on `.env` and `.env.*` anywhere; `gh pr merge`, `gh pr review --approve`, force-push, and a push that names `main` or `master` as the target.
 - `disableBypassPermissionsMode: "disable"`: `--dangerously-skip-permissions` is refused.
 - `.env.example` is blocked too: deny beats allow. A project that needs it narrows the deny rule in settings and in `checkGuardrails()`.
 
@@ -55,6 +56,6 @@ Known gaps:
 - A bare `git push` may not match `git push *`, so it may run sandboxed. Use `git push origin <branch>`.
 - Excluded commands run repo or dependency code without the sandbox, with tokens visible and no network fence: `pnpm install` (lifecycle scripts), `pnpm test:e2e` (any `*.e2e.test.ts`), `gh`, `git push`/`fetch`/`pull`, `docker`, `pnpm pr:queue` (`scripts/pr-queue.mjs`).
 - On the cloud route, `pnpm pr:queue` misses a push between its last read and the queue call.
-- `ask` covers Edit and Write only. A Bash write (`sed -i AGENTS.md`) is not prompted; the sandbox still limits it to the repo.
+- `ask` covers the file-editing tools only. A Bash write (`sed -i AGENTS.md`) is not prompted; the sandbox still limits it to the repo.
 - The CI reviewer runs with the sandbox off, so nothing fences its writes: its allowed `git diff`/`log`/`show` accept `--output=<path>`, and its Read tool can read `/proc/self/environ` (the tokens). Only same-repository PRs run it; PR text can still carry prompt injection. Same for `conflict-autofix`, whose token can also write.
 - The credential scan ignores a token right after a letter, digit, `+`, `/`, `_` or `-`, so base64 hashes in `pnpm-lock.yaml` don't match. A token in a URL path (`https://ghp_…@github.com`) is missed; GitHub push protection (AC-10) is the backstop.
