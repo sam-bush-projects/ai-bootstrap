@@ -106,15 +106,16 @@ function checkPush(args, currentBranch) {
   return undefined;
 }
 
-/** gh flags before the subcommand that take a value in the next word. */
+/** gh flags before a subcommand that take a value in the next word. */
 const GH_VALUE_FLAGS = new Set(["-R", "--repo", "--hostname"]);
 
 /**
- * The gh arguments from the subcommand on: global flags such as `-R <repo>`,
- * `--repo <repo>` and `--repo=<repo>` are skipped, like git's `-C`.
+ * The gh arguments from the next subcommand on: flags such as `-R <repo>`,
+ * `--repo <repo>` and `--repo=<repo>` are skipped, like git's `-C`. gh takes
+ * them before `pr` and between `pr` and `merge`.
  * @param {string[]} args
  */
-function skipGhGlobalFlags(args) {
+function skipGhFlags(args) {
   let j = 0;
   while (j < args.length) {
     const a = /** @type {string} */ (args[j]);
@@ -131,11 +132,12 @@ function skipGhGlobalFlags(args) {
  * @returns {Kind | undefined}
  */
 function checkGh(args) {
-  if (args[0] === "pr" && args[1] === "merge") {
-    return args.some((a) => a === "--auto" || a.startsWith("--auto=")) ? "auto-merge" : "merge";
+  const [sub, ...rest] = args[0] === "pr" ? skipGhFlags(args.slice(1)) : [];
+  if (sub === "merge") {
+    return rest.some((a) => a === "--auto" || a.startsWith("--auto=")) ? "auto-merge" : "merge";
   }
-  if (args[0] === "pr" && args[1] === "review") {
-    return args.some((a) => a === "--approve" || a === "-a") ? "approve" : undefined;
+  if (sub === "review") {
+    return rest.some((a) => a === "--approve" || a === "-a") ? "approve" : undefined;
   }
   if (args[0] === "api") {
     for (const [kind, pattern] of API_PATTERNS) {
@@ -156,7 +158,7 @@ function checkCommand(words, currentBranch) {
   if (name === undefined) return undefined;
   const program = name.split("/").pop();
 
-  if (program === "gh") return checkGh(skipGhGlobalFlags(args));
+  if (program === "gh") return checkGh(skipGhFlags(args));
 
   if (program === "git") {
     const sub = gitSubcommand(args);
