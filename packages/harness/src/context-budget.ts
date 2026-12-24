@@ -86,7 +86,7 @@ function ruleProblems(root: string, agentsMd: string): string[] {
   return errors;
 }
 
-// AGENTS.md size: 27500 (AGENTS.md Limits; the checker reads it from there).
+// AGENTS.md size: 18000 (AGENTS.md Limits; the checker reads it from there).
 /**
  * Checks what every session loads (spec: docs/specs/context-budget.md): root
  * `AGENTS.md` stays within its `AGENTS.md size` Limits row (bytes), no skill

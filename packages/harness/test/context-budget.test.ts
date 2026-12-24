@@ -178,12 +178,13 @@ describe("context-budget", () => {
     expect(errors[0]).toContain("AGENTS.md");
   });
 
-  it("AC-3: the repo's Hooks and Guardrails sections name their rule files, which pass the check", async () => {
+  it("AC-3: the repo's Hooks, Guardrails and Pull requests sections name their rule files, which pass the check", async () => {
     const checkContextBudget = await load();
     const agents = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
     for (const [section, path] of [
       ["Hooks", ".claude/rules/hooks.md"],
       ["Guardrails", ".claude/rules/guardrails.md"],
+      ["Pull requests", ".claude/rules/pr.md"],
     ] as const) {
       expect.soft(existsSync(join(repoRoot, path)), `${path} exists`).toBe(true);
       expect.soft(sectionText(agents, section), `AGENTS.md ${section}`).toContain(path);
@@ -194,6 +195,22 @@ describe("context-budget", () => {
     const hooks = readFileSync(join(repoRoot, ".claude/rules/hooks.md"), "utf8");
     const paths = parseFrontmatter(hooks).data["paths"] as string[];
     expect(paths.some((glob) => matchesGlob(".claude/hooks/merge-guard.mjs", glob))).toBe(true);
+
+    // The pull request detail loads with the files it is about.
+    const pr = readFileSync(join(repoRoot, ".claude/rules/pr.md"), "utf8");
+    const prPaths = parseFrontmatter(pr).data["paths"] as string[];
+    for (const file of [
+      ".github/workflows/ci.yml",
+      ".github/pull_request_template.md",
+      "docs/github/ruleset-main.json",
+    ]) {
+      expect
+        .soft(
+          prPaths.some((glob) => matchesGlob(file, glob)),
+          `pr.md paths match ${file}`,
+        )
+        .toBe(true);
+    }
   });
 
   it("AC-4: Sessions names the three handoff triggers, and nothing in settings or Limits makes auto-compaction fire early", () => {
@@ -231,5 +248,19 @@ describe("context-budget", () => {
         "Limits rows",
       )
       .toEqual([]);
+  });
+
+  it("AC-6: the AGENTS.md size row is at most 18000, AGENTS.md has fewer than 200 lines, and the check passes", async () => {
+    const checkContextBudget = await load();
+    const agents = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
+
+    const cap = tableUnder(agents, "Limits").find((r) => r["Limit"] === "AGENTS.md size")?.[
+      "Value"
+    ];
+    expect.soft(cap, "the AGENTS.md size row is a plain integer").toMatch(/^\d+$/);
+    expect.soft(Number(cap), "AGENTS.md size cap").toBeLessThanOrEqual(18000);
+    const lines = agents.replace(/\n$/, "").split("\n").length;
+    expect.soft(lines, "AGENTS.md lines").toBeLessThan(200);
+    expect(checkContextBudget(repoRoot)).toEqual([]);
   });
 });

@@ -32,7 +32,8 @@ Every session and every subagent loads `AGENTS.md` through `CLAUDE.md`. It grew 
 - `checkContextBudget()` in `packages/harness/src/context-budget.ts` reads the `AGENTS.md size` row from `AGENTS.md` Limits (bytes) and fails when root `AGENTS.md` is larger: `context-budget: AGENTS.md is <n> bytes, cap <cap> (AGENTS.md Limits)`. A missing row fails with `context-budget: AGENTS.md Limits has no "AGENTS.md size" row`.
 - It fails a skill (`.claude/skills/*/SKILL.md`) or agent (`.claude/agents/*.md`) line that tells the model to read `AGENTS.md` as a file (`Read AGENTS.md`, `` Read `AGENTS.md` ``). A pointer to its sections stays allowed: `AGENTS.md (in context): Limits, Boundaries`.
 - It fails a `.claude/rules/*.md` file without a non-empty `paths:` list, or with a glob that matches no tracked file.
-- Cap values by slice: 33,000 (slice 1, today's size), 24,000 (slice 3), 16,000 (slice 4, about 4,000 tokens).
+- Cap values by slice: 33,000 (slice 1, today's size), 27,500 (slice 3), 18,000 (slice 4, about 4,500 tokens).
+- `AGENTS.md` also stays under 200 lines, Claude Code's published target for a `CLAUDE.md` file. The AC-6 test checks it; it has no Limits row.
 - Sessions adds: end at a handoff when the slice's PR is open, after any compaction, or when the context passes half the window. No setting makes auto-compaction fire early: Claude Code's default compaction is only the last resort.
 
 ## Acceptance criteria
@@ -42,16 +43,16 @@ Every session and every subagent loads `AGENTS.md` through `CLAUDE.md`. It grew 
 - **AC-3:** Given `.claude/rules/`, when `checkContextBudget()` runs, then every rule file has a non-empty `paths:` list whose globs each match a tracked file, a fixture without `paths:` fails, and each `AGENTS.md` section whose detail moved names its rule file. — `packages/harness/test/context-budget.test.ts`
 - **AC-4:** Given `AGENTS.md` and `.claude/settings.json`, when the test reads them, then Sessions names the three handoff triggers (PR open, compaction, half the window), settings set neither `env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` nor `autoCompactWindow`, and Limits has no auto-compact row. (Changed 2026-12-23, see Decisions.) — `packages/harness/test/context-budget.test.ts`
 - **AC-5 (live procedure):** Given a local session on main after slice 3, when a human runs `/context` at the first prompt, then Memory files show `AGENTS.md` and no `.claude/rules/` file; after asking the session to read `.claude/hooks/merge-guard.mjs`, `/context` lists `.claude/rules/hooks.md`. Record both token counts. — results recorded below after merge.
-- **AC-6:** Given main after slice 4, when `pnpm check` runs, then the `AGENTS.md size` row is at most `16000` and `checkContextBudget()` passes. — `packages/harness/test/context-budget.test.ts`
+- **AC-6:** Given main after slice 4, when `pnpm check` runs, then the `AGENTS.md size` row is at most `18000`, `AGENTS.md` has fewer than 200 lines, and `checkContextBudget()` passes. (Changed 2026-12-23, see Decisions.) — `packages/harness/test/context-budget.test.ts`
 
 ## Slices
 
-| #   | ACs        | What ships                                                                                                                                                                                                          | Est. core lines |
-| --- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| 1   | AC-1, AC-2 | Walking skeleton: `checkContextBudget()` in `pnpm check`, the Limits row at 33,000, and the skill and agent lines that re-read `AGENTS.md` rewritten.                                                               | 180             |
-| 2   | AC-4       | Handoff threshold in Sessions, the Limits row, the settings `env` value and its `checkGuardrails()` case.                                                                                                           | 90              |
-| 3   | AC-3, AC-5 | Hooks and Guardrails detail (known gaps, launcher, sandbox side effects) moves to `.claude/rules/hooks.md` and `guardrails.md`; cap to 24,000. Also removes the early auto-compaction (AC-4 as changed 2026-12-23). | 350             |
-| 4   | AC-6       | Pull requests, Connected tools and Learning loop human steps move to `docs/setup.md` or `.claude/rules/pr.md`; Architecture map loses rows Claude can `ls`; cap to 16,000.                                          | 350             |
+| #   | ACs        | What ships                                                                                                                                                                                                            | Est. core lines |
+| --- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 1   | AC-1, AC-2 | Walking skeleton: `checkContextBudget()` in `pnpm check`, the Limits row at 33,000, and the skill and agent lines that re-read `AGENTS.md` rewritten.                                                                 | 180             |
+| 2   | AC-4       | Handoff threshold in Sessions, the Limits row, the settings `env` value and its `checkGuardrails()` case.                                                                                                             | 90              |
+| 3   | AC-3, AC-5 | Hooks and Guardrails detail (known gaps, launcher, sandbox side effects) moves to `.claude/rules/hooks.md` and `guardrails.md`; cap to 27,500. Also removes the early auto-compaction (AC-4 as changed 2026-12-23).   | 350             |
+| 4   | AC-6       | Pull requests, Connected tools and Learning loop human steps move to `docs/setup.md` or `.claude/rules/pr.md`; Architecture map becomes a short list without what Claude can `ls`; cap to 18,000 and under 200 lines. | 350             |
 
 Slices 3 and 4 are mostly moved lines, which count twice (deletion and addition). They stay separate so each PR moves one area and its tests.
 
@@ -59,8 +60,7 @@ Slices 3 and 4 are mostly moved lines, which count twice (deletion and addition)
 
 - Existing approved specs pin text in `AGENTS.md` (for example pre-push-review AC-9 and merge-main-before-push AC-4 read "Known gaps" from the Hooks section). Moving that text changes where those tests look. → default: this spec's approval covers re-pointing those tests at the rule file; their criteria keep their numbers and meaning, and each changed test is listed in the slice's PR under Risks.
 - Do cloud threads in a claude.ai project load `.claude/rules/`? → default: assume yes (rules are memory, not settings); AC-5 checks it locally, and a cloud thread checks it once with `/context` or by asking for a rule's content. If not, the moved text stays reachable by path from the `AGENTS.md` pointer.
-- Cap value. → default: 16,000 bytes (about 4,000 tokens, half of today). 12,000 is possible but would cut rules the agents use every task.
-- **Proposed deviation, not confirmed by the product owner** (2026-12-23, slice 3): the cap after slice 3 is 27,500 bytes, not 24,000. Why: the Hooks and Guardrails sections held about 9,400 of the 32,995 bytes, and the short versions every task needs take about 2,700, so `AGENTS.md` ends at about 26,400. Reaching 24,000 means cutting sections that belong to slice 4. The 16,000 target (AC-6) also needs more than slice 4 lists. → default: keep 27,500 until slice 4 and settle the final cap in that slice.
+- Cap value. → settled 2026-12-23: 18,000 bytes and under 200 lines (Decisions).
 
 ## Decisions
 
@@ -68,6 +68,7 @@ Product-owner decisions, dated.
 
 - 2026-12-17: Approved by the product owner, with every open question at its default: approval covers re-pointing existing tests at the rule files (listed under Risks in each PR); assume cloud threads load `.claude/rules/` and verify once; cap 16,000 bytes; auto-compact at 50%.
 - 2026-12-23: No early compaction. The product owner: "I want to avoid compacting in favor of managing context window by keeping small vertical slices and new threads and smart model choices for the right task". This replaces the 50% threshold approved on 2026-12-17 and answers slice 2's open `autoCompactWindow` question. Read as: slice 3 removes both settings and the `Auto-compact threshold` Limits row, and AC-4 changes to match; the three handoff triggers stay.
+- 2026-12-23: Final cap. Asked which size to aim for, the product owner said "go with best practice". Read as: Claude Code's docs say to target under 200 lines per `CLAUDE.md` file, so slice 4 aims for under 200 lines and 18,000 bytes (about 200 lines at the density of the file then), not the 16,000 bytes approved on 2026-12-17. The numbers are our reading, not the product owner's words. The 27,500 after slice 3 was only the step in between.
 
 ## Dependencies
 

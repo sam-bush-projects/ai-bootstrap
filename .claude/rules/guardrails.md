@@ -14,7 +14,7 @@ Detail behind the Guardrails section of `AGENTS.md`, which keeps the worktree an
 
 Sandbox (`sandbox`):
 
-- `enabled: true`, `failIfUnavailable: true`, `allowUnsandboxedCommands: false`. Fails closed: Claude Code exits at startup if the sandbox can't start. On Linux it needs `bubblewrap` and `socat`. Exceptions, sandbox off: the CI reviewer and the `conflict-autofix` job (see Pull requests in `AGENTS.md`).
+- `enabled: true`, `failIfUnavailable: true`, `allowUnsandboxedCommands: false`. Fails closed: Claude Code exits at startup if the sandbox can't start. On Linux it needs `bubblewrap` and `socat`. Exceptions, sandbox off: the CI reviewer and the `conflict-autofix` job (see `.claude/rules/pr.md`).
 - Shell commands write only in the repo and the temp directory. There is no `allowWrite` entry.
 - Network allowlist (`network.allowedDomains`): `registry.npmjs.org`, `github.com`, `api.github.com`, `*.githubusercontent.com`. Any other host prompts the human.
 - Excluded commands run outside the sandbox, but still pass the permission rules and the hooks: `git push *`, `git fetch *`, `git pull *`, `pnpm install*`, `docker *`, `pnpm test:e2e*`, `gh *`, `pnpm pr:queue *`.

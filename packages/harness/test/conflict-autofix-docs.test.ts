@@ -241,15 +241,15 @@ describe("conflict-autofix", () => {
     }
   });
 
-  it("AC-4: package.json and AGENTS.md name the script, the workflow, the three caps and the fork rule", () => {
+  it("AC-4: package.json and AGENTS.md (Commands, Architecture map, Limits) name the script, the workflow and the three caps; .claude/rules/pr.md has the fork rule", () => {
     const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
     expect(pkg.scripts["conflict:autofix"]).toBe(`node ${SCRIPT}`);
     const agents = read("AGENTS.md");
     const commands = sectionText(agents, "Commands");
     expect(commands).toContain(SCRIPT);
     expect(commands).toMatch(/conflict-autofix(\.yml| workflow)/);
-    const paths = tableUnder(agents, "Architecture map").map((r) => r.Path);
-    expect(paths).toEqual(expect.arrayContaining([`\`${SCRIPT}\``, `\`${WORKFLOW}\``]));
+    const map = sectionText(agents, "Architecture map");
+    for (const path of [SCRIPT, WORKFLOW]) expect(map).toContain(`\`${path}\``);
     const limits = tableUnder(agents, "Limits").filter((r) =>
       r.Limit?.startsWith("Conflict autofix"),
     );
@@ -258,7 +258,7 @@ describe("conflict-autofix", () => {
       ["Conflict autofix job timeout", "15 min", `\`${WORKFLOW}\``],
       ["Conflict autofix PRs per run", "5", `\`${SCRIPT}\``],
     ]);
-    const lines = sectionText(agents, "Pull requests").split("\n");
+    const lines = read(".claude/rules/pr.md").split("\n");
     const bullet = lines.find((l) => l.includes("conflict-autofix.yml"));
     for (const rule of [/merge commit/i, /same-repo/i, /never[^.]*fork|fork[^.]*never/i])
       expect(bullet).toMatch(rule);

@@ -278,23 +278,29 @@ describe("pr-loop", () => {
     expect(checks["strict_required_status_checks_policy"]).toBe(true);
   });
 
-  it("AC-7: AGENTS.md Pull requests section and the CI reviewer Limits row", () => {
+  it("AC-7: AGENTS.md Pull requests section with .claude/rules/pr.md, the ruleset command in docs/setup.md, and the CI reviewer Limits row", () => {
     const agentsMd = read("AGENTS.md");
     const section = sectionText(agentsMd, "Pull requests");
-    for (const text of [
-      TEMPLATE,
-      "ai-review.yml",
-      ".github/CODEOWNERS",
-      "gh api -X POST repos/sbush92/ai-bootstrap/rulesets --input docs/github/ruleset-main.json",
-      ".claude/",
-      "base branch",
-      "in session",
-      "`ai-review` label",
-      "CLAUDE_CODE_OAUTH_TOKEN",
-    ]) {
+    for (const text of [TEMPLATE, "in session", ".claude/rules/pr.md"]) {
       expect(section, `Pull requests names ${text}`).toContain(text);
     }
     expect(section.toLowerCase()).toMatch(/every check has\s+(\*\*)?finished/);
+
+    // The rest is in the section or in the rule file it points to.
+    const detail = `${section}\n${read(".claude/rules/pr.md")}`;
+    for (const text of [
+      "ai-review.yml",
+      ".github/CODEOWNERS",
+      "loads `.claude/`",
+      "base branch",
+      "`ai-review` label",
+      "CLAUDE_CODE_OAUTH_TOKEN",
+    ]) {
+      expect(detail, `Pull requests or pr.md names ${text}`).toContain(text);
+    }
+    expect(read("docs/setup.md"), "docs/setup.md has the ruleset command").toContain(
+      "gh api -X POST repos/sbush92/ai-bootstrap/rulesets --input docs/github/ruleset-main.json",
+    );
 
     const row = ciReviewerLimit(agentsMd);
     expect(row, "Limits has a CI reviewer row").toBeDefined();
