@@ -54,6 +54,27 @@
       "tool_input": { "command": "gh --repo=o/r pr review 3 --approve" },
       "kind": "approve"
     },
+    { "tool_name": "Bash", "tool_input": { "command": "gh pr -R o/r merge 3" }, "kind": "merge" },
+    {
+      "tool_name": "Bash",
+      "tool_input": { "command": "gh pr --repo=o/r merge 3" },
+      "kind": "merge"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": { "command": "gh pr -Ro/r merge 3 --auto" },
+      "kind": "auto-merge"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": { "command": "gh pr -R o/r review 3 --approve" },
+      "kind": "approve"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": { "command": "gh -R o/r pr --repo o/r review 3 -a" },
+      "kind": "approve"
+    },
     {
       "tool_name": "Bash",
       "tool_input": { "command": "git push origin main" },
@@ -123,6 +144,11 @@
       "tool_input": { "command": "gh api repos/o/r/pulls -f title=t -f head=h -f base=main" }
     },
     { "tool_name": "Bash", "tool_input": { "command": "gh pr view 3" } },
+    { "tool_name": "Bash", "tool_input": { "command": "gh pr -R o/r view 3" } },
+    {
+      "tool_name": "Bash",
+      "tool_input": { "command": "gh pr -R o/r review 3 --comment -b merge" }
+    },
     { "tool_name": "Bash", "tool_input": { "command": "gh label list" } },
     {
       "tool_name": "Bash",

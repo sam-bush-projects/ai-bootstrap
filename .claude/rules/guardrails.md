@@ -51,7 +51,7 @@ gh api -X PATCH "repos/{owner}/{repo}" -f "security_and_analysis[secret_scanning
 
 Known gaps:
 
-- `gh pr review -a` (the short approve flag) is not denied.
+- `gh pr review -a` (the short approve flag) is not denied. Nor are merge and approve with a flag before the subcommand (`gh -R o/r pr merge 1`, `gh pr -R o/r merge 1`). `merge-guard` catches these.
 - Pushes to `main` written as `refs/heads/main`, or with options after the refspec, are not denied. `merge-guard` still catches the forms it knows.
 - A bare `git push` may not match `git push *`, so it may run sandboxed. Use `git push origin <branch>`.
 - Excluded commands run repo or dependency code without the sandbox, with tokens visible and no network fence: `pnpm install` (lifecycle scripts), `pnpm test:e2e` (any `*.e2e.test.ts`), `gh`, `git push`/`fetch`/`pull`, `docker`, `pnpm pr:queue` (`scripts/pr-queue.mjs`).
