@@ -42,16 +42,16 @@ Risks: slice 2 has little headroom (about 450 bytes after slice 1); slices 3 and
 
 ## Slices
 
-| #   | State     | Branch                       | PR  |
-| --- | --------- | ---------------------------- | --- |
-| 1   | merged    | claude/project-thread-kch3dx | #61 |
-| 2   | merged    | claude/project-thread-6jzyqi | #70 |
-| 3   | merged    | claude/project-thread-55su6v | #74 |
-| 4   | in review | claude/project-thread-i0pzcz |     |
+| #   | State  | Branch                       | PR  |
+| --- | ------ | ---------------------------- | --- |
+| 1   | merged | claude/project-thread-kch3dx | #61 |
+| 2   | merged | claude/project-thread-6jzyqi | #70 |
+| 3   | merged | claude/project-thread-55su6v | #74 |
+| 4   | merged | claude/project-thread-i0pzcz | #86 |
 
 ## Next session
 
-Start line: none. Slice 4 is the last slice. Once it merges, only AC-5 is left: a human runs `/context` in a local session (row in `docs/setup.md`), then the spec becomes `implemented`.
+Start line: none. Every slice is merged and AC-5 is recorded in the spec, which is `implemented`.
 
 Lessons:
 
@@ -59,7 +59,7 @@ Lessons:
 - `commit-conventions` AC-4 (not built) wants the `follow-up` match described in the `AGENTS.md` Learning loop section, which is now one paragraph. About 600 bytes are free, so add a clause there.
 - Sam doesn't want early compaction (2026-12-23). Slice 3 removed `autoCompactWindow`, `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` and their Limits row. Keep sessions short with handoffs instead.
 - A rule file fails the check unless its `paths:` globs match tracked files and `AGENTS.md` names it, so `git add` a new rule file before `pnpm check` if a glob covers it.
-- `paths:` rules load when Claude reads, writes or edits a matching file, or views one with `cat` or `head`; not after `sed -i` (Claude Code docs, 2026-12-23).
+- `paths:` rules load when Claude reads, writes or edits a matching file, or views one with `cat` or `head`; not after `sed -i` (Claude Code docs, 2026-12-23). `/context` doesn't list them; an `InstructionsLoaded` hook does (AC-5).
 - The checker's `*.md` matches only at the root, and it rejects a leading `/`; Claude Code is looser on both.
 - Every new Limits row needs a `LIMIT_PATTERNS` entry in `packages/harness/test/guardrails.test.ts`, and its value in its Set in file.
 - Prettier pads table cells to the widest cell, so one long cell costs bytes on every row.
