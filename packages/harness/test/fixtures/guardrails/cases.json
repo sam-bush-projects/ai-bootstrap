@@ -95,7 +95,7 @@
   {
     "file": "ask-missing-workflows.json",
     "ruleWord": ".github/workflows/**",
-    "note": "Edit and Write on /.github/workflows/** are missing from ask."
+    "note": "Edit(/.github/workflows/**) is missing from ask."
   },
   {
     "file": "ask-extra.json",

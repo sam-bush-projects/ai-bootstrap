@@ -1,6 +1,6 @@
 # Guardrails fixtures
 
-Hand-written `.claude/settings.json` files for `checkGuardrails()` in `packages/harness/src/guardrails.ts`. Written on 2026-12-10, and amended the same day after the PR review, for `docs/specs/guardrails.md` (AC-2). Nothing here was recorded from a live session.
+Hand-written `.claude/settings.json` files for `checkGuardrails()` in `packages/harness/src/guardrails.ts`. Written on 2026-12-10, amended the same day after the PR review and on 2026-12-24 (`Write(path)` rules removed), for `docs/specs/guardrails.md` (AC-2). Nothing here was recorded from a live session.
 
 | Path         | What it is                                                                               | Criteria |
 | ------------ | ---------------------------------------------------------------------------------------- | -------- |
@@ -12,7 +12,7 @@ Hand-written `.claude/settings.json` files for `checkGuardrails()` in `packages/
 Every `bad/*.json` file starts from the blocks the spec's Behaviour section gives, then makes one change (its `note` in `cases.json`). The base is:
 
 - `sandbox`: `enabled: true`, `failIfUnavailable: true`, `allowUnsandboxedCommands: false`, `network.allowedDomains`, `excludedCommands`, and `credentials.envVars` as a list of `{ "name": "<VAR>", "mode": "deny" }`.
-- `permissions`: `disableBypassPermissionsMode: "disable"`, `allow` (with the four exact `git branch` rules, no `git branch*`), `ask` (Edit and Write on `/<path>`, plus `Bash(pnpm install*)` and `Bash(pnpm test:e2e*)`) and `deny`.
+- `permissions`: `disableBypassPermissionsMode: "disable"`, `allow` (with the four exact `git branch` rules, no `git branch*`), `ask` (Edit on `/<path>`, plus `Bash(pnpm install*)` and `Bash(pnpm test:e2e*)`) and `deny`.
 
 The fixtures omit the `hooks` block; the checker ignores it.
 
