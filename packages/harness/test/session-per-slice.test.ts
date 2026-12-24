@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { sectionText, tableUnder } from "../src/markdown.js";
+import { sectionText } from "../src/markdown.js";
 import { repoRoot } from "../src/repo.js";
 
 /** The checker under test. Loaded per test, so each test fails on its own. */
@@ -137,7 +137,7 @@ describe("session-per-slice", () => {
     );
   });
 
-  it("AC-3: AGENTS.md has a Sessions section and a docs/handoffs/ map row", () => {
+  it("AC-3: AGENTS.md has a Sessions section, and its Architecture map section names docs/handoffs/", () => {
     const agents = read("AGENTS.md");
     const sessions = sectionText(agents, "Sessions");
     expect(sessions.trim(), "AGENTS.md has a `## Sessions` section").not.toBe("");
@@ -153,11 +153,9 @@ describe("session-per-slice", () => {
       /summari[sz]ed[^.\n]{0,80}\b(finish|write|end)|\b(finish|write|end)\b[^.\n]{0,80}summari[sz]ed/i,
     );
 
-    const rows = tableUnder(agents, "Architecture map");
-    expect(
-      rows.some((r) => (r["Path"] ?? "").includes("docs/handoffs/")),
-      "Architecture map has a docs/handoffs/ row",
-    ).toBe(true);
+    expect(sectionText(agents, "Architecture map"), "Architecture map").toContain(
+      "`docs/handoffs/`",
+    );
   });
 
   it("AC-4: a handoff's slice table must match the spec's slices, use the four states, have one in progress at most, and name a branch for in review", async () => {

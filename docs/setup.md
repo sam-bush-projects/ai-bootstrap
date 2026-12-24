@@ -41,8 +41,31 @@ Merge queue notes:
 | Sandbox dependencies (Linux)                       | `sudo apt-get install -y bubblewrap socat`                                                                                                                                     | `command -v bwrap socat`                                                       | done on the `claude` VM                                                            |
 | Ubuntu 24.04+: let `bwrap` create user namespaces  | Give `bwrap` an AppArmor profile with `userns` (Ubuntu's [user namespace restriction](https://discourse.ubuntu.com/t/understanding-apparmor-user-namespace-restriction/58007)) | In a sandboxed Claude session, `git status` works                              | done on the `claude` VM                                                            |
 | Cloud environment, single-repo sessions            | Add `apt-get install -y bubblewrap socat` to the environment's setup script                                                                                                    | A new cloud session on `main` starts                                           | not needed for claude.ai project threads, which don't load `.claude/settings.json` |
-| GitHub MCP token                                   | `read -rs GITHUB_MCP_PAT && export GITHUB_MCP_PAT` in the shell that starts Claude Code (token scopes in `AGENTS.md`, Connected tools)                                         | `/mcp` in Claude Code shows `github` connected                                 | done 2026-12-13                                                                    |
+| GitHub MCP token                                   | `read -rs GITHUB_MCP_PAT && export GITHUB_MCP_PAT` in the shell that starts Claude Code (scopes: GitHub MCP token, below)                                                      | `/mcp` in Claude Code shows `github` connected                                 | done 2026-12-13                                                                    |
 | Remove an unexpected `.claude/settings.local.json` | Delete it if you didn't create it: it can auto-approve MCP servers                                                                                                             | `ls .claude/settings.local.json` fails                                         | check on each machine                                                              |
+
+## GitHub MCP token
+
+- A fine-grained personal access token, for this repository only, with read-only permissions: Metadata, Contents, Issues, Pull requests, Actions.
+- Load it into the shell that starts Claude Code:
+
+  ```sh
+  read -rs GITHUB_MCP_PAT && export GITHUB_MCP_PAT
+  ```
+
+- Never put the token in a file: not `.mcp.json`, not a dotfile, not `~/.bashrc`, not shell history.
+- One exception (product owner, 2026-12-13): a token file outside every repo, such as `~/.config/claude-mcp/github-token`, read by a `claude` shell function at launch. It needs `chmod 600`, and the human's `~/.claude/settings.json` must deny reading it:
+
+  ```json
+  {
+    "permissions": { "deny": ["Read(~/.config/claude-mcp/**)"] },
+    "sandbox": { "filesystem": { "denyRead": ["~/.config/claude-mcp/"] } }
+  }
+  ```
+
+  Excluded commands (`gh`, `git push`, …) run outside the sandbox and can still read it.
+
+- Without `GITHUB_MCP_PAT` the server does not connect; the rest of the session works. Cloud sessions have no token and use `gh` as before.
 
 ## Pending live procedures
 

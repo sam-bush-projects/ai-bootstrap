@@ -60,10 +60,9 @@ describe("cross-pr-conflicts", () => {
     expect(sectionText(agents, "Commands"), "Commands names the script").toContain(
       "scripts/pr-conflicts.mjs",
     );
-    const row = tableUnder(agents, "Architecture map").find((r) =>
-      r.Path?.includes("scripts/pr-conflicts.mjs"),
+    expect(sectionText(agents, "Architecture map"), "Architecture map").toContain(
+      "`scripts/pr-conflicts.mjs`",
     );
-    expect(row, "an Architecture map row for `scripts/pr-conflicts.mjs`").toBeDefined();
   });
 
   it("AC-5: pr-conflicts.yml triggers, concurrency, permissions, timeout, checkout, script, fork skip, no pnpm/npm", () => {
@@ -178,11 +177,11 @@ describe("cross-pr-conflicts", () => {
     expect(row?.Step).toMatch(/optional/i);
   });
 
-  it("AC-7: AGENTS.md Pull requests names ruleset-merge-queue.json and says only org-owned repos can use it", () => {
-    const line = sectionText(read("AGENTS.md"), "Pull requests")
+  it("AC-7: .claude/rules/pr.md names ruleset-merge-queue.json and says only org-owned repos can use it", () => {
+    const line = read(".claude/rules/pr.md")
       .split("\n")
       .find((l) => l.includes("docs/github/ruleset-merge-queue.json"));
-    expect(line, "a Pull requests line naming the merge queue ruleset").toBeDefined();
+    expect(line, "a pr.md line naming the merge queue ruleset").toBeDefined();
     expect(line).toMatch(/only.*(org-owned|owned by an organization)/i);
   });
 });

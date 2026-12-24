@@ -17,14 +17,19 @@ All automated criteria are tested in `packages/harness/test/context-budget.test.
 | AC-3 | Every `.claude/rules/*.md` has a non-empty `paths:` list whose globs match tracked files (`git ls-files`, `cleanEnv()`); bad fixtures fail; each moved section names its rule file.                  |
 | AC-4 | Sessions names PR open, compaction and half the window; settings and Limits have no auto-compact value (changed 2026-12-23, slice 3).                                                                |
 | AC-5 | Live procedure after slice 3 merges; a row in `docs/setup.md`.                                                                                                                                       |
-| AC-6 | The `AGENTS.md size` row is at most 16000 and the check passes.                                                                                                                                      |
+| AC-6 | The `AGENTS.md size` row is at most 18000, `AGENTS.md` has fewer than 200 lines, and the check passes (changed 2026-12-23).                                                                          |
 
 Slices:
 
 - **1 (AC-1, AC-2):** test file; checker (size cap; skill and agent lines matching `/\bread\s+`?AGENTS\.md\b/i`without`(in context)`); rewrite `planner.md`lines that read`AGENTS.md`and the Read first bullets of`add-package`, `implement-spec`, `open-pr`, `retro`, `write-spec` to `` `AGENTS.md`(in context): … ``; Limits row`AGENTS.md size`=`33000`(a plain integer:`readLimit`uses`parseInt`); `packages/harness/AGENTS.md` rows.
 - **2 (AC-4):** test; a guardrails bad fixture with a numeric env value; `envProblems()` in `guardrails.ts`; settings `env`; Sessions bullet merged with the "summarized mid-slice" bullet; Limits row.
 - **3 (AC-3, AC-5):** rule-file checks (`paths:` via `parseFrontmatter`, a small glob matcher, `git ls-files`); `.claude/rules/hooks.md` and `guardrails.md`; re-point pre-push-review AC-9, merge-main-before-push AC-4 and guardrails AC-8 tests (listed under Risks); cap 24000; `docs/setup.md` row for AC-5.
-- **4 (AC-6):** `.claude/rules/pr.md`; human steps to `docs/setup.md`; trim the Architecture map (keep rows tests pin); re-point pr-loop, retro, mcp, setup-check, cross-pr-conflicts and foundation tests; cap 16000; spec `implemented`.
+- **4 (AC-6):** `.claude/rules/pr.md` (pull request detail); the GitHub MCP token steps move to `docs/setup.md`, which also keeps the only copy of the ruleset command; the Architecture map becomes a bullet list; cap 18000 and under 200 lines. Re-pointed tests, same criteria:
+  - pr-loop AC-7: the Pull requests section keeps the template path, "in session", "every check has finished" and a pointer to `.claude/rules/pr.md`; the other texts are in the section or `pr.md`; the ruleset command is in `docs/setup.md`.
+  - conflict-autofix AC-4: the workflow bullet is in `pr.md`; the Architecture map section names both paths.
+  - cross-pr-conflicts AC-3: the Architecture map section names the script. AC-7: the merge queue ruleset line is in `pr.md`.
+  - template-sync AC-7 and session-per-slice AC-3: the Architecture map section names the paths.
+  - mcp AC-5: the `read -rs` command is in `docs/setup.md`, which the Connected tools section names; the rest stays in the section.
 
 Answers (defaults):
 
@@ -37,23 +42,21 @@ Risks: slice 2 has little headroom (about 450 bytes after slice 1); slices 3 and
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | merged      | claude/project-thread-kch3dx | #61 |
-| 2   | merged      | claude/project-thread-6jzyqi | #70 |
-| 3   | in review   | claude/project-thread-55su6v |     |
-| 4   | not started |                              |     |
+| #   | State     | Branch                       | PR  |
+| --- | --------- | ---------------------------- | --- |
+| 1   | merged    | claude/project-thread-kch3dx | #61 |
+| 2   | merged    | claude/project-thread-6jzyqi | #70 |
+| 3   | merged    | claude/project-thread-55su6v | #74 |
+| 4   | in review | claude/project-thread-i0pzcz |     |
 
 ## Next session
 
-Start line: `Build slice 4 of docs/specs/context-budget.md`, in a new session from latest main, after slice 3 merges.
-
-Read: the spec, this file, `packages/harness/src/context-budget.ts`, `packages/harness/test/context-budget.test.ts`, `.claude/rules/guardrails.md` as the model for a rule file, and the Architecture map, Connected tools, Pull requests and Learning loop sections of `AGENTS.md`.
+Start line: none. Slice 4 is the last slice. Once it merges, only AC-5 is left: a human runs `/context` in a local session (row in `docs/setup.md`), then the spec becomes `implemented`.
 
 Lessons:
 
-- The cap after slice 3 is 27,500, not the planned 24,000 (spec, Open questions, unconfirmed). Check Sam's answer first.
-- 16,000 needs about 10,400 bytes cut from the 26,400 left. The four sections slice 4 names hold about 11,800, so nearly all of them would have to go. Settle the cap with Sam before building.
+- Final cap: 18,000 bytes and under 200 lines (spec, Decisions, 2026-12-23). `AGENTS.md` landed at about 17,200 bytes and 197 lines, so a new rule that needs a line has to replace one, or go in a rule file.
+- `commit-conventions` AC-4 (not built) wants the `follow-up` match described in the `AGENTS.md` Learning loop section, which is now one paragraph. About 600 bytes are free, so add a clause there.
 - Sam doesn't want early compaction (2026-12-23). Slice 3 removed `autoCompactWindow`, `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` and their Limits row. Keep sessions short with handoffs instead.
 - A rule file fails the check unless its `paths:` globs match tracked files and `AGENTS.md` names it, so `git add` a new rule file before `pnpm check` if a glob covers it.
 - `paths:` rules load when Claude reads, writes or edits a matching file, or views one with `cat` or `head`; not after `sed -i` (Claude Code docs, 2026-12-23).

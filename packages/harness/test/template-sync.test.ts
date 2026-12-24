@@ -222,7 +222,7 @@ describe("template-sync", () => {
     });
   });
 
-  it("AC-7: AGENTS.md lists the command, the skill, the script, the workflow and the ledger", () => {
+  it("AC-7: AGENTS.md lists the command and the skill, and its Architecture map section names the script, the workflow and the ledger", () => {
     const agentsMd = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
     expect(
       sectionText(agentsMd, "Commands")
@@ -231,13 +231,13 @@ describe("template-sync", () => {
       "a Commands line starts with pnpm template:sync",
     ).toBe(true);
     expect(tableUnder(agentsMd, "Skills").map((r) => r.Skill)).toContain("`port-template`");
-    const paths = tableUnder(agentsMd, "Architecture map").map((r) => r.Path);
+    const map = sectionText(agentsMd, "Architecture map");
     for (const path of [
       "scripts/template-sync.mjs",
       ".github/workflows/template-sync.yml",
       "docs/template-sync.md",
     ]) {
-      expect(paths, `Architecture map lists ${path}`).toContain(`\`${path}\``);
+      expect(map, `Architecture map lists ${path}`).toContain(`\`${path}\``);
     }
   });
 
