@@ -181,6 +181,8 @@ You take a finished, checked change to an open pull request. A human decides the
    EOF
    ```
 
+   Tick (`- [x]`) each item of the Reviewer checklist that you have checked yourself against the diff. Leave an item empty, with a short reason after it on the same line, if it isn't true, you couldn't check it, or only a human can confirm it. Leave the last item ("Every check has finished…") empty with no reason: step 13 ticks it.
+
    The response's `html_url` is the PR link.
 
    The `review-verdicts` check reads the two verdict lines. Each starts as above, once, under Commands run. The reviewer line says `pass, round <n> of 2`; `not run: <reason>` is accepted only when every changed file is Markdown under docs/.
@@ -229,6 +231,8 @@ You take a finished, checked change to an open pull request. A human decides the
     gh api -X DELETE repos/{owner}/{repo}/issues/<number>/labels/conflict-autofix-failed
     ```
 
+    Go through the PR body's Reviewer checklist again: untick what no longer holds, tick what now does, and always untick the last item. Send the body back as shown at the end of this step.
+
     Never amend or force-push a pushed commit. Note the round in the handoff's `Next session`. Stop after 2 CI fix rounds that are still red, and ask the human.
 
     A red `review-verdicts` check is fixed by correcting the PR description, with no commit or push. Save the body to a file, edit the line the check names, and send it back:
@@ -260,6 +264,8 @@ You take a finished, checked change to an open pull request. A human decides the
     - a step under the PR's `Human setup` risk must happen before the merge;
     - there is an unanswered blocking finding.
 
+    Once it says the PR is queued, or already was, tick the last item of the PR body's Reviewer checklist, with the two commands at the end of step 11. Not before: an edited description starts the `review-verdicts` check again, and `pnpm pr:queue` refuses a PR with a running check. If a human queues or merges the PR, leave the item to them.
+
     Report the `pr-queue:` line. Never try another way to queue or merge. A check still running means the PR is not queued yet: say so. Run this step again when a later message or PR event in the same thread finds every check green; in any other session the human asks again.
 
 ## Never
@@ -270,6 +276,7 @@ You take a finished, checked change to an open pull request. A human decides the
 - Never skip the pre-commit hook (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS=1`).
 - Never stage with `git add -A`, `git add .` or `git commit -a`, and never commit secrets or files outside the change.
 - Never reuse a commit message file from an earlier commit.
+- Never tick a checklist item you have not checked yourself.
 - Never run destructive git (`reset --hard` on shared work, branch deletion, history rewrites) without the human's approval.
 - Never commit, push or open a PR unless the human asked for it.
 - Never poll CI in a loop, or sleep waiting for it, in this session. Read the CI state once, hand over and end the session.
