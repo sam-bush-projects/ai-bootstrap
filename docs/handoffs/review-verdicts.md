@@ -105,21 +105,17 @@ Nothing here changes the approved spec.
 
 ## Slices
 
-| #   | State     | Branch                                 | PR  |
-| --- | --------- | -------------------------------------- | --- |
-| 1   | merged    | `claude/project-thread-ipi2rh-slice-1` | #91 |
-| 2   | merged    | `claude/project-thread-lfpcia`         | #94 |
-| 3   | in review | `claude/project-thread-yy85o4`         | #96 |
+| #   | State  | Branch                                 | PR  |
+| --- | ------ | -------------------------------------- | --- |
+| 1   | merged | `claude/project-thread-ipi2rh-slice-1` | #91 |
+| 2   | merged | `claude/project-thread-lfpcia`         | #94 |
+| 3   | merged | `claude/project-thread-yy85o4`         | #96 |
 
 ## Next session
 
-No slice is left to build. After slice 3 has merged, run AC-13, in a new session from latest main.
-
-Start line: `Run the AC-13 live check of docs/specs/review-verdicts.md`.
-
-Read: AC-13 in the spec, `.github/workflows/ai-review.yml` and the CI AI reviewer row in `docs/setup.md`. A human turns the reviewer on and adds the label. Then record the result in the spec and `docs/setup.md`, and set the spec to `implemented`.
+Start line: none. Every slice is merged and AC-5, AC-10 and AC-13 are recorded in the spec. `template-sync` ports slice 3 to the other repos, one thread per repo.
 
 Lessons:
 
-- If AC-13 fails with "did not return structured_output", the reviewer could not call the tool: allow `StructuredOutput` in `ai-review.yml`, which changes `pr-loop` AC-4.
-- The In CI rules in `reviewer.md` load from the base branch, so AC-13 only means something after the merge.
+- The CI reviewer returns structured output with no `StructuredOutput` entry in `--allowedTools`.
+- The In CI rules in `reviewer.md` load from the base branch: test a change to them on a PR opened after it merges.
