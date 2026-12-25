@@ -101,9 +101,10 @@ function undo(tree) {
           else git(top, ["checkout-index", "-f", "--", path], env);
           done.add(path);
         } catch {
-          failed.push(path); // twice if both passes fail; deduplicated below
+          failed.push(path);
         }
       }
+      if (failed.length) break; // the ignore rules may be wrong, so remove nothing
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

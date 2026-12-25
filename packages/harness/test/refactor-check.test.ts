@@ -333,4 +333,22 @@ describe("refactor-step", () => {
     expect(repo.read("ignored/kept.txt")).toBe("before\n");
     expect(repo.read("ignored/later.txt")).toBe("after\n");
   });
+
+  it.each([true, false])(
+    "AC-6: --undo keeps an ignored file whose rule went (restorable: %s)",
+    (ok) => {
+      const repo = makeRepo();
+      repo.write("ignored/kept.txt", "kept\n");
+      const tree = start(repo.dir);
+      repo.write(".gitignore", "");
+      const blob = repo.git(["rev-parse", `${tree}:.gitignore`]).trim();
+      if (!ok) repo.remove(`.git/objects/${blob.slice(0, 2)}/${blob.slice(2)}`);
+
+      const r = run(repo.dir, "--undo", tree);
+
+      expect(r.output).toMatch(ok ? /restored 1 files/ : /could not restore \.gitignore/);
+      expect(r.status).toBe(ok ? 0 : 2);
+      expect(repo.read("ignored/kept.txt")).toBe("kept\n");
+    },
+  );
 });
