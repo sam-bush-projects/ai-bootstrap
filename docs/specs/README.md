@@ -82,7 +82,7 @@ Too small:
 | [pr-loop](pr-loop.md) | harness | root, harness | approved (AC-8 case 4 pending after merge) |
 | [pre-push-review](pre-push-review.md) | harness | root, harness | implemented |
 | [refactor-step](refactor-step.md) | harness | root, harness | implemented |
-| [review-verdicts](review-verdicts.md) | harness | root, harness | approved (AC-13 pending after merge) |
+| [review-verdicts](review-verdicts.md) | harness | root, harness | implemented |
 | [session-per-slice](session-per-slice.md) | harness | root, harness | approved (AC-7 pending after merge) |
 | [setup-check](setup-check.md) | harness | root, harness | implemented |
 | [skills](skills.md) | harness | root, harness | implemented |

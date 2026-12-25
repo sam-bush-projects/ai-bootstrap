@@ -86,7 +86,7 @@ describe("vertical-slices", () => {
   });
 
   // slice-sizing Decisions (2026-12-17): the 450-line case became a 650-line case over the cap.
-  it("AC-7: a 650-line source change is over the cap of 600; exit 0", () => {
+  it("AC-7: a 650-line source change is over the cap of 600; exit 1", () => {
     const { dir, git, write } = makeRepo();
     write("src/a.ts", lines(650, "export const a ="));
     git("add", "src/a.ts");
@@ -95,7 +95,7 @@ describe("vertical-slices", () => {
     expect(r.stdout).toBe(
       "slice-size: 650 core lines (target 400, cap 600), specs touched: none — over cap\n",
     );
-    expect(r.status, "exit code").toBe(0);
+    expect(r.status, "exit code").toBe(1);
   });
 
   it("AC-7: changes to two spec files exit 1 and name both", () => {
@@ -217,7 +217,7 @@ describe("slice-sizing", () => {
     expect(r.status, "exit code").toBe(0);
   });
 
-  it("AC-2: a 650-line change is over the cap; exit 0", () => {
+  it("AC-2: a 650-line change is over the cap; exit 1", () => {
     const { dir, git, write } = makeRepo({ agentsMd: limitsMd() });
     write("src/a.ts", lines(650, "export const a ="));
     git("add", "src/a.ts");
@@ -229,7 +229,7 @@ describe("slice-sizing", () => {
     expect(r.stdout, "the over-target suffix is not printed over the cap").not.toContain(
       "over target",
     );
-    expect(r.status, "exit code").toBe(0);
+    expect(r.status, "exit code").toBe(1);
   });
 
   it("AC-2: changes to two spec files exit 1, name both and say more than one spec", () => {
