@@ -129,6 +129,8 @@ You take a finished, checked change to an open pull request. A human decides the
 
 8. Open the PR with the REST API (gh pr commands may be unavailable here). Fill in the template, `.github/pull_request_template.md`, section by section; the body below has the same headings. Fill in every section; write "None" where one does not apply. The `Spec:` line must name the spec exactly, or the AI review job fails:
 
+   In the body you send, tick (`- [x]`) each item of the Reviewer checklist that you have checked yourself against the diff. Leave an item empty, with a short reason after it on the same line, if it isn't true, you couldn't check it, or only a human can confirm it. Leave the last item ("Every check has finished…") empty with no reason: step 13 ticks it.
+
    ```sh
    gh api repos/{owner}/{repo}/pulls -f title='<Imperative summary>' -f head=<branch> -f base=main -F body=@- <<'EOF'
    ## What changed and why
@@ -180,8 +182,6 @@ You take a finished, checked change to an open pull request. A human decides the
    A human merges this PR, or asks an agent to queue it. Agents never merge or approve, and enable auto-merge only through `pnpm pr:queue`, when the human asked for this PR.
    EOF
    ```
-
-   Tick (`- [x]`) each item of the Reviewer checklist that you have checked yourself against the diff. Leave an item empty, with a short reason after it on the same line, if it isn't true, you couldn't check it, or only a human can confirm it. Leave the last item ("Every check has finished…") empty with no reason: step 13 ticks it.
 
    The response's `html_url` is the PR link.
 

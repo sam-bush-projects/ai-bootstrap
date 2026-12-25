@@ -368,7 +368,7 @@ describe("pr-loop", () => {
       return from === -1 ? "" : skill.slice(from, Math.max(from, to));
     };
     const open = step(8);
-    expect(open).toMatch(/Tick[^.]*each item[^.]*checked yourself/);
+    expect(open).toMatch(/In the body you send, tick[^.]*each item[^.]*checked yourself/);
     expect(open).toMatch(/Leave an item empty, with a short reason/);
     expect(open).toMatch(/Leave the last item[^.]*empty/);
     const items = openPrBody(skill).match(/^- \[.\] .*/gm);
