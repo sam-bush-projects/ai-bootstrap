@@ -29,7 +29,7 @@ pnpm pr:queue <n>  # queue a ready PR, only when the human asked
 ## Architecture map
 
 - `AGENTS.md`: project memory, the single source; `CLAUDE.md` only imports it.
-- `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built.
+- `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
 - `docs/setup.md`: human setup ledger, with verify commands and pending live procedures.
 - `docs/harness-plan.md`: layer plan and the owner's harness decisions.
 - `bootstrap.md` (public raw URL, path A or B); `docs/harness-bootstrap-prompt.md` (new repos' harness; retros update it).
@@ -134,7 +134,7 @@ Spec: `docs/specs/session-per-slice.md`. Short sessions, one task each.
 
 ## Skills
 
-Six skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`retro`: `docs/specs/learning-loop.md`; `port-template`: `docs/specs/template-sync.md`). Each has **Read first**, **Steps**, **Never**, **Stop and report if** and **Report**; `skills.test.ts` checks them. Follow the skill's Steps in order; don't re-derive the procedure from this file.
+Seven skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`retro`: `docs/specs/learning-loop.md`; `port-template`: `docs/specs/template-sync.md`; `grill-me`: `docs/specs/grill-me.md`). Each has **Read first**, **Steps**, **Never**, **Stop and report if** and **Report**; `skills.test.ts` checks them. Follow the skill's Steps in order; don't re-derive the procedure from this file.
 
 | Skill            | Use when                                                                    |
 | ---------------- | --------------------------------------------------------------------------- |
@@ -144,6 +144,7 @@ Six skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`r
 | `open-pr`        | The human asks to commit, push, open or queue a PR.                         |
 | `retro`          | The weekly `Retro:` issue opens, or the human asks for a retro.             |
 | `port-template`  | Porting a `template-sync` issue.                                            |
+| `grill-me`       | A human wants to plan or think through an idea before a spec.               |
 
 ## Hooks
 
