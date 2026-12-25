@@ -109,7 +109,7 @@ Nothing here changes the approved spec.
 | --- | --------- | -------------------------------------- | --- |
 | 1   | merged    | `claude/project-thread-ipi2rh-slice-1` | #91 |
 | 2   | merged    | `claude/project-thread-lfpcia`         | #94 |
-| 3   | in review | `claude/project-thread-yy85o4`         |     |
+| 3   | in review | `claude/project-thread-yy85o4`         | #96 |
 
 ## Next session
 
