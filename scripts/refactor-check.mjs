@@ -3,6 +3,7 @@
 // that snapshot with the tree now; `--undo <tree>` puts the files back to it, leaving the
 // index and ignored files alone. Exits 0 when fine, 1 when a protected file (test, fixture,
 // spec, dependency manifest) changed, 2 on an error (one `refactor-check:` line on stderr).
+// Blind spot: a file that git ignores is in neither snapshot, so its changes are not reported.
 // Node built-ins only.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmdirSync, rmSync } from "node:fs";
