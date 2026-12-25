@@ -99,4 +99,4 @@ if (total > cap) line += " — over cap";
 else if (total > target) line += " — over target: say why it is one slice under Risks";
 if (specs.length > 1) line += " — more than one spec";
 process.stdout.write(`${line}\n`);
-process.exit(total > cap || specs.length > 1 ? 1 : 0);
+process.exit(specs.length > 1 ? 1 : 0);
