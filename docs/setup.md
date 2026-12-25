@@ -99,3 +99,4 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | grill-me               | AC-5        | `/grill-me <idea>` with a real idea in Claude Code in this repo, after merge | pending                                             |
 | review-verdicts        | AC-5        | A scratch branch with an unsafe workflow; start at `open-pr` step 7          | done 2026-12-25                                     |
 | review-verdicts        | AC-10       | Remove, then restore, the `Reviewer (in session)` line of an open PR         | pending                                             |
+| refactor-step          | AC-8        | The next slice built with `/implement-spec`, after slice 1 merges            | pending                                             |
