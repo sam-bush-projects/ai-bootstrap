@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews a change against its spec with no knowledge of how it was made. Use after the implementer, and give it ONLY the spec path and the base ref. Reads the diff itself. Read-only.
+description: Reviews a change against its spec with no knowledge of how it was made. Use after the refactorer, and give it ONLY the spec path and the base ref. Reads the diff itself. Read-only.
 tools: Read, Grep, Glob, Bash
 model: opus
 effort: high

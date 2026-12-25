@@ -2,7 +2,7 @@
 
 You are setting up an **AI-led development harness** in this repository. A harness is the set of files, checks, agents and rules that lets an AI coding agent plan, build, test and verify changes safely. The goal is to make the repository the agent's whole world: everything the agent needs lives in the repo and runs with one command, and a human stays in control of the one irreversible step (merging).
 
-This prompt describes a harness that was built and tested in two repositories (TypeScript projects using Claude Code and GitHub), and is updated by their retros. Version 2.5, 2026-12-25: see `docs/retros/2026-W50.md` in `sbush92/ai-bootstrap` for what changed and why in 2.1 and 2.2 (2.1 adds lessons from the other two projects' PR history; 2.2 adds vertical slices); `docs/specs/slice-sizing.md` for 2.3 (slices sized by shape first, with size signs and a line target with a hard cap); `docs/specs/session-per-slice.md` for 2.4 (one session per slice, ending at a handoff file); and `docs/specs/grill-me.md` for 2.5 (a planning interview that ends in an agreed brief). That repository is a worked example of every layer; read it when a layer is unclear. **Don't copy it file for file.** Learn what each layer is for, then design each layer for this repository's language, tools, size and risks. Where this prompt names a tool (pnpm, Vitest, ESLint, husky, Drizzle), use this repository's equivalent.
+This prompt describes a harness that was built and tested in two repositories (TypeScript projects using Claude Code and GitHub), and is updated by their retros. Version 2.6, 2026-12-25: see `docs/retros/2026-W50.md` in `sbush92/ai-bootstrap` for what changed and why in 2.1 and 2.2 (2.1 adds lessons from the other two projects' PR history; 2.2 adds vertical slices); `docs/specs/slice-sizing.md` for 2.3 (slices sized by shape first, with size signs and a line target with a hard cap); `docs/specs/session-per-slice.md` for 2.4 (one session per slice, ending at a handoff file); `docs/specs/grill-me.md` for 2.5 (a planning interview that ends in an agreed brief); and `docs/specs/refactor-step.md` for 2.6 (a refactor step between green and review). That repository is a worked example of every layer; read it when a layer is unclear. **Don't copy it file for file.** Learn what each layer is for, then design each layer for this repository's language, tools, size and risks. Where this prompt names a tool (pnpm, Vitest, ESLint, husky, Drizzle), use this repository's equivalent.
 
 ---
 
@@ -156,20 +156,21 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
 
 **Purpose:** split the work so each step has a narrow job. A reviewer that doesn't see the author's reasoning catches more.
 
-**Build four agents.** Each has frontmatter for `name`, `description`, `tools`, `model` and `maxTurns`, and a body with Inputs, Steps, Never, Stop-and-report-if and a Report format.
+**Build five agents.** Each has frontmatter for `name`, `description`, `tools`, `model` and `maxTurns`, and a body with Inputs, Steps, Never, Stop-and-report-if and a Report format.
 
 | Agent | Access | Job |
 | --- | --- | --- |
 | `planner` | read-only | Gets the approved spec path. Returns a plan with files, order, risks and an **AC → test map**. In the first phase, a human approves the plan. |
 | `test-writer` | edits only test and fixture files | Writes failing `AC-n:` tests and shows that they fail. |
 | `implementer` | edits source | Makes the tests pass until the check command is green. **Never edits tests, fixtures or acceptance criteria.** Stops and reports a test it believes is wrong. |
+| `refactorer` | edits source in the slice's diff | Gets the spec path, the slice and the base ref, never the plan. Makes the finished code cleaner and more efficient while the tests keep passing: reuse, simplification, efficiency, level. **Never edits tests, fixtures, specs or behaviour.** "Nothing to change" is a good result. A failed refactor is undone, and the review goes on. |
 | `reviewer` | read-only | Gets **only** the spec path and the base ref, never a summary, the plan or the author's reasoning. Reads the diff itself. Reports blocking, should-fix and nit findings, plus an AC → proving-test table, with MISSING where a criterion has no test. |
 
 **Rules for the main session:**
 - Run the agents in order. Subagents never start other subagents.
 - Send blocking findings back to the implementer, or to the test-writer for test gaps.
 - **After 2 review rounds that still have blocking findings, stop and ask a human.**
-- When an agent hits `maxTurns`, treat its output as partial: report and ask before going on.
+- When an agent hits `maxTurns`, treat its output as partial: report and ask before going on. The `refactorer` is the exception: undo its changes and go on to the review.
 - Verify agent reports yourself, for example by running the check. A report is a claim, not proof.
 
 **Add a harness test** that parses every agent file and checks its frontmatter, tools, read-only status and turn caps. Config files drift; tests stop the drift.
@@ -349,16 +350,17 @@ A new worktree needs a dependency install first.
 
 ## 2. The workflow, once the harness exists
 
-For each feature, then for each slice (steps 2 to 7 run once per slice, and the agent stops after each slice to ask the human):
+For each feature, then for each slice (steps 2 to 8 run once per slice, and the agent stops after each slice to ask the human):
 
 1. `write-spec`: a draft. A human approves it.
 2. `planner`: a plan. In the early phase, a human approves the plan too.
 3. `test-writer`: failing `AC-n:` tests.
 4. `implementer`: code until the check command passes.
-5. `reviewer`: gets the spec path and base ref only. Fix blocking findings, at most 2 rounds, then ask a human.
-6. Verify the result yourself: run the check, and read the diff.
-7. When the human asks, `open-pr`: it hands over the PR link and the CI state, and the session ends. CI and the AI reviewer run, and a human merges. A red check is a new session's task.
-8. Mark the spec `implemented`, recording any live-procedure results after merge.
+5. `refactorer`: cleaner code, same tests, same behaviour. Once per slice; skipped when no source changed.
+6. `reviewer`: gets the spec path and base ref only. Fix blocking findings, at most 2 rounds, then ask a human.
+7. Verify the result yourself: run the check, and read the diff.
+8. When the human asks, `open-pr`: it hands over the PR link and the CI state, and the session ends. CI and the AI reviewer run, and a human merges. A red check is a new session's task.
+9. Mark the spec `implemented`, recording any live-procedure results after merge.
 
 **Autonomy ladder.** Each step is earned by the step before it working:
 1. **Pair:** the human approves each step while the harness is built.
