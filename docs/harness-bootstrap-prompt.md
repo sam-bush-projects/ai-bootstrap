@@ -2,7 +2,7 @@
 
 You are setting up an **AI-led development harness** in this repository. A harness is the set of files, checks, agents and rules that lets an AI coding agent plan, build, test and verify changes safely. The goal is to make the repository the agent's whole world: everything the agent needs lives in the repo and runs with one command, and a human stays in control of the one irreversible step (merging).
 
-This prompt describes a harness that was built and tested in two repositories (TypeScript projects using Claude Code and GitHub), and is updated by their retros. Version 2.5, 2026-12-25: see `docs/retros/2026-W50.md` in `sbush92/ai-bootstrap` for what changed and why in 2.1 and 2.2 (2.1 adds lessons from the other two projects' PR history; 2.2 adds vertical slices); `docs/specs/slice-sizing.md` for 2.3 (slices sized by shape first, with size signs and a line target with a hard cap); and `docs/specs/session-per-slice.md` for 2.4 (one session per slice, ending at a handoff file); and `docs/specs/refactor-step.md` for 2.5 (a refactor step between green and review). That repository is a worked example of every layer; read it when a layer is unclear. **Don't copy it file for file.** Learn what each layer is for, then design each layer for this repository's language, tools, size and risks. Where this prompt names a tool (pnpm, Vitest, ESLint, husky, Drizzle), use this repository's equivalent.
+This prompt describes a harness that was built and tested in two repositories (TypeScript projects using Claude Code and GitHub), and is updated by their retros. Version 2.6, 2026-12-25: see `docs/retros/2026-W50.md` in `sbush92/ai-bootstrap` for what changed and why in 2.1 and 2.2 (2.1 adds lessons from the other two projects' PR history; 2.2 adds vertical slices); `docs/specs/slice-sizing.md` for 2.3 (slices sized by shape first, with size signs and a line target with a hard cap); `docs/specs/session-per-slice.md` for 2.4 (one session per slice, ending at a handoff file); `docs/specs/grill-me.md` for 2.5 (a planning interview that ends in an agreed brief); and `docs/specs/refactor-step.md` for 2.6 (a refactor step between green and review). That repository is a worked example of every layer; read it when a layer is unclear. **Don't copy it file for file.** Learn what each layer is for, then design each layer for this repository's language, tools, size and risks. Where this prompt names a tool (pnpm, Vitest, ESLint, husky, Drizzle), use this repository's equivalent.
 
 ---
 
@@ -181,7 +181,8 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
 
 **Build:**
 - One skill per repeatable task, each with a `description` that says when to use it. Good first skills:
-  - `write-spec`: a draft spec from the template; a human approves it.
+  - `grill-me`: an interview in rounds, each question with a recommended answer, ending in a one-page brief the human agrees to. It is optional, and a brief is not an approved spec.
+  - `write-spec`: a draft spec from the template, starting from an agreed brief when there is one; a human approves it.
   - `open-pr`:
     1. Run the check and the in-session reviewer (spec path and base ref only); fix blocking findings. Fix should-fix findings too, or list each one left under the PR's Risks with a reason.
     2. Add any new human step to the setup ledger.
