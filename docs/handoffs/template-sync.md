@@ -44,4 +44,4 @@ Each port adds the script, workflow, skill and ledger (`Since:` = the last full 
 Lessons:
 
 - Slice 1 split in two after it measured 665 core lines with the spec in it: land a spec in its own PR when the code is near the cap.
-- `docs/specs/skills.md` AC-1 and AC-8 still say five skills; the tests now expect six. Amending that approved spec is a human decision and would be a second spec in slice 3's PR, so it needs its own small PR.
+- `docs/specs/skills.md` AC-1 and AC-8 missed `port-template`. Sam approved adding it in the `grill-me` PR (2026-12-25).

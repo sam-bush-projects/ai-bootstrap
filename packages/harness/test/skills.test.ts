@@ -17,6 +17,7 @@ const NAMES = [
   "open-pr",
   "retro",
   "port-template",
+  "grill-me",
 ] as const;
 const SECTIONS = ["Read first", "Steps", "Never", "Stop and report if", "Report"];
 
@@ -58,7 +59,7 @@ describe("skills", () => {
     return { root, dir };
   }
 
-  it('AC-1: exactly the six skills exist, each with name equal to its directory and a "Use when" description', async () => {
+  it('AC-1: exactly the seven skills exist, each with name equal to its directory and a "Use when" description', async () => {
     for (const name of NAMES) {
       const text = skill(name);
       expect(text, `.claude/skills/${name}/SKILL.md exists`).not.toBe("");
@@ -122,6 +123,7 @@ describe("skills", () => {
       "open-pr": skillFile("open-pr"),
       retro: skillFile("retro"),
       "port-template": skillFile("port-template"),
+      "grill-me": skillFile("grill-me"),
     });
     expect(checkSkills(good.dir, good.root)).toEqual([]);
 
@@ -214,7 +216,7 @@ describe("skills", () => {
     expect(steps).toContain("2 review rounds");
   });
 
-  it("AC-8: AGENTS.md Skills section names the six skills", () => {
+  it("AC-8: AGENTS.md Skills section names the seven skills", () => {
     const section = sectionText(agentsMd, "Skills");
     for (const name of NAMES) {
       expect(section, `Skills section names ${name}`).toContain(`\`${name}\``);
@@ -271,5 +273,28 @@ describe("agent-commits", () => {
     const step5 = steps.slice(start, end);
     expect(step5).toContain('--author "Claude <noreply@anthropic.com>"');
     expect(step5).not.toContain("Co-Authored-By");
+  });
+});
+
+describe("grill-me", () => {
+  it("AC-1: grill-me is a required skill and has a row in the AGENTS.md Skills table", async () => {
+    const { checkSkills, SKILL_NAMES } = await load();
+    expect(SKILL_NAMES).toContain("grill-me");
+    expect(checkSkills(skillsDir, repoRoot)).toEqual([]);
+
+    const root = mkdtempSync(join(tmpdir(), "skills-"));
+    try {
+      const dir = join(root, "skills");
+      for (const name of NAMES.filter((n) => n !== "grill-me")) {
+        mkdirSync(join(dir, name), { recursive: true });
+        writeFileSync(join(dir, name, "SKILL.md"), skillFile(name));
+      }
+      expect(checkSkills(dir, root)).toEqual([`grill-me: missing skill directory in ${dir}`]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+
+    const rows = tableUnder(agentsMd, "Skills").map((r) => r.Skill);
+    expect(rows, "AGENTS.md Skills table has a grill-me row").toContain("`grill-me`");
   });
 });
