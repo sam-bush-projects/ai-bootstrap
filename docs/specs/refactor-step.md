@@ -141,3 +141,4 @@ Product-owner decisions, dated.
   - **Changes it made:** one, in `scripts/refactor-check.mjs`: it removed a duplicate check from `--undo`, because the error message already removes duplicates.
   - **Checks after it:** `pnpm refactor:check <tree>` printed `refactor-check: 1 files changed, +1 -1` and exited 0, `git status --short -uall` was unchanged, and `pnpm check` passed.
   - **Follow-ups it reported:** the script passed `GIT_*` variables on to git, while `snapshotTree()` drops them. The session fixed that before the review. Four scripts now have their own `git()` helper; not changed here.
+  - **Second run, PR 94 (reported by its thread):** the `refactorer` ran after the `implementer` and found nothing to change, `pnpm check` passed, and two `reviewer` rounds followed.

@@ -6,7 +6,9 @@ spec: docs/specs/review-verdicts.md
 
 ## Plan
 
-Approved 2026-12-25 by Sam, for slice 1. Slices 2 and 3 have no plan yet: run `planner` for the slice and get it approved before building it.
+Slices 1 and 2: approved 2026-12-25 by Sam. Slice 3 has no plan yet: run `planner` for it and get it approved before building it.
+
+## Plan: slice 1
 
 ### Order
 
@@ -46,24 +48,46 @@ All in `packages/harness/test/review-verdicts.test.ts`, written first.
 
 That an agent can start /security-review itself, in a local session and in a project thread.
 
+## Plan: slice 2
+
+Approved 2026-12-25 by Sam, with the package files on the sensitive list, the reversed `pr:queue` test and the two-spec exception below.
+
+### Decided with the plan
+
+- `**/package.json`, `**/.npmrc` and `pnpm-workspace.yaml` join `.github/security-paths.txt`: they decide which install scripts and commands run, some of them outside the sandbox. The lockfile stays off.
+- AC-9 reverses the `agent-queue` rule "an older failure blocks". The `an older failure` case in `pr-queue.test.ts` moves from refuse to queue, and `agent-queue.md` gets a dated note. The PR then touches two specs, so `pnpm slice:size` exits 1: Sam approved that.
+
+### Files, in order
+
+1. Tests in `packages/harness/test/`: `review-verdicts.test.ts` (AC-6, AC-7, AC-8, more AC-3 sample paths) and `pr-queue.test.ts` (AC-9, in a `review-verdicts` describe).
+2. `scripts/pr-verdicts.mjs` (new, pure): body, changed files and sensitive paths in, problems out. Strips HTML comments, splits on `\r?\n`, reads only the Commands run section, never prints text from the description. The fixed word ends at the end of the line or at `,`, `.` or `;`, so `pass, round 2 of 2. More text` passes and `passed` fails.
+3. `scripts/review-verdicts.mjs --check`: exit 0 when the verdicts pass; exit 1 with one `review-verdicts:` line per problem; exit 2 for a usage or git error or an unset `PR_BODY`. An empty `PR_BODY` is exit 1.
+4. `scripts/pr-queue.mjs`: a finished red run is replaced only by a newer `success` of the same name and app. `cancelled` keeps its wider rule.
+5. `.github/workflows/review-verdicts.yml` (new): the five events; 5-minute timeout; `contents: read`; checkout with `fetch-depth: 0` and `persist-credentials: false`; runs `node scripts/review-verdicts.mjs --check` with no install. Dependabot is `pull_request.user.login`, not `github.actor`.
+6. `.github/security-paths.txt`, PR template, `open-pr` steps 8, 10 and 11 (no renumbering; a red `review-verdicts` check is fixed by editing the description, with the exact command).
+7. `.claude/rules/pr.md`, `AGENTS.md` (the `review:verdicts` line only, no growth), `packages/harness/AGENTS.md`, `docs/setup.md` (AC-10 row).
+
+### Known limits
+
+- The workflow runs the PR's own script and workflow file, so a PR can weaken its own check. Read-only token, no secrets, and both files are on the sensitive list.
+- Re-running an old green run by hand can clear a newer red one. The new `pr:queue` rule applies to every check; two workflows with the same job name could clear each other (none do).
+- The check judges the whole PR, never `--base`. A stacked PR also counts its parent's changes until the parent merges.
+
 ## Slices
 
 | #   | State       | Branch                                 | PR  |
 | --- | ----------- | -------------------------------------- | --- |
-| 1   | in review   | `claude/project-thread-ipi2rh-slice-1` |     |
-| 2   | not started |                                        |     |
+| 1   | merged      | `claude/project-thread-ipi2rh-slice-1` | #91 |
+| 2   | in review   | `claude/project-thread-lfpcia`         |     |
 | 3   | not started |                                        |     |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/review-verdicts.md`, in a new session from latest main, after slice 1 has merged.
+Start line: `Build slice 3 of docs/specs/review-verdicts.md`, in a new session from latest main, after slice 2 has merged.
 
-Read: the spec, `scripts/review-verdicts.mjs`, `scripts/security-paths.mjs`, `scripts/pr-queue.mjs` and `packages/harness/test/pr-queue.test.ts`. Slice 2 has no approved plan: run `planner` first.
+Read: the spec, `.github/workflows/ai-review.yml`, `.claude/agents/reviewer.md` and `packages/harness/test/review-verdicts.test.ts`. Slice 3 has no approved plan: run `planner` first.
 
 Lessons:
 
-- `AGENTS.md` has 199 lines and a test allows fewer than 200: the next added line needs one removed.
-- `open-pr` step 8 and the PR template still show the old free-text example for `Reviewer (in session):`. Slice 2 changes it to `pass, round <n> of 2`, because its check accepts only the fixed words.
-- After a re-check with `--base` says "not needed", the PR line keeps its earlier verdict. Slice 2's check uses the whole branch, so it must accept that.
-- An agent in a project thread can start /security-review itself (seen while building slice 1, Claude Code 2.1.358).
-- AC-5 of slice 1 runs after merge: `docs/setup.md`, Pending live procedures.
+- `AGENTS.md` has 199 lines and a test allows fewer than 200: the next added line needs one removed. It also has a byte cap (18,000).
+- AC-10 of slice 2 runs after merge: `docs/setup.md`, Pending live procedures.
