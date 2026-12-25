@@ -65,4 +65,5 @@ Lessons:
 - `AGENTS.md` has 199 lines and a test allows fewer than 200: the next added line needs one removed.
 - `open-pr` step 8 and the PR template still show the old free-text example for `Reviewer (in session):`. Slice 2 changes it to `pass, round <n> of 2`, because its check accepts only the fixed words.
 - After a re-check with `--base` says "not needed", the PR line keeps its earlier verdict. Slice 2's check uses the whole branch, so it must accept that.
+- An agent in a project thread can start /security-review itself (seen while building slice 1, Claude Code 2.1.358).
 - AC-5 of slice 1 runs after merge: `docs/setup.md`, Pending live procedures.

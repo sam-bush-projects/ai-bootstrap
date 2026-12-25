@@ -102,9 +102,9 @@ You take a finished, checked change to an open pull request. A human decides the
    ```
 
    - Not needed: write `not needed` on the PR body's `Security review:` line.
-   - Required: run /security-review from this session. It diffs against origin/HEAD; if that is not set, as in a cloud clone, run `git remote set-head origin main` first. No HIGH or MEDIUM finding: write `pass`.
-   - A HIGH or MEDIUM finding stops the push. Fix it, commit, run `pnpm check` and a new `reviewer` round (the tree changed), all within the 2 review rounds, or ask the human. Only the human can accept a finding or call it a false alarm: then write `accepted by <name>: <finding>`.
-   - After a later fix, run `pnpm review:verdicts --base <last security-reviewed commit>`: the review runs again only if that fix changed a sensitive path; otherwise the line keeps its earlier verdict. If you don't know that commit, leave `--base` out.
+   - Required: run /security-review from this session. It diffs against origin/HEAD; if that is not set, as in a cloud clone, run `git remote set-head origin main` first. Its prompt says to reply with the report only: read the report, then go on with these steps. No HIGH or MEDIUM finding: write `pass`.
+   - A HIGH or MEDIUM finding stops the push. Fix it, commit, run `pnpm check`, a new `reviewer` round (the tree changed) and /security-review again, whatever paths the fix touched, all within the 2 review rounds, or ask the human. Only the human can accept a finding or call it a false alarm: then write `accepted by <name>: <finding>`.
+   - After a later fix, once the line says `pass` or `accepted by`, run `pnpm review:verdicts --base <last security-reviewed commit>`: the review runs again only if that fix changed a sensitive path; otherwise the line keeps its earlier verdict. If you don't know that commit, leave `--base` out.
    - Exit 2: do not push. Fix the cause its `review-verdicts:` line names, or ask the human.
 
    Then check the other open PRs for conflicts with this branch. Keep `<n>` as the PR numbers from the first command:

@@ -1,7 +1,8 @@
 // Says whether this branch needs a security review: `pnpm review:verdicts [--base <ref>]`.
 // Compares HEAD (committed work only) with its merge base with the base (default origin/main).
-// A renamed file counts under both names. The globs come from `.github/security-paths.txt`, those
-// of the merge base and of HEAD together, so a branch can't drop one to avoid its own review.
+// A renamed file counts under both names. The globs come from `.github/security-paths.txt`: those
+// of HEAD, of the merge base and of the merge base with origin/main together, so a branch can't
+// drop one to avoid its own review, whatever --base is.
 // Prints one line, exit 0; on an error, one `review-verdicts:` line on stderr, exit 2.
 import { spawnSync } from "node:child_process";
 import { LIST, parsePatterns, sensitivePaths } from "./security-paths.mjs";
@@ -40,7 +41,8 @@ function patternsAt(commit) {
   return found === "" ? [] : parsePatterns(git("show", `${commit}:${LIST}`));
 }
 
-let base = "origin/main";
+const MAIN = "origin/main";
+let base = MAIN;
 const args = process.argv.slice(2);
 for (let i = 0; i < args.length; i++) {
   const arg = args[i];
@@ -53,7 +55,9 @@ const from = git("merge-base", base, "HEAD").trim();
 const own = patternsAt("HEAD");
 if (own.length === 0) fail(`${LIST} is missing or has no paths in HEAD`);
 const changed = git("diff", "--name-only", "--no-renames", "-z", from, "HEAD").split("\0");
-const paths = sensitivePaths(changed, [...patternsAt(from), ...own]);
+const globs = [...own, ...patternsAt(from)];
+if (base !== MAIN) globs.push(...patternsAt(git("merge-base", MAIN, "HEAD").trim()));
+const paths = sensitivePaths(changed, globs);
 // A file name may hold a newline; the output stays one line.
 const names = paths.join(", ").replace(/\p{Cc}/gu, "?");
 const verdict = paths.length > 0 ? `required: ${names}` : "not needed";

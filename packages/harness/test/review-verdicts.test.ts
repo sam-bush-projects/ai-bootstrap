@@ -120,6 +120,14 @@ describe("review-verdicts", () => {
     expect(r.status, "exit code").toBe(0);
   });
 
+  it("AC-2: a pattern an earlier commit of the branch removed still counts with a later --base", () => {
+    const { dir, commit } = makeRepo();
+    commit({ [LIST]: "scripts/**\n" });
+    commit({ "secret/key.ts": "x\n" });
+    const r = run(dir, "--base", "HEAD~1");
+    expect(r.stdout, r.stderr).toBe(required("secret/key.ts"));
+  });
+
   it.each<[string, (repo: Repo) => void, string[]]>([
     [
       "a missing list",
