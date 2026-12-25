@@ -48,16 +48,22 @@ That an agent can start /security-review itself, in a local session and in a pro
 
 ## Slices
 
-| #   | State       | Branch | PR  |
-| --- | ----------- | ------ | --- |
-| 1   | in progress |        |     |
-| 2   | not started |        |     |
-| 3   | not started |        |     |
+| #   | State       | Branch                                 | PR  |
+| --- | ----------- | -------------------------------------- | --- |
+| 1   | in review   | `claude/project-thread-ipi2rh-slice-1` |     |
+| 2   | not started |                                        |     |
+| 3   | not started |                                        |     |
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/review-verdicts.md`, in a new session from latest main.
+Start line: `Build slice 2 of docs/specs/review-verdicts.md`, in a new session from latest main, after slice 1 has merged.
 
-Read: the spec, this plan, `scripts/slice-size.mjs` and `.claude/skills/open-pr/SKILL.md`.
+Read: the spec, `scripts/review-verdicts.mjs`, `scripts/security-paths.mjs`, `scripts/pr-queue.mjs` and `packages/harness/test/pr-queue.test.ts`. Slice 2 has no approved plan: run `planner` first.
 
-Lessons: none yet.
+Lessons:
+
+- `AGENTS.md` has 199 lines and a test allows fewer than 200: the next added line needs one removed.
+- `open-pr` step 8 and the PR template still show the old free-text example for `Reviewer (in session):`. Slice 2 changes it to `pass, round <n> of 2`, because its check accepts only the fixed words.
+- After a re-check with `--base` says "not needed", the PR line keeps its earlier verdict. Slice 2's check uses the whole branch, so it must accept that.
+- An agent in a project thread can start /security-review itself (seen while building slice 1, Claude Code 2.1.358).
+- AC-5 of slice 1 runs after merge: `docs/setup.md`, Pending live procedures.
