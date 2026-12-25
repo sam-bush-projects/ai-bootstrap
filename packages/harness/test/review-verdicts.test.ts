@@ -309,20 +309,29 @@ describe("review-verdicts", () => {
     expect(r.output, "no text from the description").not.toContain("MARKER");
   });
 
-  it.each(["* ", "+ ", "1. ", "  - ", "> - ", "- **", "**"])(
-    'AC-6: a second line of each verdict starting "%s" counts too; exit 1',
-    (start) => {
-      const end = start.endsWith("**") ? "**" : "";
-      const second = [REVIEWER, SECURITY].map(
-        (name) => `${start}${name.slice(2).trim()}${end} blocked`,
-      );
-      const r = check(section(`${REVIEWER}pass`, `${SECURITY}pass`, ...second));
-      expect(r.status, r.output).toBe(1);
-      expect(r.problems, r.output).toHaveLength(2);
-      expect(r.problems[0]).toMatch(/more than one "Reviewer/);
-      expect(r.problems[1]).toMatch(/more than one "Security/);
-    },
-  );
+  it.each([
+    "* NAME: blocked",
+    "+ NAME: blocked",
+    "1. NAME: blocked",
+    "  - NAME: blocked",
+    "> - NAME: blocked",
+    "- **NAME:** blocked",
+    "- **NAME**: blocked",
+    "- [x] NAME: blocked",
+    "<b>NAME</b>: blocked",
+    "a. NAME: blocked",
+    "- name: blocked",
+  ])('AC-6: a second line of each verdict written as "%s" counts too; exit 1', (form) => {
+    const second = [REVIEWER, SECURITY].map((line) => {
+      const name = line.slice(2, -2);
+      return form.replace("NAME", name).replace("name", name.toLowerCase());
+    });
+    const r = check(section(`${REVIEWER}pass`, `${SECURITY}pass`, ...second));
+    expect(r.status, r.output).toBe(1);
+    expect(r.problems, r.output).toHaveLength(2);
+    expect(r.problems[0]).toMatch(/more than one "Reviewer/);
+    expect(r.problems[1]).toMatch(/more than one "Security/);
+  });
 
   it("AC-6: an unset PR_BODY is a usage error; exit 2", () => {
     const r = check(undefined);

@@ -8,9 +8,8 @@ const NOT_NEEDED = /^not needed([,.;]|$)/;
 const NOT_RUN = /^not run:\s*[^\s<]/;
 const ACCEPTED = /^accepted by\s+(?!NAME:)[^:\s<][^:]*:\s*[^\s<]/;
 
-// Whatever comes before the first letter of a line (bullet, number, indent, quote, bold): a second
-// verdict counts in any form.
-const DECORATION = /^[^A-Za-z]+/;
+// Emphasis, code marks and HTML tags, which can sit inside a name: `**Security review**:`.
+const MARKUP = /[*_`]|<[^>]*>/g;
 
 /**
  * The lines of the Commands run section, without HTML comments, which GitHub does not show.
@@ -43,12 +42,14 @@ export function verdictProblems(body, changed, sensitive) {
   const problems = [];
   /**
    * The verdict on the one `- ` line that starts with `name`. A problem if there is none, or if
-   * more than one line names it, whatever its Markdown.
+   * more than one line has the name anywhere, in any Markdown or case: the lines may contradict.
    * @param {string} name
    */
   const verdict = (name) => {
     const start = `- ${name}`;
-    const found = lines.filter((line) => line.replace(DECORATION, "").startsWith(name));
+    const found = lines.filter((line) =>
+      line.replace(MARKUP, "").toLowerCase().includes(name.toLowerCase()),
+    );
     if (found.length === 1 && found[0]?.startsWith(start)) {
       return found[0].slice(start.length).trim();
     }

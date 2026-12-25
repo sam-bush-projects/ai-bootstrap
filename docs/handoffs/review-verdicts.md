@@ -85,7 +85,7 @@ Nothing here changes the approved spec.
    - The Review step gets an `id`. Its prompt also says to return the verdict as the structured output, after the comment, as the In CI section says.
    - A last step gets `structured_output` only through `env` and exits 1 unless the verdict is `pass`. Inline `node -e` in the `run:` script: no new file, and the tests need no `jq` on the machine. It prints one `ai-review:` line and never the raw output. It has no `if:`: when the action fails, the job is already red.
 3. `.claude/agents/reviewer.md`, In CI section: return `blocked` if there is any blocking finding, `partial` if the review is incomplete, else `pass`. `blocked` wins when both apply. The report format stays.
-4. `scripts/pr-verdicts.mjs`: a gap found in slice 2's review. A second, contradicting verdict line written with `*`, `+`, a number, an indent, a quote or bold is not counted. Count such lines too, so they give "more than one". The accepted form stays `- <name>: `.
+4. `scripts/pr-verdicts.mjs`: a gap found in slice 2's review. A second, contradicting verdict line written with `*`, `+`, a number, an indent, a quote or bold is not counted. Count every line that has the name, in any Markdown or case, so they give "more than one". The accepted form stays `- <name>: `.
 5. Docs: `.claude/rules/pr.md` (red on `blocked` or `partial`, still not required), the header comment of `ai-review.yml`, the AC-13 row in `docs/setup.md`, the index row in `docs/specs/README.md`. Not `pr-loop.md`: the decision is already in this spec, and a second spec in the PR fails `pnpm slice:size`.
 
 ### Tests
