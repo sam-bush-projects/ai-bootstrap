@@ -15,6 +15,7 @@ Detail behind the Pull requests section of `AGENTS.md`, which keeps what every P
 Review:
 
 - **Review in session (default):** `open-pr` runs the `reviewer` subagent in session before the commit, with only the spec path and the base ref, and puts its verdict in the PR body under Commands run. It costs no CI run.
+- **Security review:** before every push, `open-pr` runs `pnpm review:verdicts`, and /security-review if a path in `.github/security-paths.txt` changed. Its verdict goes under Commands run. Spec: `docs/specs/review-verdicts.md`.
 - **AI reviewer (opt-in example):** `.github/workflows/ai-review.yml` runs the `reviewer` agent only when a non-draft PR from this repository gets the `ai-review` label, and keeps one comment per PR. To review again, remove the label and add it back. It is advisory, not a required check. A missing or invalid `Spec:` line fails it with a `pr-spec-path:` message.
 - The AI reviewer loads `.claude/` and `AGENTS.md` from the **base branch**: a change to the reviewer reaches CI only after it merges. Check its comments against the committed diff.
 - It needs the `CLAUDE_CODE_OAUTH_TOKEN` secret (`claude setup-token`, the maintainer's subscription) and the `ai-review` label: human steps in `docs/setup.md`.

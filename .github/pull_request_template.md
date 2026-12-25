@@ -18,6 +18,7 @@ Slice: <n> of <m>
 
 - `pnpm check` → `check: passed (…)`
 - Reviewer (in session): <!-- verdict and round, for example "no blocking findings, round 2 of 2" -->
+- Security review: <!-- pass, not needed, or accepted by <name>: <finding> -->
 - <!-- any other command run to verify, with its result -->
 
 ## Migrations
