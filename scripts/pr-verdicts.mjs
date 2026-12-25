@@ -8,6 +8,9 @@ const NOT_NEEDED = /^not needed([,.;]|$)/;
 const NOT_RUN = /^not run:\s*[^\s<]/;
 const ACCEPTED = /^accepted by\s+(?!NAME:)[^:\s<][^:]*:\s*[^\s<]/;
 
+// Emphasis, code marks and HTML tags, which can sit inside a name: `**Security review**:`.
+const MARKUP = /[*_`]|<[^>]*>/g;
+
 /**
  * The lines of the Commands run section, without HTML comments, which GitHub does not show.
  * @param {string} body
@@ -38,14 +41,19 @@ export function verdictProblems(body, changed, sensitive) {
   /** @type {string[]} */
   const problems = [];
   /**
-   * The verdict on the one line that starts with `name`; a problem if there is not exactly one.
+   * The verdict on the one `- ` line that starts with `name`. A problem if there is none, or if
+   * more than one line has the name anywhere, in any Markdown or case: the lines may contradict.
    * @param {string} name
    */
   const verdict = (name) => {
     const start = `- ${name}`;
-    const found = lines.filter((line) => line.startsWith(start));
-    if (found.length === 1) return found[0]?.slice(start.length).trim();
-    const count = found.length === 0 ? "no" : "more than one";
+    const found = lines.filter((line) =>
+      line.replace(MARKUP, "").toLowerCase().includes(name.toLowerCase()),
+    );
+    if (found.length === 1 && found[0]?.startsWith(start)) {
+      return found[0].slice(start.length).trim();
+    }
+    const count = found.length > 1 ? "more than one" : "no";
     problems.push(`Commands run has ${count} "${name}" line`);
     return undefined;
   };
