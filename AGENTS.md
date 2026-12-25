@@ -23,6 +23,7 @@ pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 
 pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs; exit 1 on a conflict
 pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs, for conflict-autofix.yml
 pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec
+pnpm review:verdicts [--base <ref>]  # does this branch need /security-review (.github/security-paths.txt)
 pnpm pr:queue <n>  # queue a ready PR, only when the human asked
 ```
 
@@ -175,7 +176,7 @@ One MCP server in `.mcp.json`. Spec, with its headers and approval: `docs/specs/
 Spec: `docs/specs/pr-loop.md`. A human decides every merge. Agents never merge or approve; they queue a PR only as Merge queue below says.
 
 - **Template:** `.github/pull_request_template.md`. Every PR body fills it in, with exactly one `Spec: docs/specs/<slug>.md` line and a `Slice: <n> of <m>` line.
-- **Review in session (default):** `open-pr` runs the `reviewer` before the commit, with only the spec path and the base ref.
+- **Review in session (default):** `open-pr` runs the `reviewer` before the commit, with only the spec path and the base ref. If a sensitive path changed, it also runs /security-review before the push; only the human accepts a finding.
 - Merge only after every check has **finished** and is green. A check still running is not a pass. While fixing an open PR (red check, review finding), mark it draft (`open-pr` step 11).
 - Should-fix findings the PR doesn't fix go under its **Risks**, each with a reason or a follow-up. So does the CodeQL default-setup change, a human step, when a PR adds or removes a language and code scanning is on.
 - **Merge queue:** an agent queues a PR only with `pnpm pr:queue <n>`, and only when the human asked for that PR (`open-pr` step 13).

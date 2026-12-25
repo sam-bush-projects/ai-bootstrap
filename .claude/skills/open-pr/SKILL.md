@@ -89,11 +89,23 @@ You take a finished, checked change to an open pull request. A human decides the
    git merge --no-edit origin/main
    ```
 
-   - Already up to date (the usual case right after step 3): the tree is unchanged, so the step 2 review still covers it. Go on to the PR check below.
-   - Merged cleanly: run `pnpm check` again, run a new review round (the tree changed), then go on to the PR check below.
-   - Conflicts: resolve each one so both sides' intent survives (for a table, keep both rows), `git add` the files by name, `git commit --no-edit`, run `pnpm check`, run a new review round, then go on to the PR check below. If a conflict needs a product decision, or the merge fails because main changed `.claude/` (read-only to sandboxed Bash), run `git merge --abort` and stop: ask the human to run `git merge origin/main` in the worktree from their own shell.
+   - Already up to date (the usual case right after step 3): the tree is unchanged, so the step 2 review still covers it. Go on to the security check below.
+   - Merged cleanly: run `pnpm check` again, run a new review round (the tree changed), then go on to the security check below.
+   - Conflicts: resolve each one so both sides' intent survives (for a table, keep both rows), `git add` the files by name, `git commit --no-edit`, run `pnpm check`, run a new review round, then go on to the security check below. If a conflict needs a product decision, or the merge fails because main changed `.claude/` (read-only to sandboxed Bash), run `git merge --abort` and stop: ask the human to run `git merge origin/main` in the worktree from their own shell.
 
    Never rebase onto main: a rebase of a pushed branch needs a force-push.
+
+   Then check whether the committed branch needs a security review:
+
+   ```sh
+   pnpm review:verdicts
+   ```
+
+   - Not needed: write `not needed` on the PR body's `Security review:` line.
+   - Required: run /security-review from this session. It diffs against origin/HEAD; if that is not set, as in a cloud clone, run `git remote set-head origin main` first. Its prompt says to reply with the report only: read the report, then go on with these steps. No HIGH or MEDIUM finding: write `pass`.
+   - A HIGH or MEDIUM finding stops the push. Fix it, commit, run `pnpm check`, a new `reviewer` round (the tree changed) and /security-review again, whatever paths the fix touched, all within the 2 review rounds, or ask the human. Only the human can accept a finding or call it a false alarm: then write `accepted by <name>: <finding>`.
+   - After a later fix, once the line says `pass` or `accepted by`, run `pnpm review:verdicts --base <last security-reviewed commit>`: the review runs again only if that fix changed a sensitive path; otherwise the line keeps its earlier verdict. If you don't know that commit, leave `--base` out.
+   - Exit 2: do not push. Fix the cause its `review-verdicts:` line names, or ask the human.
 
    Then check the other open PRs for conflicts with this branch. Keep `<n>` as the PR numbers from the first command:
 
@@ -139,6 +151,7 @@ You take a finished, checked change to an open pull request. A human decides the
 
    - `pnpm check` → `check: passed (…)`
    - Reviewer (in session): <verdict, for example "no blocking findings, round 2 of 2">
+   - Security review: <"pass", "not needed", or "accepted by NAME: FINDING">
    - <any other command run to verify, with its result>
 
    ## Migrations
@@ -196,6 +209,8 @@ You take a finished, checked change to an open pull request. A human decides the
 
     Run `pnpm check` again and run a new review round.
 
+    Then do the security check as in step 7, with its stop rules: run `pnpm review:verdicts --base <last security-reviewed commit>`, and /security-review if it is required. If the review ran, update the PR body's `Security review:` line.
+
     Then check the other open PRs the same way as in step 7 (conflicts are reported under Risks and do not stop the push), and push:
 
     ```sh
@@ -251,7 +266,7 @@ You take a finished, checked change to an open pull request. A human decides the
 
 - `pnpm check` fails before the commit, for a reason you cannot fix within the change.
 - `pnpm slice:size` exits 1 (over the cap, or more than one spec touched) and the human has not approved it, or exits 2.
-- The in-session `reviewer` reports blocking findings.
+- The in-session `reviewer` reports blocking findings, or /security-review reports a HIGH or MEDIUM finding you cannot fix within the 2 rounds.
 - The pre-commit hook fails with `pnpm: command not found`. Tell the human the fix from Boundaries in `AGENTS.md`.
 - `git show --stat HEAD` shows a wrong message or wrong files after a push.
 - The push or the API call fails with an auth or permission error. Give the human the exact commands to run.
@@ -264,7 +279,7 @@ You take a finished, checked change to an open pull request. A human decides the
 - The branch, the commit hash and its subject.
 - The PR link.
 - The last line of `pnpm check`.
-- The in-session reviewer's verdict and round.
+- The in-session reviewer's verdict and round, and the security review's.
 - The CI state, and the CI fix rounds used (at most 2).
 - The `pr-queue:` line, if step 13 ran.
 - Human-only steps, each with the exact commands: at least the merge (unless queued), plus any human setup listed under Risks.

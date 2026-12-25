@@ -75,7 +75,7 @@ A new package must have its scripts, network guard and docs in place before its 
    pnpm install
    ```
 
-9. Add the package to the Architecture map in `AGENTS.md`, and to the Dependency rules if it adds one.
+9. Add the package to the Architecture map in `AGENTS.md`, and to the Dependency rules if it adds one. If it handles sign-in, API routes, outbound fetches or deploys under a path that `.github/security-paths.txt` does not match, add a line there.
 10. Run `pnpm format`, then `pnpm check`. Commit `pnpm-lock.yaml` with the package: CI installs with a frozen lockfile.
 
 ## Never
