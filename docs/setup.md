@@ -75,7 +75,7 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | ---------------------- | ----------- | ---------------------------------------------------------------------------- | --------------------------------------------------- |
 | hooks                  | AC-13       | A local session on `main` with the hooks loaded                              | done 2026-12-13                                     |
 | mcp                    | AC-6        | A local session with `GITHUB_MCP_PAT` set                                    | done 2026-12-13                                     |
-| pr-loop                | AC-8 case 4 | The CI reviewer turned on (row above)                                        | pending; skip while the reviewer is off             |
+| pr-loop                | AC-8 case 4 | The CI reviewer turned on (row above)                                        | done 2026-12-25 (PRs 96 and 97)                     |
 | pr-loop                | AC-9        | The ruleset applied from the file                                            | done 2026-12-13                                     |
 | guardrails             | AC-9        | A local sandboxed session (the `claude` VM)                                  | done 2026-12-13 except step 8 (pending)             |
 | guardrails             | AC-10       | Secret scanning and push protection on                                       | done 2026-12-13                                     |
