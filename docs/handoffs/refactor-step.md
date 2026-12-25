@@ -15,7 +15,7 @@ AC-1, AC-2, AC-3 (AC-8 is checked live after merge). About 290 core lines of a 4
 1. Tests first: new `packages/harness/test/refactor-step.test.ts`. In `agents.test.ts`, `refactorer` joins the list of agents, so every existing assertion also covers it. `guardrails.test.ts` gets a pattern for the new Limits row. No assertion is removed.
 2. `packages/harness/src/agents.ts`: allow the fifth agent, with its tools and 30 turns.
 3. `.claude/agents/refactorer.md`: Sonnet, medium. It lists untracked files too, because `git diff <base>` misses new files.
-4. `.claude/skills/implement-spec/SKILL.md`: new step between `implementer` and `reviewer`. Later steps move down by one. Until slice 2, the session copies the slice's source files to a temporary folder first and puts them back if the refactor fails.
+4. `.claude/skills/implement-spec/SKILL.md`: new step between `implementer` and `reviewer`. Later steps move down by one. Until slice 2, the session copies the slice's files to a temporary folder first and puts them back if the refactor fails.
 5. `docs/models.md`, `AGENTS.md` (+309 bytes: 17,784 of 18,000 with PR 90; no net new lines, because the cap is under 200), `.claude/agents/reviewer.md` description.
 6. Docs: harness plan, bootstrap prompt, a dated note in `docs/specs/subagents.md`, `packages/harness/AGENTS.md`, `docs/setup.md` (live check row), the handoff file.
 

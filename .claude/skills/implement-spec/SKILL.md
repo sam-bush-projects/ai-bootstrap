@@ -11,7 +11,7 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
 
 - The spec. Its frontmatter must say `status: approved`.
 - `AGENTS.md` (in context): Subagents, Limits, Definition of done, Boundaries.
-- `docs/specs/subagents.md`: what each agent gets and returns.
+- `docs/specs/subagents.md` and, for the `refactorer`, `docs/specs/refactor-step.md`: what each agent gets and returns.
 - The agent files: `.claude/agents/planner.md`, `.claude/agents/test-writer.md`, `.claude/agents/implementer.md`, `.claude/agents/refactorer.md`, `.claude/agents/reviewer.md`.
 
 ## Steps
@@ -29,10 +29,10 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
 5. Run `test-writer` with the spec path, the slice and the approved plan. It writes failing `AC-n:` tests for that slice's criteria and shows why each fails.
 6. Re-run the new tests yourself and confirm they fail for the reason the report gives (a missing module or a missing file, not a typo in the test).
 7. Run `implementer` with the spec path, the slice, the approved plan and the test report. It changes source and docs until `pnpm check` passes. It never edits tests, fixtures or criteria.
-8. Run `refactorer` once per slice, with **only** the spec path, the slice and the base ref (for a stacked slice, the previous slice's branch). Skip it when no source file changed, and say so. Do not run it again after review fixes.
-   - Before it, copy every changed and new file of the slice to `$TMPDIR`, tests, fixtures and specs included. None of them is committed yet, so git can't restore them.
-   - After it, compare the slice's tests, fixtures and specs with the copy, and run `pnpm check` yourself.
-   - If the check fails, a test, fixture or spec changed, or the agent hit its maxTurns, undo the refactor: put the copied files back, delete the files it added, and go on to the review.
+8. Run `refactorer` once per slice, with **only** the spec path, the slice and the base ref (for a stacked slice, the previous slice's branch). Skip it when no source file changed (docs or configuration text only), and say so. Do not run it again after review fixes.
+   - Before it, copy every changed and new file of the slice to `$TMPDIR`, tests, fixtures and specs included. None of them is committed yet, so git can't restore them. Save the output of `git status --short` too.
+   - After it, compare the slice's tests, fixtures and specs with the copy, compare `git status --short` with the saved output, and run `pnpm check` yourself.
+   - If the check fails, a test, fixture or spec changed, a file outside the slice changed, or the agent hit its maxTurns, undo the refactor: put the copied files back (use Write under `.claude/`, which Bash can't change), delete the files it added, run `git restore <file>` on each tracked file that is new in the status, and go on to the review.
 9. Run `reviewer` with **only** the spec path and the base ref (for example `docs/specs/<slug>.md` and origin/main). Never pass it a summary, the plan, the test report, the refactor report or your reasoning.
 10. Blocking findings about code or docs go back to `implementer`; test gaps go to `test-writer`. Then run `reviewer` again, again with only the spec path and the base ref. After 2 review rounds that still have blocking findings, stop and ask the human.
 11. When an agent hits its maxTurns (see Limits in `AGENTS.md`), its output is partial. Tell the human what is done and ask before going on. The `refactorer` is the exception: step 8 says to undo it and go on.

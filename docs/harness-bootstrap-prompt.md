@@ -170,7 +170,7 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
 - Run the agents in order. Subagents never start other subagents.
 - Send blocking findings back to the implementer, or to the test-writer for test gaps.
 - **After 2 review rounds that still have blocking findings, stop and ask a human.**
-- When an agent hits `maxTurns`, treat its output as partial: report and ask before going on.
+- When an agent hits `maxTurns`, treat its output as partial: report and ask before going on. The `refactorer` is the exception: undo its changes and go on to the review.
 - Verify agent reports yourself, for example by running the check. A report is a claim, not proof.
 
 **Add a harness test** that parses every agent file and checks its frontmatter, tools, read-only status and turn caps. Config files drift; tests stop the drift.
