@@ -129,7 +129,7 @@ Five agents in `.claude/agents/`, run by the main session in this order. Specs: 
 Spec: `docs/specs/session-per-slice.md`. Short sessions, one task each.
 
 - One session per task or slice: write a spec, build one slice, fix one CI round, run one retro.
-- A building session ends at a handoff: `docs/handoffs/<slug>.md` holds the approved plan, the slice states and the `Next session` start line (`pnpm check` checks it). The next session starts from latest main with that start line and reads the handoff. The plan is not reviewed again.
+- A building session ends at a handoff: `docs/handoffs/<slug>.md` holds the reviewed plan, the slice states and the `Next session` start line (`pnpm check` checks it). The next session starts from latest main with that start line and reads the handoff. The plan is not reviewed again.
 - Never poll, watch or sleep on CI in a building session. `open-pr` gives the PR link and the CI state, then the session ends. A red check is a new session's task.
 - End at a handoff when the slice's PR is open, after any compaction, or when the context passes half the window; if summarized mid-slice, finish the current step first.
 
@@ -167,7 +167,7 @@ Six hooks in `.claude/hooks/`. They prevent accidents; they are **not a security
 One MCP server in `.mcp.json`. Spec, with its headers and approval: `docs/specs/mcp.md`.
 
 - `github`: GitHub's hosted server, **read-only**, to check facts (files, issues, PRs, Actions logs). Toolsets: `repos,issues,pull_requests,actions`.
-- Writes stay with `gh`, as Boundaries allow.
+- Writes: `gh` only, as Boundaries allow, else only if a human asks.
 - It needs `GITHUB_MCP_PAT` (human only, `docs/setup.md`), or it does not connect. Never put the token in a file or `~/.bashrc`.
 - A new server needs its own read-only rule set in `packages/harness/src/mcp.ts`.
 

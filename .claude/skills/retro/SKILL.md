@@ -23,7 +23,7 @@ The harness learns from its own mistakes here. You collect the week's facts, ask
 2. **Ask the human which tasks they fixed or steered by hand** this week. Nothing else records hook lockouts, rejected plans or chat corrections. Also ask about each row flagged `human fix` or `red CI`.
 3. For each hand fix and each flagged PR, find the **root cause**: the missing rule, skill step or test that let it happen, not just the symptom. Read the PR's diff, commits and CI logs to confirm it.
 4. Write `docs/retros/<YYYY>-W<ww>.md` (ISO year and week) from `docs/retros/_template.md`. Fill in every section; write "None" where a section is empty.
-5. Route each fix. Asking for a retro covers its PR (except as Stop and report says):
+5. Route each fix:
    - small fixes, such as an `AGENTS.md` line or a skill step, go in this retro's own PR, opened through `open-pr`;
    - behaviour changes and new tests go through `write-spec`, one spec each. List them under Follow-up specs.
 6. Add each lesson to the lessons log in `docs/retros/README.md`: date (YYYY-MM-DD), the lesson in one line, where it was encoded, and a link to the retro file or spec.

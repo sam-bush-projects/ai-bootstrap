@@ -33,7 +33,7 @@ The first AC-6 test in `vertical-slices.test.ts` changes too: commit through `op
 
 ### Answers to the plan's questions
 
-- Asking for a retro covers its PR. Its "no findings: ask before opening a PR" stop stays, and so do the five queueing stops.
+- A retro has no approved spec, so its commit and PR still need the human's ask, as Boundaries say.
 - The `implementer` writes the six dated notes, only under Decisions. The main session checks that no criterion changed.
 - Existing handoffs are history and stay as they are.
 

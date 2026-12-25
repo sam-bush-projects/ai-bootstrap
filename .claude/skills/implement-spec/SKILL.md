@@ -66,7 +66,7 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
 
 - The spec is not `approved`, or the plan has to change the approved spec or break a rule.
 - `test-writer` or `implementer` reports a test that looks wrong. Show the test and the criterion to the human.
-- A change is needed outside the plan's files or the spec's scope.
+- A change is needed outside the spec's scope.
 - Blocking findings remain after 2 review rounds.
 - An agent other than the `refactorer` stops at its turn limit.
 - `pnpm check` fails for a reason unrelated to the change.
