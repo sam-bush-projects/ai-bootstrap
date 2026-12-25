@@ -37,15 +37,17 @@ AC-4 to AC-7. About 330 core lines.
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-oynpj3 |     |
-| 2   | not started |                              |     |
+| #   | State     | Branch                       | PR  |
+| --- | --------- | ---------------------------- | --- |
+| 1   | merged    | claude/project-thread-oynpj3 | #93 |
+| 2   | in review | claude/project-thread-nzkola |     |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/refactor-step.md`, in a new session from latest main, after slice 1 is merged.
+Start line: none. Slice 2 is the last one, and AC-8 is recorded in the spec. After it merges, `template-sync` ports both slices to the other repos, one thread per repo.
 
-Read: the spec, this file, `scripts/slice-size.mjs` and `packages/harness/test/slice-size.test.ts` (the pattern for a script and its temp-repo tests).
+Lessons:
 
-Lessons: `git diff <base>` misses untracked files, so the snapshot must include them. That includes files added inside a new folder, which plain `git status --short` hides. `AGENTS.md` is close to its 18,000-byte and 200-line caps: trim it before you add to it.
+- `git diff <base>` misses untracked files, and plain `git status --short` hides files inside a new folder. `snapshotTree()` includes both.
+- `AGENTS.md` is a few bytes under its 18,000-byte cap and at 199 lines: trim it before you add to it.
+- In a thread with several repos checked out, agents with the same name collide: the listed `implementer` was another repo's (its description says `npm run check`). Name this repo's agent file in the prompt.

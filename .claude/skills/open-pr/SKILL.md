@@ -150,6 +150,7 @@ You take a finished, checked change to an open pull request. A human decides the
    ## Commands run
 
    - `pnpm check` → `check: passed (…)`
+   - Refactor: <"N changes", "nothing to change", "undone (REASON)" or "skipped (no source changed)"; leave this line out if `implement-spec` was not used>
    - Reviewer (in session): <"pass, round <n> of 2", or "not run: <reason>">
    - Security review: <"pass", "not needed", or "accepted by NAME: FINDING">
    - <any other command run to verify, with its result>
