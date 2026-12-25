@@ -29,7 +29,10 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
 5. Run `test-writer` with the spec path, the slice and the approved plan. It writes failing `AC-n:` tests for that slice's criteria and shows why each fails.
 6. Re-run the new tests yourself and confirm they fail for the reason the report gives (a missing module or a missing file, not a typo in the test).
 7. Run `implementer` with the spec path, the slice, the approved plan and the test report. It changes source and docs until `pnpm check` passes. It never edits tests, fixtures or criteria.
-8. Run `refactorer` once per slice, with **only** the spec path, the slice and the base ref. Skip it when no source file changed, and say so. Before it, copy the slice's changed and new source files to `$TMPDIR`. If it fails, hits its maxTurns, or touched a test, fixture or spec, put those files back, delete the files it added, and go on to the review. Do not run it again after review fixes.
+8. Run `refactorer` once per slice, with **only** the spec path, the slice and the base ref (for a stacked slice, the previous slice's branch). Skip it when no source file changed, and say so. Do not run it again after review fixes.
+   - Before it, copy every changed and new file of the slice to `$TMPDIR`, tests, fixtures and specs included. None of them is committed yet, so git can't restore them.
+   - After it, compare the slice's tests, fixtures and specs with the copy, and run `pnpm check` yourself.
+   - If the check fails, a test, fixture or spec changed, or the agent hit its maxTurns, undo the refactor: put the copied files back, delete the files it added, and go on to the review.
 9. Run `reviewer` with **only** the spec path and the base ref (for example `docs/specs/<slug>.md` and origin/main). Never pass it a summary, the plan, the test report, the refactor report or your reasoning.
 10. Blocking findings about code or docs go back to `implementer`; test gaps go to `test-writer`. Then run `reviewer` again, again with only the spec path and the base ref. After 2 review rounds that still have blocking findings, stop and ask the human.
 11. When an agent hits its maxTurns (see Limits in `AGENTS.md`), its output is partial. Tell the human what is done and ask before going on. The `refactorer` is the exception: step 8 says to undo it and go on.
@@ -64,7 +67,7 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
 - `test-writer` or `implementer` reports a test that looks wrong. Show the test and the criterion to the human.
 - A change is needed outside the plan's files or the spec's scope.
 - Blocking findings remain after 2 review rounds.
-- An agent stops at its turn limit.
+- An agent other than the `refactorer` stops at its turn limit.
 - `pnpm check` fails for a reason unrelated to the change.
 - A slice goes over budget: its core lines pass `Core lines per slice, hard cap`, or its criteria pass `Acceptance criteria per slice` (`AGENTS.md` Limits).
 
