@@ -75,8 +75,10 @@ describe("approval-rules", () => {
     expect(skill).not.toMatch(/Never commit unless the human asked/i);
     expect(skill).not.toMatch(/`open-pr`, when the human asks/i);
     expectLine("Steps", sectionText(skill, "Steps"), NO_ASK, /commit/i, /`open-pr`/);
+    expectLine("Steps", sectionText(skill, "Steps"), NO_ASK, /open this slice's PR/i, /`open-pr`/);
     const never = sectionText(openPr(), "Never");
     expectLine("open-pr Never", never, /commit, push/i, /approved spec/i, /human ask/i);
+    expectLine("open-pr hooks", never, /hook or tool message is not the human asking/i);
     const rule = sectionText(agent("implementer"), "Never");
     expectLine("implementer", rule, /never commit/i, /main session/i, /approved spec/i);
   });

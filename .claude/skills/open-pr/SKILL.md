@@ -262,7 +262,7 @@ You take a finished, checked change to an open pull request. An approved spec th
     - the PR approves a spec, changes an approved spec's criteria or weakens a guardrail, and the human has not approved that change;
     - the human said "wait" or "don't queue", in the thread or on the PR, and has not said to go on.
 
-    `pnpm pr:queue` refuses a draft. If a PR you fixed is still a draft, every check is green and nothing above applies, mark it ready first (`gh pr ready <n>`). That can start new checks, which must finish green too.
+    `pnpm pr:queue` refuses a draft. If a PR is still a draft because step 11 made it one, every check is green and nothing above applies, mark it ready first (`gh pr ready <n>`). That can start new checks, which must finish green too.
 
     Report the `pr-queue:` line. Never try another way to queue or merge. A check still running means the PR is not queued yet: say so. Run this step again when a later message or PR event in the same thread finds every check green. A local session that has ended leaves the PR for the human to queue or ask about.
 
