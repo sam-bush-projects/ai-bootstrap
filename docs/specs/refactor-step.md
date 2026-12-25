@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 evidence-date: 2026-12-25
@@ -136,4 +136,8 @@ Product-owner decisions, dated.
 
 ## Live procedure results
 
-Filled in after merge for any live-procedure criterion: date, command, result, link.
+- **AC-8, 2026-12-25: passed**, in a cloud thread on main at `926cd04`, building slice 2 with the `implement-spec` steps (slice 1 merged as PR 93).
+  - **Order:** `test-writer`, `implementer`, `refactorer`, then `reviewer` on the refactored code. The `reviewer`'s verdict is in the slice 2 PR.
+  - **Changes it made:** one, in `scripts/refactor-check.mjs`: it removed a duplicate check from `--undo`, because the error message already removes duplicates.
+  - **Checks after it:** `pnpm refactor:check <tree>` printed `refactor-check: 1 files changed, +1 -1` and exited 0, `git status --short -uall` was unchanged, and `pnpm check` passed.
+  - **Follow-ups it reported:** the script passed `GIT_*` variables on to git, while `snapshotTree()` drops them. The session fixed that before the review. Four scripts now have their own `git()` helper; not changed here.
