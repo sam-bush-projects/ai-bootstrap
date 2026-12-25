@@ -29,7 +29,7 @@ It asks you a few questions, then takes path A or B below and stops wherever you
 3. Install and check: `pnpm install`, then `pnpm check`.
 4. Do the human setup in [`docs/setup.md`](docs/setup.md) **before** the first feature: ruleset from the file, secret scanning and push protection, the `retro` label, sandbox dependencies on each machine. Verify each row and set its state.
 5. Rewrite the product paragraph and Status in `AGENTS.md`, empty the lessons log only if you want a fresh start, and record your own decisions in `docs/harness-plan.md`.
-6. Start your first feature with the `write-spec` skill.
+6. Start your first feature with the `write-spec` skill. If the idea is still rough, run the `grill-me` skill first to agree a brief.
 
 ### B. Another stack, or an existing repo: use the prompt
 

@@ -18,7 +18,7 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
 
 ## Steps
 
-1. Check that no spec already covers the request: read the index in `docs/specs/README.md`. If one exists and is `draft`, continue it. If it is `approved` or `implemented`, ask the human whether to change it or write a new one.
+1. Check that no spec already covers the request: read the index in `docs/specs/README.md`. If one exists and is `draft`, continue it. If it is `approved` or `implemented`, ask the human whether to change it or write a new one. Then look for a brief on the topic in `docs/briefs/`: use it only when it says `status: agreed`, and don't ask again what it settles. With no agreed brief, work from the request; if it is too vague to write a Problem section, suggest `grill-me` once.
 2. Pick a kebab-case slug. It becomes the file name and the test `describe('<slug>')`.
 3. Copy the template:
 
@@ -39,7 +39,7 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
    - slice 1 is the walking skeleton: the thinnest end-to-end path; its What ships starts with `Walking skeleton:`;
    - check each slice against the size signs in `docs/specs/README.md`, then split or merge it, or say in its Slices row why it stays;
    - each slice stays within the target (`Core lines per slice`) and `Acceptance criteria per slice` in `AGENTS.md` Limits; split one that doesn't.
-8. Write **Open questions**, each with a default that applies if nobody answers. Write **Dependencies**.
+8. Write **Open questions**, each with a default that applies if nobody answers. Write **Dependencies**. From an agreed brief, copy its decisions under **Decisions**, turn each of its assumptions into an open question with its default, and link the brief under **Dependencies**.
 9. Add a row to the index in `docs/specs/README.md` with status `draft`, in slug order, on one line with single spaces around cells and no padding.
 10. Run `pnpm format`, then `pnpm check`. The spec index test fails if the row and the file disagree, or the row is out of slug order or padded; the slice check fails on a bad Slices table.
 11. Ask the human to approve. Show:
