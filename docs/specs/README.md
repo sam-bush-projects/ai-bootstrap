@@ -80,6 +80,7 @@ Too small:
 | [model-selection](model-selection.md) | harness | root, harness | approved (AC-5 pending after merge) |
 | [pr-loop](pr-loop.md) | harness | root, harness | approved (AC-8 case 4 pending after merge) |
 | [pre-push-review](pre-push-review.md) | harness | root, harness | implemented |
+| [refactor-step](refactor-step.md) | harness | root, harness | approved |
 | [session-per-slice](session-per-slice.md) | harness | root, harness | approved (AC-7 pending after merge) |
 | [setup-check](setup-check.md) | harness | root, harness | implemented |
 | [skills](skills.md) | harness | root, harness | implemented |

@@ -96,3 +96,4 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | model-selection        | AC-5        | One slice built in a local session on Opus, after slice 1 merges             | pending                                             |
 | agent-queue            | AC-7        | A green PR the human asked to queue, in a cloud thread; the same for a draft | done 2026-12-23 (PRs 76, 79 and 82)                 |
 | context-budget         | AC-5        | Read `merge-guard.mjs`; an `InstructionsLoaded` hook logs `hooks.md`         | done 2026-12-23 (container hook log, cloud thread)  |
+| refactor-step          | AC-8        | The next slice built with `/implement-spec`, after slice 1 merges            | pending                                             |
