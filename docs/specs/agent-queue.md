@@ -85,6 +85,7 @@ Product-owner decisions, dated.
 - 2026-12-23: Slice 1 plan approved. A `cancelled` check run is ignored when a newer run with the same name and app finished as `success`, `neutral` or `skipped`; one with no such newer run still blocks, and an older failure blocks unless its job was re-run (GitHub then returns only the re-run). This narrows condition 4: `pr-conflicts.yml` cancels runs across PRs, so a green PR can carry a replaced cancelled run (#70).
 - 2026-12-23: `require_extra_approval_for_unattributed_changes` has no effect when 0 approvals are required (GitHub docs), as on `main`. Above 0, the script adds one approval for a PR opened by a bot, counts only reviews by an owner, member or collaborator, and refuses a PR with changes requested.
 - 2026-12-25: Sam approved a change to condition 4 in `review-verdicts` (AC-9): a finished red run no longer blocks when a newer run with the same name and app ended in `success`. This replaces "an older failure blocks" above. Cancelled runs keep the 2026-12-23 rule.
+- 2026-12-25 (`approval-rules`): the maintainer asks to be asked about specs only. "An agent queues only a PR the human asked to queue" is replaced: an agent queues its own PR once every check is green, and any other only when the human asked. See `docs/specs/approval-rules.md`, which also adds two stops.
 
 ## Dependencies
 
