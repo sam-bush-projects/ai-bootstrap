@@ -32,7 +32,6 @@ AC-4 to AC-7. About 330 core lines.
 
 ### Risks
 
-- PR 90 and the security review spec change some of the same files. Whichever merges second merges main.
 - Sandboxed shell commands can't write in `.claude/`, so `--undo` can't restore a hook there. It exits 2 and names the file.
 - Files that git ignores are not in the snapshot.
 
@@ -49,4 +48,4 @@ Start line: `Build slice 2 of docs/specs/refactor-step.md`, in a new session fro
 
 Read: the spec, this file, `scripts/slice-size.mjs` and `packages/harness/test/slice-size.test.ts` (the pattern for a script and its temp-repo tests).
 
-Lessons: `git diff <base>` misses untracked files, so the snapshot must include them. That includes files added inside a new folder, which plain `git status --short` hides; slice 1's step 8 has that gap. `AGENTS.md` is close to its 18,000-byte and 200-line caps: trim it before you add to it.
+Lessons: `git diff <base>` misses untracked files, so the snapshot must include them. That includes files added inside a new folder, which plain `git status --short` hides. `AGENTS.md` is close to its 18,000-byte and 200-line caps: trim it before you add to it.
