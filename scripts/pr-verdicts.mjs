@@ -8,6 +8,10 @@ const NOT_NEEDED = /^not needed([,.;]|$)/;
 const NOT_RUN = /^not run:\s*[^\s<]/;
 const ACCEPTED = /^accepted by\s+(?!NAME:)[^:\s<][^:]*:\s*[^\s<]/;
 
+// Whatever comes before the first letter of a line (bullet, number, indent, quote, bold): a second
+// verdict counts in any form.
+const DECORATION = /^[^A-Za-z]+/;
+
 /**
  * The lines of the Commands run section, without HTML comments, which GitHub does not show.
  * @param {string} body
@@ -38,14 +42,17 @@ export function verdictProblems(body, changed, sensitive) {
   /** @type {string[]} */
   const problems = [];
   /**
-   * The verdict on the one line that starts with `name`; a problem if there is not exactly one.
+   * The verdict on the one `- ` line that starts with `name`. A problem if there is none, or if
+   * more than one line names it, whatever its Markdown.
    * @param {string} name
    */
   const verdict = (name) => {
     const start = `- ${name}`;
-    const found = lines.filter((line) => line.startsWith(start));
-    if (found.length === 1) return found[0]?.slice(start.length).trim();
-    const count = found.length === 0 ? "no" : "more than one";
+    const found = lines.filter((line) => line.replace(DECORATION, "").startsWith(name));
+    if (found.length === 1 && found[0]?.startsWith(start)) {
+      return found[0].slice(start.length).trim();
+    }
+    const count = found.length > 1 ? "more than one" : "no";
     problems.push(`Commands run has ${count} "${name}" line`);
     return undefined;
   };

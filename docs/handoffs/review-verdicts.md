@@ -6,7 +6,7 @@ spec: docs/specs/review-verdicts.md
 
 ## Plan
 
-Slices 1 and 2: approved 2026-12-25 by Sam. Slice 3 has no plan yet: run `planner` for it and get it approved before building it.
+Slices 1 and 2: approved 2026-12-25 by Sam. Slice 3: written and reviewed 2026-12-25 by the building session. Sam's standing rule for this project: approve specs only, never build plans.
 
 ## Plan: slice 1
 
@@ -73,21 +73,53 @@ Approved 2026-12-25 by Sam, with the package files on the sensitive list, the re
 - Re-running an old green run by hand can clear a newer red one. The new `pr:queue` rule applies to every check; two workflows with the same job name could clear each other (none do).
 - The check judges the whole PR, never `--base`. A stacked PR also counts its parent's changes until the parent merges.
 
+## Plan: slice 3
+
+Nothing here changes the approved spec.
+
+### Files, in order
+
+1. Tests in `packages/harness/test/review-verdicts.test.ts`: AC-11, AC-12 and more AC-6 cases.
+2. `.github/workflows/ai-review.yml`:
+   - `claude_args` gets one `--json-schema`, single-quoted JSON: an object with one required property `verdict`, an enum of `pass`, `blocked`, `partial`, and no other properties.
+   - The Review step gets an `id`. Its prompt also says to return the verdict as the structured output, after the comment, as the In CI section says.
+   - A last step gets `structured_output` only through `env` and exits 1 unless the verdict is `pass`. Inline `node -e` in the `run:` script: no new file, and the tests need no `jq` on the machine. It prints one `ai-review:` line and never the raw output. It has no `if:`: when the action fails, the job is already red.
+3. `.claude/agents/reviewer.md`, In CI section: return `blocked` if there is any blocking finding, `partial` if the review is incomplete, else `pass`. `blocked` wins when both apply. The report format stays.
+4. `scripts/pr-verdicts.mjs`: a gap found in slice 2's review. A second, contradicting verdict line written with `*`, `+`, a number, an indent, a quote or bold is not counted. Count such lines too, so they give "more than one". The accepted form stays `- <name>: `.
+5. Docs: `.claude/rules/pr.md` (red on `blocked` or `partial`, still not required), the header comment of `ai-review.yml`, the AC-13 row in `docs/setup.md`, the index row in `docs/specs/README.md`. Not `pr-loop.md`: the decision is already in this spec, and a second spec in the PR fails `pnpm slice:size`.
+
+### Tests
+
+| AC    | Proof                                                                                                                                                                      |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-11 | Parses the workflow: the schema, the output only in `env`, the step after the review. Runs the step's own `run:` text in bash with each value: only `pass` exits 0, else 1 |
+| AC-12 | Reads the In CI section of `reviewer.md`                                                                                                                                   |
+| AC-6  | A second Reviewer or Security line in each other list form exits 1 with one problem; a single `- ` line still passes                                                       |
+| AC-10 | Live, on this slice's own open PR                                                                                                                                          |
+| AC-13 | Live, after merge: needs the `ai-review` label and the CI reviewer turned on, both human steps                                                                             |
+
+### Checked before building
+
+- `claude-code-action` v1 sets `structured_output` only on success. With a schema and no output it fails the step itself.
+- Not proven until AC-13: that the reviewer can return its verdict with `--permission-mode default` and no `StructuredOutput` entry in `--allowedTools`. `pr-loop` AC-4 fixes that list to eight tools. If it can't, the action fails and the check is red, never wrongly green.
+
 ## Slices
 
-| #   | State       | Branch                                 | PR  |
-| --- | ----------- | -------------------------------------- | --- |
-| 1   | merged      | `claude/project-thread-ipi2rh-slice-1` | #91 |
-| 2   | in review   | `claude/project-thread-lfpcia`         |     |
-| 3   | not started |                                        |     |
+| #   | State     | Branch                                 | PR  |
+| --- | --------- | -------------------------------------- | --- |
+| 1   | merged    | `claude/project-thread-ipi2rh-slice-1` | #91 |
+| 2   | merged    | `claude/project-thread-lfpcia`         | #94 |
+| 3   | in review | `claude/project-thread-yy85o4`         |     |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/review-verdicts.md`, in a new session from latest main, after slice 2 has merged.
+No slice is left to build. After slice 3 has merged, run AC-13, in a new session from latest main.
 
-Read: the spec, `.github/workflows/ai-review.yml`, `.claude/agents/reviewer.md` and `packages/harness/test/review-verdicts.test.ts`. Slice 3 has no approved plan: run `planner` first.
+Start line: `Run the AC-13 live check of docs/specs/review-verdicts.md`.
+
+Read: AC-13 in the spec, `.github/workflows/ai-review.yml` and the CI AI reviewer row in `docs/setup.md`. A human turns the reviewer on and adds the label. Then record the result in the spec and `docs/setup.md`, and set the spec to `implemented`.
 
 Lessons:
 
-- `AGENTS.md` has 199 lines and a test allows fewer than 200: the next added line needs one removed. It also has a byte cap (18,000).
-- AC-10 of slice 2 runs after merge: `docs/setup.md`, Pending live procedures.
+- If AC-13 fails with "did not return structured_output", the reviewer could not call the tool: allow `StructuredOutput` in `ai-review.yml`, which changes `pr-loop` AC-4.
+- The In CI rules in `reviewer.md` load from the base branch, so AC-13 only means something after the merge.
