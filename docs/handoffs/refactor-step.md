@@ -49,4 +49,4 @@ Start line: `Build slice 2 of docs/specs/refactor-step.md`, in a new session fro
 
 Read: the spec, this file, `scripts/slice-size.mjs` and `packages/harness/test/slice-size.test.ts` (the pattern for a script and its temp-repo tests).
 
-Lessons: `git diff <base>` misses untracked files, so the snapshot must include them.
+Lessons: `git diff <base>` misses untracked files, so the snapshot must include them. That includes files added inside a new folder, which plain `git status --short` hides; slice 1's step 8 has that gap. `AGENTS.md` is close to its 18,000-byte and 200-line caps: trim it before you add to it.
