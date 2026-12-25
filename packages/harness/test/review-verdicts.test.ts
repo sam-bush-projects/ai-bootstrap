@@ -259,6 +259,7 @@ describe("review-verdicts", () => {
     ["the body has CRLF line ends", body().replaceAll("\n", "\r\n")],
     ["a commented-out line repeats one", `${body()}\n<!--\n${REVIEWER}blocked\n-->`],
     ["another section has a verdict line", `${body()}\n${REVIEWER}blocked`],
+    ["a code block has a comment", body().replace("- `pnpm", "```sh\n# check\n```\n\n- `pnpm")],
     ["only docs Markdown changed, review not run", notRun, docsOnly],
   ])("AC-6: exits 0 when %s", (_name, text, files) => {
     const r = check(text, files);
@@ -293,6 +294,7 @@ describe("review-verdicts", () => {
     ["lines outside Commands run", `## Risks\n\n${REVIEWER}pass\n${SECURITY}pass`, [REV, SEC]],
     ["blocked verdicts", body("blocked MARKER", "blocked MARKER"), [REV, SEC]],
     ["a word that only starts with pass", body("passed", "passing"), [REV, SEC]],
+    ["an unfilled round", body("pass, round <n> of 2"), [REV]],
     ["not run with no reason", body("not run:"), [REV], docsOnly],
     ["not run with the placeholder reason", body("not run: <reason>"), [REV], docsOnly],
     ["not run with code changed", notRun, [REV], ["docs/a.md", "src/a.ts"]],
@@ -331,6 +333,7 @@ describe("review-verdicts", () => {
     ["accepted by Sam:", 1],
     ["accepted by : the token is read-only", 1],
     ["accepted by <name>: the token is read-only", 1],
+    ["accepted by NAME: FINDING", 1],
     ["accepted by Sam: <finding>", 1],
   ])('AC-7: on a sensitive change, "%s" exits %i', (verdict, status) => {
     const r = check(body("pass", verdict), sensitive);

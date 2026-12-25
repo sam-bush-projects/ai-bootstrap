@@ -157,7 +157,7 @@ Product-owner decisions, dated.
 - 2026-12-25: Sam asked for `/security-review` on sensitive changes only, for a blocking GitHub review to fail its check, and for the in-session verdict to be required in the PR description. This changes `ai-review` in `pr-loop` from never blocking to red on a blocking review. It stays opt-in and not required.
 - 2026-12-25: Sam approved the spec as written, with every open question at its default: `scripts/**` counts as sensitive, the built-in `/security-review` plus a rate-limit check in `reviewer`, and `review-verdicts` is not a required check.
 - 2026-12-25: Sam approved the slice 1 plan, and one fix to this spec: a test-like file name under `.github/` or `.claude/` still counts as sensitive.
-- 2026-12-25: Sam approved the slice 2 plan. `**/package.json`, `**/.npmrc` and `pnpm-workspace.yaml` join the sensitive list, because they decide which install scripts and commands run, some of them outside the sandbox. AC-9 replaces the `agent-queue` rule that an older failure blocks.
+- 2026-12-25: Sam approved the slice 2 plan. `**/package.json`, `**/.npmrc` and `pnpm-workspace.yaml` join the sensitive list, because they decide which install scripts and commands run, some of them outside the sandbox. AC-9 replaces the `agent-queue` rule that an older failure blocks, so the slice's PR may touch both specs (`pnpm slice:size` exits 1).
 
 ## Dependencies
 

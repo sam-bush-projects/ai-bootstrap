@@ -2,11 +2,11 @@
 // env. A problem never quotes the description, which anyone who can edit the PR controls.
 
 /** A verdict word ends at the end of the line or at `,`, `.` or `;`: `passed` is not `pass`. */
-const PASS = /^pass([,.;]|$)/;
+const PASS = /^pass([,.;](?!.*<n>)|$)/;
 const NOT_NEEDED = /^not needed([,.;]|$)/;
-// A copied `<reason>`, `<name>` or `<finding>` is still a placeholder.
+// A copied `<n>`, `<reason>`, `<name>` or `<finding>` is still a placeholder.
 const NOT_RUN = /^not run:\s*[^\s<]/;
-const ACCEPTED = /^accepted by\s+[^:\s<][^:]*:\s*[^\s<]/;
+const ACCEPTED = /^accepted by\s+(?!NAME:)[^:\s<][^:]*:\s*[^\s<]/;
 
 /**
  * The lines of the Commands run section, without HTML comments, which GitHub does not show.
@@ -16,10 +16,13 @@ const ACCEPTED = /^accepted by\s+[^:\s<][^:]*:\s*[^\s<]/;
 function commandsRun(body) {
   const lines = body.replace(/<!--[\s\S]*?(-->|$)/g, "").split(/\r?\n/);
   let inside = false;
+  let fenced = false;
   return lines.filter((line) => {
-    const heading = /^##? +(.*?)\s*$/.exec(line);
+    // A `# comment` in a code block is not a heading.
+    if (/^\s*```/.test(line)) fenced = !fenced;
+    const heading = fenced ? null : /^##? +(.*?)\s*$/.exec(line);
     if (heading) inside = heading[1] === "Commands run";
-    return inside && !heading;
+    return inside && !fenced && !heading;
   });
 }
 
