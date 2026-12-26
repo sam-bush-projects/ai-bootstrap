@@ -27,7 +27,13 @@ Checker rules where the spec is silent:
 
 `LEGACY_NO_EVIDENCE` names every spec that exists when the check lands and fails it, those approved after 2026-12-17 included: `agent-commits`, `agent-queue`, `agent-setup`, `approval-rules`, `commit-conventions`, `conflict-autofix`, `context-budget`, `cross-pr-conflicts`, `guardrails`, `hooks`, `learning-loop`, `mcp`, `merge-main-before-push`, `pr-loop`, `pre-push-review`, `retro-collect-accuracy`, `review-verdicts`, `session-per-slice`, `setup-check`, `skills`, `slice-sizing`, `subagents`, `template-sync`, `test-pyramid`, `usage-handoff`, `vertical-slices`. `grill-me`, `model-selection`, `refactor-step` and this spec pass and stay out of it.
 
-Slice 2 (AC-5, AC-6): `write-spec` steps 4, 8, 11 and Report; `implement-spec` step 3, for when it does ask the human (since `approval-rules` the main session reviews the plan); `planner` report; `reviewer` Steps and Report. Keep the exact `- None` under `### Blocking`: the `review-record` hook reads it.
+Slice 2 (AC-5, AC-6), text files only, in order:
+
+1. Tests, in `evidence.test.ts`. AC-5, per file: `write-spec` (Steps and Report), `implement-spec` (Steps) and `planner` (Steps) name `docs/evidence.md` and contain `it is judgment`; the planner's Report format contains the table header, spaces collapsed. AC-6: the reviewer's Report format has a `Basis:` line under both `### Blocking` and `### Should fix`; its Steps name `docs/evidence.md`, `Trend source max age`, a missing source, and the bullet's `default:` against the `(recommended)` row, all reported under Should fix.
+2. `.claude/skills/write-spec/SKILL.md`: Read first gets `docs/evidence.md`; step 4 sets `evidence-date`; step 8 writes the options table; step 11 and Report show it, with the judgment sentence.
+3. `.claude/skills/implement-spec/SKILL.md` step 3: only for when it does ask the human (since `approval-rules` the main session reviews the plan).
+4. `.claude/agents/planner.md`: a step, and the table under Risks and questions.
+5. `.claude/agents/reviewer.md`: a step after step 9 (keep the numbers: other files cite them), and `Basis:` under each finding. Keep the exact `- None` under `### Blocking`: the `review-record` hook reads it. The default-against-recommended comparison has no criterion of its own; `docs/evidence.md` already promises it.
 
 Slice 3 (AC-7): `retro` Steps and `docs/retros/_template.md`. Tests pin the lessons log to four columns and the retro template to five `##` headings, so add neither. Allow "no column measures this".
 
@@ -35,24 +41,25 @@ Follow-ups, not in this spec: `grill-me` also recommends answers but AC-5 doesn'
 
 ## Slices
 
-| #   | State       | Branch                         | PR  |
-| --- | ----------- | ------------------------------ | --- |
-| 1   | in review   | `claude/project-thread-q4afdd` |     |
-| 2   | not started |                                |     |
-| 3   | not started |                                |     |
+| #   | State       | Branch                         | PR   |
+| --- | ----------- | ------------------------------ | ---- |
+| 1   | merged      | `claude/project-thread-q4afdd` | #115 |
+| 2   | in review   | `claude/project-thread-48pa68` |      |
+| 3   | not started |                                |      |
 
 States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/evidence-based-recommendations.md`, in a new session from latest main.
+Start line: `Build slice 3 of docs/specs/evidence-based-recommendations.md`, in a new session from latest main.
 
-Now: branch: a new one from origin/main once slice 1 is merged; nothing uncommitted; last `pnpm check` passed; next action: set slice 1's row to merged, then write slice 2's failing tests (AC-5, AC-6).
+Now: branch: a new one from origin/main once slice 2 is merged; nothing uncommitted; last `pnpm check` passed; next action: set slice 2's row to merged, then write slice 3's failing test (AC-7).
 
-Read: the spec, this plan, `docs/evidence.md` and `packages/harness/test/evidence.test.ts`.
+Read: the spec, this plan, `docs/evidence.md`, `.claude/skills/retro/SKILL.md` and `docs/retros/_template.md`.
 
 Lessons:
 
 - `AGENTS.md` sits at both caps (199 lines, just under 18,000 bytes): every added line replaces one.
 - `AGENTS.md` has 27 bytes left after slice 1, and `model-selection` slice 3 also plans a Limits row: whichever lands second trims again.
 - Prettier re-pads a whole table when one cell gets wider: keep a changed cell within the column, or the diff touches every row.
+- `sectionText()` stops at the headings inside an agent's fenced report format: use `reportFormat()` in `evidence.test.ts`.
