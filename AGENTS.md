@@ -6,8 +6,7 @@
 
 ## Status
 
-- **Exists:** the spec system, the check command and CI, `packages/harness` and `packages/test-utils`, the test tiers, subagents, skills, hooks, the read-only GitHub MCP server, the PR loop, the guardrails, the learning loop, the setup check, the golden slice and handoffs.
-- **Planned:** everything else, one layer per PR, in the order in `docs/harness-plan.md`.
+- **Exists:** the harness, guardrails included; status per layer: `docs/specs/README.md`. **Planned:** the rest of `docs/harness-plan.md`, one layer per PR.
 
 ## Commands
 
@@ -32,8 +31,7 @@ pnpm pr:queue <n>  # queue: your own green PR; others when asked
 
 - `AGENTS.md`: project memory, the single source; `CLAUDE.md` only imports it.
 - `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
-- `docs/setup.md`: human setup ledger, with verify commands and pending live procedures.
-- `docs/harness-plan.md`: layer plan and the owner's harness decisions.
+- `docs/setup.md`: human setup ledger, with verify commands and pending live procedures. `docs/harness-plan.md`: layer plan and the owner's harness decisions.
 - `bootstrap.md` (public raw URL, path A or B); `docs/harness-bootstrap-prompt.md` (new repos' harness; retros update it). `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
 - `packages/*` join `pnpm check` with no root config change. `harness` checks the harness config; `test-utils` is shared.
 - PR conflicts: `scripts/pr-conflicts.mjs`, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml`.
@@ -109,6 +107,7 @@ Every cap on an agent run lives here. Change it here and where it is set, togeth
 | Conflict autofix job timeout                               | 15 min | `.github/workflows/conflict-autofix.yml`                  |
 | Conflict autofix PRs per run                               | 5      | `scripts/conflict-autofix.mjs`                            |
 | AGENTS.md size                                             | 18000  | `packages/harness/src/context-budget.ts` (bytes)          |
+| Usage handoff threshold                                    | 85     | `.claude/hooks/usage-watch.mjs` (percent)                 |
 
 ## Subagents
 
@@ -149,7 +148,7 @@ Seven skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (
 
 ## Hooks
 
-Six hooks in `.claude/hooks/`. They prevent accidents; they are **not a security boundary**. Events, launcher, false positives and known gaps: `.claude/rules/hooks.md`. Read it before changing a hook, or when a hook blocks something wrongly.
+Seven hooks in `.claude/hooks/`. They prevent accidents; they are **not a security boundary**. Events, launcher, false positives and known gaps: `.claude/rules/hooks.md`. Read it before changing a hook, or when one blocks wrongly.
 
 | Hook            | Does                                               |
 | --------------- | -------------------------------------------------- |
@@ -159,6 +158,7 @@ Six hooks in `.claude/hooks/`. They prevent accidents; they are **not a security
 | `review-gate`   | Denies a push behind `origin/main` or unreviewed.  |
 | `review-record` | Records a passing `reviewer` report.               |
 | `stop-check`    | Dirty tree: `pnpm check`; blocks the stop once.    |
+| `usage-watch`   | Near a usage limit: tells the model to hand off.   |
 
 - **Unlock** (a human only; an agent can't): start Claude Code with `AI_BOOTSTRAP_HOOKS=off` (all hooks) or `AI_BOOTSTRAP_REVIEW_GATE=off` (`review-gate` alone), or rename `.claude/settings.json`.
 

@@ -114,6 +114,8 @@ const LIMIT_PATTERNS: Record<string, (text: string, n: number) => boolean> = {
     return workflow.jobs?.fix?.["timeout-minutes"] === n;
   },
   "Conflict autofix PRs per run": (text, n) => new RegExp(`MAX_PRS = ${n}(?![0-9])`).test(text),
+  "Usage handoff threshold": (text, n) =>
+    new RegExp(`Usage handoff threshold: ${n}(?![0-9])`).test(text),
   "AGENTS.md size": (text, n) => new RegExp(`AGENTS\\.md size: ${n}(?![0-9])`).test(text),
 };
 
