@@ -26,7 +26,13 @@ Slice 1, in order:
 
 Slice 2: `handoffs.ts` accepts `spec: none`; `_template.md` gets the `Now:` line; the Sessions rule is its own bullet (context-budget AC-4 needs one bullet with all its triggers). Room in `AGENTS.md`: shorten the Limits row "Review rounds with blocking findings before asking a human" (and its key in `guardrails.test.ts`), and join the `git commit -a` bullet to the `.env.*` one. With `spec: none`, a missing Next session section and an empty `Now:` give the same single error as a missing `Now:` line. A handoff with a real spec needs no `Now:` line.
 
-Slice 3: `scripts/handoffs.mjs` (built-ins only), its `package.json` script, the `resume` skill, `SKILL_NAMES`. Print `all slices merged` when none is left and `Now: none` when there is no such line. Room in `AGENTS.md`: join the two Architecture map bullets on PR conflicts and template sync.
+Slice 3, in order (detail added by its own session, 2026-12-26):
+
+1. Tests: `handoffs-cli.test.ts` (new) runs the script in a temp git repo with `cleanEnv()`. `skills.test.ts`: a `usage-handoff` describe for AC-10, and `NAMES` and the two "seven skills" titles go to eight.
+2. `scripts/handoffs.mjs` (built-ins only) and its `package.json` script `handoffs`. The root is `git rev-parse --show-toplevel`, so it works from a subfolder; a git error prints `handoffs: <message>` on stderr and exits 1. An open handoff is any `docs/handoffs/*.md` except `_template.md` whose spec is not `implemented` or `superseded`; slice 4 lists those as cleanup. `spec: none` prints `no slices`, also when there is no Slices table. Print `all slices merged` when none is left, and `Now: none` when Next session has no filled `Now:` line. Only a `Now:` line in Next session counts. A status can have a trailing `# comment`. A spec file that is missing leaves the handoff open.
+3. The `resume` skill, with the spec's four steps, and `SKILL_NAMES`. Its cleanup step covers the `cleanup:` lines that slice 4 adds: until then none are printed.
+4. `implement-spec` step 9 and `open-pr` step 4 also name the `Now:` line where they write Next session (from slice 2's review).
+5. Docs: `AGENTS.md` (Commands, Skills table and count, a pointer to `resume` in an existing Sessions bullet), `packages/harness/AGENTS.md`, and `docs/specs/skills.md` AC-1 and AC-8 from seven skills to eight, with a dated decision, as `learning-loop` and `grill-me` did. `AGENTS.md` must stay under 200 lines and 18,000 bytes: join the two Architecture map bullets on PR conflicts and template sync, and two Connected tools bullets.
 
 Slice 4: `cleanup:` lines and the stale-handoff check.
 
@@ -42,24 +48,26 @@ Settle with the human before slice 4:
 | #   | State       | Branch                         | PR   |
 | --- | ----------- | ------------------------------ | ---- |
 | 1   | merged      | `claude/project-thread-5xw4mb` | #111 |
-| 2   | in review   | `claude/project-thread-69vea4` |      |
-| 3   | not started |                                |      |
+| 2   | merged      | `claude/project-thread-69vea4` | #112 |
+| 3   | in review   | `claude/project-thread-qdaaw5` |      |
 | 4   | not started |                                |      |
 
 States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/usage-handoff.md`, in a new session from latest main.
+Start line: `Build slice 4 of docs/specs/usage-handoff.md`, in a new session from latest main, after the human has answered the questions under Plan, "Settle with the human before slice 4".
 
-Now: branch: a new one from origin/main once slice 2 is merged; nothing uncommitted; last `pnpm check` passed; next action: set slice 2's row to merged, then write slice 3's failing tests (AC-7, AC-10).
+Now: branch: a new one from origin/main once slice 3 is merged; nothing uncommitted; last `pnpm check` passed; next action: set slice 3's row to merged, record the human's answers in the spec's Decisions, then write slice 4's failing tests (AC-8, AC-9).
 
-Read: the spec, this plan, `packages/harness/src/handoffs.ts`, `packages/harness/test/skills.test.ts` and `docs/handoffs/_template.md`.
+Read: the spec, this plan, `scripts/handoffs.mjs`, `packages/harness/src/handoffs.ts` and `packages/harness/test/handoffs-cli.test.ts`.
 
 Lessons:
 
 - Claude Code 2.1.358 sets `CLAUDE_PROJECT_DIR` for the status line command (tested live), though its docs don't say so.
 - The status line is blank until the folder is trusted.
 - The reminder's "Do not commit or push unless the human asked" is older than approval-rules, where an approved spec covers commits. Sam was asked on 2026-12-26 whether to change it; until Sam answers, the spec's words stand.
-- `AGENTS.md` is 17,635 bytes and 199 lines after slice 2: about 360 bytes left, but no line.
+- `AGENTS.md` is 17,885 bytes and 199 lines after slice 3: about 115 bytes left, but no line.
 - A `Now:` line starts its line and has its text on the same line. `checkHandoffs()` requires it only with `spec: none`, so `pnpm handoffs` must cope with a real-spec handoff that has none.
+- `pnpm handoffs` skips a handoff whose spec is `implemented` or `superseded`, at the `continue` in `scripts/handoffs.mjs`. Slice 4's stale-handoff `cleanup:` line goes there.
+- A slice's row says `in review` in the commit that merges it, and only the next slice sets it to `merged`. So the latest built slice of a spec stays `in review`, and `pnpm handoffs` shows it that way until the next slice starts or the spec is `implemented`. On 2026-12-26 that was five of the eight open lines.
