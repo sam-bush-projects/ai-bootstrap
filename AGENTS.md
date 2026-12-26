@@ -7,19 +7,19 @@
 ## Status
 
 - **Exists:** the spec system, the check command and CI, `packages/harness` and `packages/test-utils`, the test tiers, subagents, skills, hooks, the read-only GitHub MCP server, the PR loop, the guardrails, the learning loop, the setup check, the golden slice and handoffs.
-- **Planned:** everything else, one layer per PR, in the order in `docs/harness-plan.md`. Commands below marked _planned_ do not work yet.
+- **Planned:** everything else, one layer per PR, in the order in `docs/harness-plan.md`.
 
 ## Commands
 
 ```sh
-pnpm install  # install deps and the pre-commit hook; run first in a new worktree and after adding a package
-pnpm check  # packages → format → lint → typecheck → test; stops at first failure (~4 s warm)
-pnpm format  # fix formatting (Prettier)
-pnpm test:e2e  # every package's e2e tests (harness drills ~30 s); also in CI
+pnpm install  # install deps and git hooks; run first in a new worktree and after adding a package
+pnpm check  # packages → format → lint → typecheck → test; stops at first failure
+pnpm format  # Prettier fix
+pnpm test:e2e  # every package's e2e tests; also in CI
 grep -rn "AC-3:" packages # find the test that proves a criterion
 pnpm template:sync [--open]  # list (or open issues for) unported template PRs
-pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh signed in)
-pnpm setup:check  # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh signed in)
+pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh)
+pnpm setup:check  # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh)
 pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs; exit 1 on a conflict
 pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs, for conflict-autofix.yml
 pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec
@@ -59,7 +59,7 @@ The reference slice: new features copy its file structure. A project replaces it
 
 - Short sentences and lists. Concrete rules, not prose. Spec first: only implement specs with `status: approved`.
 - Tests are named after criteria: `describe('<spec-slug>')`, `it('AC-n: …')`. Acceptance criteria are never renumbered.
-- One slice per PR. Every spec has a Slices table (`docs/specs/README.md`, Slice rules). Unrelated fixes get their own PR.
+- One slice per PR. Every spec has a Slices table (`docs/specs/README.md`, Slice rules). Unrelated fixes get their own PR. Commits, PR titles: `<type>(<scope>): <summary>` (`scripts/commit-subject.mjs`).
 - Every package under `packages/` has `typecheck` and `test` scripts. `pnpm check` fails naming the `package.json` if one is missing. Toolchain is pinned: Node in `.nvmrc`, pnpm in `packageManager`, dev dependencies at exact versions (`.npmrc` `save-exact`). TypeScript stays below 6.1 until typescript-eslint supports newer.
 - Tests: pick the lowest tier that proves the criterion (`docs/testing.md`). Slow tests are `*.e2e.test.ts` and run in `pnpm test:e2e`, not in `pnpm check`.
 - Every package's `vitest.config.ts` loads `@ai-bootstrap/test-utils/network-guard` in `setupFiles`. Unit tests can reach local hosts only. Never work around the guard; a test that needs a real service belongs in the integration tier. Tests that spawn git or repo scripts pass `env: cleanEnv()` from `@ai-bootstrap/test-utils`.
@@ -196,4 +196,4 @@ Exact values, permission rules, credential scan and known gaps: `.claude/rules/g
 
 ## Learning loop
 
-Spec: `docs/specs/learning-loop.md`. Weekly, `retro.yml` runs `pnpm retro:collect` and opens a `Retro:` issue (no AI model in CI). A human runs the `retro` skill on it, which writes `docs/retros/`: small fixes go in its PR, behaviour changes through `write-spec`.
+Spec: `docs/specs/learning-loop.md`. Weekly, `retro.yml` runs `pnpm retro:collect` and opens a `Retro:` issue (no AI model in CI). A human runs the `retro` skill on it, which writes `docs/retros/`: small fixes go in its PR, behaviour changes through `write-spec`. Flag `follow-up`: title starts `record`, type prefix or not.
