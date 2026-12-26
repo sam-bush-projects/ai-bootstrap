@@ -22,6 +22,12 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
    git fetch origin main
    ```
 
+   Then check that nobody else is building this slice. If an open PR has the same `Spec:` and `Slice:` lines, stop and report it, unless it is the branch you are resuming (job-alerts #47 and #48 were the same slice, built twice):
+
+   ```sh
+   gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[] | [.number, .head.ref, .title, ((.body // "") | split("\n") | map(select(test("^(Spec|Slice): "))) | join(" "))] | @tsv'
+   ```
+
 2. Look for `docs/handoffs/<slug>.md`. With no handoff, run `planner` with the spec path. It returns a plan with an AC → test map, the files in order, and questions.
 3. **Review the plan yourself** as the main session; don't wait for the human. Check that every criterion of each slice has a test, the files stay within the spec's scope, each slice is within budget, and no rule in `AGENTS.md` is broken. Answer the plan's questions yourself, with the spec's defaults first. Ask the human only if the plan has to change the approved spec or break a rule. Write `docs/handoffs/<slug>.md` from `docs/handoffs/_template.md`: the reviewed plan and your answers under Plan, every slice `not started`. Later agents read the plan from that file, not from a retelling.
    With a handoff, read it instead of steps 2 and 3. Build the first slice that is `not started`, with the plan from the file and no new approval. If the slice needs something the plan doesn't cover, update the plan and check it the same way.
