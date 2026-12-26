@@ -45,17 +45,21 @@ Answers to the plan's questions:
 
 ## Slices
 
-| #   | State       | Branch                         | PR  |
-| --- | ----------- | ------------------------------ | --- |
-| 1   | in review   | `claude/project-thread-j2qn2m` |     |
-| 2   | not started |                                |     |
+| #   | State     | Branch                         | PR   |
+| --- | --------- | ------------------------------ | ---- |
+| 1   | merged    | `claude/project-thread-j2qn2m` | #108 |
+| 2   | in review | `claude/project-thread-wxj6xk` |      |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/commit-conventions.md`, in a new session from latest main.
+No slice is left to build. Start line: `Record commit-conventions AC-7`, in a new session from latest main, after slice 2 merges and the human adds `pr-title` to the live ruleset.
 
-Read: this file, `docs/specs/commit-conventions.md`, `.claude/rules/pr.md` and the merge queue notes in `docs/setup.md`.
+Read: `docs/specs/commit-conventions.md` (AC-7) and the `pr-title` steps in `docs/setup.md`.
+
+Then: record the result in the spec, set the spec and its index row to `implemented`, and mark both `docs/setup.md` rows done.
 
 Lessons:
 
 - Worktrees share one hooks directory. After `pnpm install` here, a commit in an older worktree fails until it merges main.
+- `pnpm setup:check` fails on `ruleset` between the merge and the human's step: the file then asks for more than the live rules have.
+- `docs/specs/pr-loop.md` still says the ruleset requires only `check`. That text changes in its own PR (one spec per PR).
