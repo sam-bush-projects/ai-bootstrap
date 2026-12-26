@@ -86,28 +86,28 @@ The reference slice: new features copy its file structure. A project replaces it
 
 Every cap on an agent run lives here. Change it here and where it is set, together.
 
-| Limit                                                      | Value  | Set in                                                    |
-| ---------------------------------------------------------- | ------ | --------------------------------------------------------- |
-| Review rounds with blocking findings before asking a human | 2      | this file (Subagents)                                     |
-| CI fix rounds before asking a human                        | 2      | `.claude/skills/open-pr/SKILL.md`                         |
-| `planner` maxTurns                                         | 30     | `.claude/agents/planner.md`                               |
-| `test-writer` maxTurns                                     | 40     | `.claude/agents/test-writer.md`                           |
-| `implementer` maxTurns                                     | 60     | `.claude/agents/implementer.md`                           |
-| `refactorer` maxTurns                                      | 30     | `.claude/agents/refactorer.md`                            |
-| `reviewer` maxTurns                                        | 30     | `.claude/agents/reviewer.md`                              |
-| CI reviewer `--max-turns`                                  | 30     | `.github/workflows/ai-review.yml`                         |
-| Stop-check blocks per stop                                 | 1      | `.claude/hooks/stop-check.mjs`                            |
-| `after-edit` hook timeout                                  | 90 s   | `.claude/settings.json`                                   |
-| `stop-check` hook timeout                                  | 300 s  | `.claude/settings.json`                                   |
-| CI job timeout                                             | 15 min | `.github/workflows/ci.yml`                                |
-| Core lines per slice                                       | 400    | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
-| Core lines per slice, hard cap                             | 600    | `scripts/slice-size.mjs`                                  |
-| Acceptance criteria per slice                              | 5      | `packages/harness/src/specs.ts`                           |
-| Conflict autofix `--max-turns`                             | 20     | `.github/workflows/conflict-autofix.yml`                  |
-| Conflict autofix job timeout                               | 15 min | `.github/workflows/conflict-autofix.yml`                  |
-| Conflict autofix PRs per run                               | 5      | `scripts/conflict-autofix.mjs`                            |
-| AGENTS.md size                                             | 18000  | `packages/harness/src/context-budget.ts` (bytes)          |
-| Usage handoff threshold                                    | 85     | `.claude/hooks/usage-watch.mjs` (percent)                 |
+| Limit                               | Value  | Set in                                                    |
+| ----------------------------------- | ------ | --------------------------------------------------------- |
+| Review rounds before asking a human | 2      | this file (Subagents)                                     |
+| CI fix rounds before asking a human | 2      | `.claude/skills/open-pr/SKILL.md`                         |
+| `planner` maxTurns                  | 30     | `.claude/agents/planner.md`                               |
+| `test-writer` maxTurns              | 40     | `.claude/agents/test-writer.md`                           |
+| `implementer` maxTurns              | 60     | `.claude/agents/implementer.md`                           |
+| `refactorer` maxTurns               | 30     | `.claude/agents/refactorer.md`                            |
+| `reviewer` maxTurns                 | 30     | `.claude/agents/reviewer.md`                              |
+| CI reviewer `--max-turns`           | 30     | `.github/workflows/ai-review.yml`                         |
+| Stop-check blocks per stop          | 1      | `.claude/hooks/stop-check.mjs`                            |
+| `after-edit` hook timeout           | 90 s   | `.claude/settings.json`                                   |
+| `stop-check` hook timeout           | 300 s  | `.claude/settings.json`                                   |
+| CI job timeout                      | 15 min | `.github/workflows/ci.yml`                                |
+| Core lines per slice                | 400    | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
+| Core lines per slice, hard cap      | 600    | `scripts/slice-size.mjs`                                  |
+| Acceptance criteria per slice       | 5      | `packages/harness/src/specs.ts`                           |
+| Conflict autofix `--max-turns`      | 20     | `.github/workflows/conflict-autofix.yml`                  |
+| Conflict autofix job timeout        | 15 min | `.github/workflows/conflict-autofix.yml`                  |
+| Conflict autofix PRs per run        | 5      | `scripts/conflict-autofix.mjs`                            |
+| AGENTS.md size                      | 18000  | `packages/harness/src/context-budget.ts` (bytes)          |
+| Usage handoff threshold             | 85     | `.claude/hooks/usage-watch.mjs` (percent)                 |
 
 ## Subagents
 
@@ -130,6 +130,7 @@ Spec: `docs/specs/session-per-slice.md`. Short sessions, one task each.
 - One session per task or slice: write a spec, build one slice, fix one CI round, run one retro.
 - A building session ends at a handoff: `docs/handoffs/<slug>.md` holds the reviewed plan, the slice states and the `Next session` start line (`pnpm check` checks it). The next session starts from latest main with that start line and reads the handoff. The plan is not reviewed again.
 - Never poll, watch or sleep on CI in a building session. `open-pr` gives the PR link and the CI state, then the session ends. A red check is a new session's task.
+- Keep the handoff current: update its `Now:` line after every finished step. Hand off and end at the usage threshold (`usage-watch`), as after a compaction.
 - End at a handoff when the slice's PR is open, after any compaction, or when the context passes half the window; if summarized mid-slice, finish the current step first.
 
 ## Skills
@@ -191,8 +192,7 @@ Exact values, permission rules, credential scan and known gaps: `.claude/rules/g
 - `.env` files are denied, `.env.example` too. Edits to harness files ask the human. A test fixture that needs a fake token puts `credential-scan: allow` on that line.
 - Each agent session works in its own worktree: `claude --worktree`, or one under `.claude/worktrees/`. Run `pnpm install` first in it. Start every task from the latest `main`: `git fetch origin main`, branch from `origin/main` (or fast-forward), then `pnpm install`. A stale checkout misses merged hooks and rules, and its old `node_modules` fails the pre-commit check in the sandbox.
 - `.git/config` is read-only. Branch with `git switch --no-track -c <branch> origin/main`; push with `git push origin <branch>` (no `-u`, never bare). `git stash`, a rebase, and switching to a branch whose `.claude/` differs can fail halfway. Recover with `git reset -q`, then `git restore .`. To set work aside, copy the files to `$TMPDIR`.
-- Never `git commit -a`. Stage named files.
-- An untracked `.env.*` file, even `.env.example`, makes the pre-commit hook fail: Prettier can't read it. Delete it before committing.
+- Never `git commit -a`. Stage named files. An untracked `.env.*` file, even `.env.example`, makes the pre-commit hook fail: Prettier can't read it. Delete it before committing.
 
 ## Learning loop
 
