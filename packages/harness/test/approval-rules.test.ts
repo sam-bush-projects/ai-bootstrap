@@ -112,6 +112,13 @@ describe("approval-rules", () => {
     );
     expectLine("wait", step13, /\bwait\b/i, /(don['’]t|do not) queue/i, /thread/i, /on the PR/i);
 
+    const reading = step13.split("Do not queue, your own")[0] ?? "";
+    for (const list of ["issues/<n>/comments", "pulls/<n>/reviews", "pulls/<n>/comments"]) {
+      expect(reading, "reads what people wrote before the stops").toContain(`${list}?per_page=100`);
+    }
+    expectLine("every page", reading, /full page/i, /&page=2/);
+    expectLine("not the ask", reading, /only stop the queueing/i, /never counts as the ask/i);
+
     const bans = [/approve/i, /force-push/i, /push(ing)? to `main`/i];
     expectLine("AGENTS.md", sectionText(agents(), "Boundaries"), /never merge/i, ...bans);
     const never = sectionText(openPr(), "Never");
