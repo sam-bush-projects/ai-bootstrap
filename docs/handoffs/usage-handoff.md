@@ -36,12 +36,13 @@ Slice 3, in order (detail added by its own session, 2026-12-26):
 
 Slice 4: `cleanup:` lines and the stale-handoff check.
 
-Settle with the human before slice 4:
+Sam settled slice 4's four questions on 2026-12-26: see the spec's Decisions. What they mean for the build:
 
-- Deleting the handoffs of implemented specs (six files, about 435 lines) puts the slice over the 600 cap. Recommended: delete them first, in a docs-only PR.
-- PRs are squash-merged, so a merged branch's tip is almost never in `origin/main` and the spec's rule misses it.
-- The spec's rule also lists local `main` and a fresh worktree with no commits. Recommended: leave out `main`, and ask before removing a worktree.
-- session-per-slice keeps a handoff after its spec is implemented, and its AC-1 test needs its own. This spec deletes it.
+- Merged branch: `git merge-tree --write-tree origin/main <branch>` exits 0 and prints the tree of `origin/main`. `mergeTools()` in `scripts/merge-tree.mjs` has the git helper; its `conflictPaths()` returns null for any clean merge, so compare the tree too.
+- `resume` step 3 removes a clean merged worktree without asking today. It must ask, and its Never section too.
+- `git branch -d` refuses a squash-merged branch that has no upstream (tried in a temp repo), and `resume` never uses `-D`. So most listed branches can't be deleted by the agent: it reports them with the command for the human, unless Sam allows `-D` for a listed branch after a yes.
+- `docs/specs/session-per-slice.md` (Open questions, Decisions) still keeps a finished handoff. Update it in its own PR: two specs in one PR stop `pnpm slice:size`. Its AC-1 test needs its own handoff file, so that test must change before that spec is `implemented`.
+- `docs/handoffs/evidence-based-recommendations.md` is stale too: its spec became `implemented` on 2026-12-26 (#117). AC-9 fails until it is deleted. Its Follow-ups are still used by the ports, so check them first.
 
 ## Slices
 
@@ -49,16 +50,16 @@ Settle with the human before slice 4:
 | --- | ----------- | ------------------------------ | ---- |
 | 1   | merged      | `claude/project-thread-5xw4mb` | #111 |
 | 2   | merged      | `claude/project-thread-69vea4` | #112 |
-| 3   | in review   | `claude/project-thread-qdaaw5` |      |
+| 3   | merged      | `claude/project-thread-qdaaw5` | #113 |
 | 4   | not started |                                |      |
 
 States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Build slice 4 of docs/specs/usage-handoff.md`, in a new session from latest main, after the human has answered the questions under Plan, "Settle with the human before slice 4".
+Start line: `Build slice 4 of docs/specs/usage-handoff.md`, in a new session from latest main.
 
-Now: branch: a new one from origin/main once slice 3 is merged; nothing uncommitted; last `pnpm check` passed; next action: set slice 3's row to merged, record the human's answers in the spec's Decisions, then write slice 4's failing tests (AC-8, AC-9).
+Now: branch: a new one from origin/main; nothing uncommitted; last `pnpm check` passed; next action: write slice 4's failing tests (AC-8, AC-9).
 
 Read: the spec, this plan, `scripts/handoffs.mjs`, `packages/harness/src/handoffs.ts` and `packages/harness/test/handoffs-cli.test.ts`.
 
