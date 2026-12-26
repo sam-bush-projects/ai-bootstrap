@@ -1,0 +1,11 @@
+[
+  {
+    "type": "merge_queue",
+    "ruleset_source_type": "Repository",
+    "ruleset_source": "o/r",
+    "ruleset_id": 1,
+    "parameters": {
+      "merge_method": "SQUASH"
+    }
+  }
+]
