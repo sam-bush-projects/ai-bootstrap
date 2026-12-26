@@ -23,18 +23,36 @@ const PLACEHOLDER = new RegExp(
   "u",
 );
 
-/**
- * The text as letters and signs only, to find a name written in any Markdown, spacing or case:
- * `**Security review**:`, `Secur**ity** review :`, `<b>Security review</b>:`.
- * @param {string} text
- */
-const plain = (text) => text.replace(/<\/?[a-z][^<>]*>|[\s*_`~\\]/gi, "").toLowerCase();
+// What can sit between the letters and signs of a name, written in any case: `**Security review**:`,
+// `Secur**ity** review :`, `<b>Security review</b>:`. The search allows tags instead of removing
+// them first: CodeQL reads the removal as an incomplete HTML sanitizer.
+const GAP = "(?:[\\s*_`~\\\\]|</?[a-z][^<>]*>)*";
 
 const QUOTE = /^ {0,3}> ?/;
 const LIST_ITEM = /^(?<mark> {0,3}(?:[-*+]|(?<number>\d{1,9})[.)]))(?<gap> *)(?<rest>.*)$/;
 // The start of a code block. Later backticks make it inline code.
 const FENCE = /^ {0,3}(?<fence>`{3,}(?!.*`)|~{3,})/;
-const COMMENT = /^ {0,3}<!--/;
+const TAG_NAMES =
+  "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|" +
+  "dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|" +
+  "hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|" +
+  "search|section|source|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul";
+const BLANK = /^\s*$/;
+/**
+ * What starts a block of HTML, and what is on its last line. Markdown is not read inside one.
+ * @type {[start: RegExp, end: RegExp][]}
+ */
+const HTML_BLOCKS = [
+  [/^ {0,3}<(?:script|pre|style|textarea)(?:[\s>]|$)/i, /<\/(?:script|pre|style|textarea)>/i],
+  [/^ {0,3}<!--/, /-->/],
+  [/^ {0,3}<\?/, /\?>/],
+  [/^ {0,3}<![a-z]/i, />/],
+  [/^ {0,3}<!\[CDATA\[/, /\]\]>/],
+  [new RegExp(`^ {0,3}</?(?:${TAG_NAMES})(?:\\s|/?>|$)`, "i"), BLANK],
+];
+// Any other tag alone on its line starts one too, up to a blank line, but not in a paragraph.
+const LONE_TAG =
+  /^ {0,3}<(?:\/[a-z][a-z\d-]*\s*|[a-z][a-z\d-]*(?:\s+[a-z_:][\w:.-]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?)*\s*\/?)>\s*$/i;
 // `---`, `* * *`: a line across the page, not list items.
 const RULE = /^ {0,3}([-*_])(?: *\1){2,} *$/;
 const HEADING = /^ {0,3}#{1,6}(?: |$)/;
@@ -115,6 +133,16 @@ function listItem(text, paragraph) {
 }
 
 /**
+ * What ends the block of HTML that starts here; undefined if none starts.
+ * @param {string} text
+ * @param {boolean} paragraph Whether the text comes right under a paragraph.
+ */
+function htmlEnd(text, paragraph) {
+  const end = HTML_BLOCKS.find(([start]) => start.test(text))?.[1];
+  return end ?? (!paragraph && LONE_TAG.test(text) ? BLANK : undefined);
+}
+
+/**
  * The containers that start on the line, and the text inside them.
  * @param {string} line
  * @param {boolean} paragraph Whether the line comes right under a paragraph.
@@ -142,10 +170,15 @@ function commandsRun(body) {
   let inside = false;
   /** Whether GitHub hides the text up to the next `-->`. */
   let comment = false;
-  /** Whether Markdown is still in the HTML that a comment started; it ends with its container. */
-  let html = false;
+  /**
+   * What ends the open block of HTML, which also ends with its container.
+   * @type {RegExp | undefined}
+   */
+  let html;
   /** @type {Containers} */
   let containers = [];
+  /** Whether the last line was a list item's first and had no text. */
+  let empty = false;
   /** The fence of the open code block. */
   let fence = "";
   /** Whether the last line was a paragraph's, so that this one can go on with it. */
@@ -153,9 +186,12 @@ function commandsRun(body) {
   for (const raw of body.split(/\r?\n/)) {
     let line = expandTabs(raw);
     let { text, depth } = continued(line, containers);
+    // A blank line ends a list item that has no text yet.
+    if (empty && depth === containers.length && BLANK.test(text)) depth--;
+    empty = false;
     const same = depth === containers.length;
     let code = same && fence !== "";
-    html &&= same;
+    if (!same) html = undefined;
     if (code) {
       const mark = text.trim();
       const closes =
@@ -167,8 +203,9 @@ function commandsRun(body) {
       text = start.text;
       fence = FENCE.exec(text)?.groups?.fence ?? "";
       code = fence !== "";
-      html = COMMENT.test(text);
+      empty = Boolean(start.containers.at(-1)) && BLANK.test(text);
       const under = paragraph && start.containers.length === 0;
+      html = code ? undefined : htmlEnd(text, under && same);
       paragraph =
         text.trim() !== "" &&
         !code &&
@@ -188,15 +225,15 @@ function commandsRun(body) {
       line = "";
     } else {
       const before = line.slice(0, line.length - text.length);
-      const { shown, open } = withoutComments(text, html);
+      const { shown, open } = withoutComments(text, html !== undefined);
       line = before + shown;
       comment = open;
     }
-    // The rest of the line that ends a comment is HTML too.
-    html &&= !text.includes("-->");
-    const heading = /^##? +(.*?)\s*$/.exec(line);
+    const heading = html ? null : /^##? +(.*?)\s*$/.exec(line);
     if (heading) inside = heading[1] === "Commands run";
     else if (inside) lines.push(line);
+    // The rest of the line that ends a block of HTML is HTML too.
+    if (html?.test(text)) html = undefined;
   }
   return lines;
 }
@@ -220,7 +257,9 @@ export function verdictProblems(body, changed, sensitive) {
    */
   const verdict = (name) => {
     const start = `- ${name}`;
-    const found = lines.filter((line) => plain(line).includes(plain(name)));
+    const signs = (name.match(/\S/g) ?? []).map((sign) => sign.replace(/\W/, "\\$&"));
+    const named = new RegExp(signs.join(GAP), "i");
+    const found = lines.filter((line) => named.test(line));
     if (found.length === 1 && found[0]?.startsWith(start)) {
       const said = found[0].slice(start.length).trim();
       return PLACEHOLDER.test(said) ? "" : said;

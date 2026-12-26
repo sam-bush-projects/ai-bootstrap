@@ -331,6 +331,27 @@ describe("review-verdicts", () => {
     ["lines after 1. <!-- under a paragraph", section("x", "1. <!--", ...PASSING), [REV, SEC]],
     ["lines after <!-- on a nested bullet", section("- x", "    - <!--", ...PASSING), [REV, SEC]],
     ["lines after a bullet, four spaces, <!--", section("-    <!--", ...PASSING), [REV, SEC]],
+    [
+      "lines in a code block after a blank line in <div>",
+      section("<div>", "", "```", ...PASSING),
+      [REV, SEC],
+    ],
+    [
+      "lines in a code block after <pre> ends",
+      section("<pre>", "</pre>", "```", ...PASSING),
+      [REV, SEC],
+    ],
+    [
+      "lines in a code block after <b> in a paragraph",
+      section("", "x", "<b>", "```", ...PASSING),
+      [REV, SEC],
+    ],
+    [
+      "lines after an unclosed <!-- in <details>",
+      section("<details>", "<!--", "", ...PASSING),
+      [REV, SEC],
+    ],
+    ["lines after an empty bullet's <!--", section("-", "  <!--", ...PASSING), [REV, SEC]],
     ["lines after a nine-digit mark's <!--", section("123456789. <!--", ...PASSING), [REV, SEC]],
     [
       "a second line amid inline <!-- and -->",
@@ -395,6 +416,19 @@ describe("review-verdicts", () => {
     ["an indented fence after a quote that ends a list", ["- x", "> y", "", "  ```", "  ```"]],
     ["an unclosed fence under an empty bullet", ["-", "  ```"]],
     ["2. and a fence under a paragraph", ["", "x", "2. ```"]],
+    ["an empty bullet, a blank line and an indented <!--", ["-", "", "    <!--"]],
+    ["an empty bullet, a blank line and an indented fence", ["-", "", "  ```", "```"]],
+    ["a quoted empty bullet, a blank line and <!--", ["> -", ">", ">     <!--"]],
+    ["a fence right under <div>", ["<div>", "```"]],
+    ["a fence right under </DIV>", ["</DIV>", "```"]],
+    ["a fence in <details> with a summary", ["<details><summary>x</summary>", "```"]],
+    ["a fence after a blank line in <pre>", ["<pre>", "", "```"]],
+    ["a fence after a blank line in <?", ["<?", "", "```"]],
+    ["a fence after a blank line in <!X", ["<!X", "", "```"]],
+    ["a fence after a blank line in <![CDATA[", ["<![CDATA[", "", "```"]],
+    ["a fence right under another tag on its own line", ["", '<a href="x" id=y>', "```"]],
+    ["a fence right under a tag that ends a quote", ["> x", "<b>", "```"]],
+    ["text like a heading right under <details>", ["<details>", "## Risks"]],
     ["a fence under a list item's unindented line", ["- x", "y", "  ```", "z"]],
   ])("AC-6: a second line after %s counts too; exit 1", (_name, lines) => {
     const r = check(section(...PASSING, ...lines, BLOCKED));
@@ -440,6 +474,7 @@ describe("review-verdicts", () => {
     "- Security re<b>view</b>: blocked",
     "- Security  review : blocked",
     "- Security review\\: blocked",
+    "- <Security review: 2 blocked>",
   ])('AC-6: a second line written as "%s" counts too; exit 1', (second) => {
     const r = check(section(...PASSING, second));
     expect(r.status, r.output).toBe(1);
