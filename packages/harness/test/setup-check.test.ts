@@ -247,6 +247,11 @@ describe("setup-check", () => {
     expect(line).toContain("repos/o/r/rulesets");
   });
 
+  it("AC-5: a 403 on the branch rules call gives one setup-check: line naming repos/o/r/rules/branches/main, empty stdout, exit 2", () => {
+    const line = expectError(run("forbidden-branch-rules"));
+    expect(line).toContain("repos/o/r/rules/branches/main");
+  });
+
   it("AC-6: package.json has a setup:check script that runs scripts/setup-check.mjs", () => {
     const pkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")) as {
       scripts?: Record<string, string>;

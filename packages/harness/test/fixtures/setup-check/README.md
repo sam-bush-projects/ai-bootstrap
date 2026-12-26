@@ -36,6 +36,7 @@ The script calls:
 | `no-queue-auto-merge-off` | `allow_auto_merge: false` and no `merge_queue` rule.                                                        | AC-8       |
 | `forbidden-repo`          | `repos/o/r` answers HTTP 403.                                                                               | AC-5       |
 | `forbidden-rulesets`      | `repos/o/r/rulesets` answers HTTP 403.                                                                      | AC-5       |
+| `forbidden-branch-rules`  | `repos/o/r/rules/branches/main` answers HTTP 403.                                                           | AC-5       |
 
 In every scenario the `ai-review` workflow is `disabled_manually`.
 
