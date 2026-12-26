@@ -117,11 +117,17 @@ describe("approval-rules", () => {
     for (const list of ["issues/<n>/comments", "pulls/<n>/reviews", "pulls/<n>/comments"]) {
       expect(reading, "reads what people wrote before the stops").toContain(`${list}?per_page=100`);
     }
-    for (const time of [/comments\?.*\.created_at/, /reviews\?.*\.submitted_at/]) {
-      expectLine("time, to tell which came last", reading, time);
-    }
+    expectLine("comment time", reading, /issues\/<n>\/comments\?.*\.created_at/);
+    expectLine("review time", reading, /pulls\/<n>\/reviews\?.*\.submitted_at/);
+    expectLine("reply", reading, /pulls\/<n>\/comments\?.*\.created_at, \.id, \.in_reply_to_id/);
     expectLine("every page", reading, /full page/i, /&page=2/);
-    expectLine("not the ask", reading, /only stop the queueing/i, /never counts as the ask/i);
+    expectLine(
+      "not the ask",
+      reading,
+      /only stop the queueing/i,
+      /never counts as the ask/i,
+      /"go on".*in the thread/,
+    );
 
     const bans = [/approve/i, /force-push/i, /push(ing)? to `main`/i];
     expectLine("AGENTS.md", sectionText(agents(), "Boundaries"), /never merge/i, ...bans);
