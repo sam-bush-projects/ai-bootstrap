@@ -73,7 +73,9 @@ function mergedCleanup() {
   requireMergeTree();
   const base = "refs/remotes/origin/main";
   // Checked here: with no other branch, nothing else would notice that it is missing.
-  const baseTree = gitOutput("rev-parse", "--verify", `${base}^{tree}`);
+  const verified = git(["rev-parse", "--verify", "--quiet", `${base}^{tree}`]);
+  if (verified.status !== 0) fail("origin/main not found; run git fetch origin main");
+  const baseTree = verified.stdout.trim();
   // `%(HEAD)` is `*` for the current branch. Full ref names: short ones can be ambiguous.
   const merged = gitOutput("for-each-ref", "--format=%(HEAD)%(refname)", "refs/heads")
     .split("\n")

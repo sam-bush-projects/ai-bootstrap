@@ -129,12 +129,13 @@ function addWorktree({ dir, git }: Repo, path: string, ...rest: string[]): strin
 }
 
 /** Runs the script in `cwd` and checks it failed with one `handoffs:` line and no stdout. */
-function expectFailure(cwd: string, env: NodeJS.ProcessEnv = cleanEnv()): void {
+function expectFailure(cwd: string, reason: RegExp, env: NodeJS.ProcessEnv = cleanEnv()): void {
   const r = spawnSync(process.execPath, [SCRIPT], { cwd, env, encoding: "utf8" });
   expect(r.status, `exit code; stdout: ${r.stdout}`).toBe(1);
   expect(r.stderr.trimEnd().split("\n"), "one stderr line").toEqual([
     expect.stringMatching(/^handoffs: \S/),
   ]);
+  expect(r.stderr).toMatch(reason);
   expect(r.stdout, "nothing on stdout").toBe("");
 }
 
@@ -391,7 +392,7 @@ describe("usage-handoff", () => {
     });
     git("update-ref", "-d", "refs/remotes/origin/main");
     expect(existsSync(SCRIPT), "scripts/handoffs.mjs exists").toBe(true);
-    expectFailure(dir);
+    expectFailure(dir, /origin\/main not found; run git fetch origin main/);
   });
 
   // Guard: the script already does this.
@@ -399,6 +400,9 @@ describe("usage-handoff", () => {
     const dir = mkdtempSync(join(tmpdir(), "handoffs-no-git-"));
     tmpDirs.push(dir);
     expect(existsSync(SCRIPT), "scripts/handoffs.mjs exists").toBe(true);
-    expectFailure(dir, { ...cleanEnv(), GIT_CEILING_DIRECTORIES: dirname(realpathSync(dir)) });
+    expectFailure(dir, /not a git repository/, {
+      ...cleanEnv(),
+      GIT_CEILING_DIRECTORIES: dirname(realpathSync(dir)),
+    });
   });
 });
