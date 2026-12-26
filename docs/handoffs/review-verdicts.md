@@ -146,17 +146,13 @@ Parser fix, 2026-12-26: `scripts/pr-verdicts.mjs` takes over the parser that job
 - A second verdict line whose name is struck through counts.
 - A name, finding or reason that starts with `<` is a placeholder, whatever its word.
 
-Second parser fix, 2026-12-26, from the reviews of the first fix's ports. It is one file, `scripts/pr-verdicts.mjs`, and its AC-6 and AC-7 tests; port both whole:
+To port, one thread per repo:
 
-- The parser follows quotes, list items and paragraphs as GitHub does. An unclosed `<!--` after text that only looks like a list mark no longer hides a second verdict line. A comment in a quote inside a list item (`- > <!--`) now hides the lines after it.
-- A placeholder in quotes or Markdown is refused, in a name, a finding or a reason. A finding may still start with a quoted tag.
-- A test proves that a line repeated in a quoted comment does not count.
+- Portfolio: the whole parser and its AC-6 and AC-7 tests.
+- job-alerts: the comment gap (bullet, quote) and the three fixes above.
+- chin-up and travel-map: only the three fixes above.
 
-Known gaps. In the first two, a line that GitHub hides still counts:
-
-- A comment that starts in the middle of a paragraph and ends on a later line.
-- A `-->` outside the quote or list item where the comment began. GitHub reads it as text, so the comment goes on.
-- HTML blocks other than comments, such as `<details>`, are read as paragraphs.
+Known gap, everywhere: a comment that opens in a quote inside a list item (`- > <!--`) does not hide the lines after it.
 
 Lessons:
 

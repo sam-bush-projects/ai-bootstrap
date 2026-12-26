@@ -390,6 +390,11 @@ describe("review-verdicts", () => {
     ["a bullet indented like code with <!--", ["", "x", "", "    - <!--"]],
     ["a bullet, five spaces and <!--", ["-     <!--"]],
     ["a ten-digit mark and <!--", ["", "1234567890. <!--"]],
+    ["a list item that ends a comment, then a fence", ["- <!--", "- <!-- a -->", "  ```"]],
+    ["a quote's code block in a list item", ["- > ```", "  > x"]],
+    ["an indented fence after a quote that ends a list", ["- x", "> y", "", "  ```", "  ```"]],
+    ["an unclosed fence under an empty bullet", ["-", "  ```"]],
+    ["2. and a fence under a paragraph", ["", "x", "2. ```"]],
     ["a fence under a list item's unindented line", ["- x", "y", "  ```", "z"]],
   ])("AC-6: a second line after %s counts too; exit 1", (_name, lines) => {
     const r = check(section(...PASSING, ...lines, BLOCKED));
@@ -428,6 +433,17 @@ describe("review-verdicts", () => {
     expect(r.problems, r.output).toHaveLength(2);
     expect(r.problems[0]).toMatch(/more than one "Reviewer/);
     expect(r.problems[1]).toMatch(/more than one "Security/);
+  });
+
+  it.each([
+    "- Secur**ity** review: blocked",
+    "- Security re<b>view</b>: blocked",
+    "- Security  review : blocked",
+    "- Security review\\: blocked",
+  ])('AC-6: a second line written as "%s" counts too; exit 1', (second) => {
+    const r = check(section(...PASSING, second));
+    expect(r.status, r.output).toBe(1);
+    expect(r.problems, r.output).toEqual([expect.stringMatching(/more than one "Security/)]);
   });
 
   it("AC-6: an unset PR_BODY is a usage error; exit 2", () => {

@@ -23,9 +23,12 @@ const PLACEHOLDER = new RegExp(
   "u",
 );
 
-// What can sit between the words of a name: `**Security review**:`, `~~Security review~~:`,
-// `<b>Security review</b>:`.
-const GAP = "(?:[\\s*_`~]|<[^<>]*>)*";
+/**
+ * The text as letters and signs only, to find a name written in any Markdown, spacing or case:
+ * `**Security review**:`, `Secur**ity** review :`, `<b>Security review</b>:`.
+ * @param {string} text
+ */
+const plain = (text) => text.replace(/<\/?[a-z][^<>]*>|[\s*_`~\\]/gi, "").toLowerCase();
 
 const QUOTE = /^ {0,3}> ?/;
 const LIST_ITEM = /^(?<mark> {0,3}(?:[-*+]|(?<number>\d{1,9})[.)]))(?<gap> *)(?<rest>.*)$/;
@@ -137,7 +140,10 @@ function commandsRun(body) {
   /** @type {string[]} */
   const lines = [];
   let inside = false;
+  /** Whether GitHub hides the text up to the next `-->`. */
   let comment = false;
+  /** Whether Markdown is still in the HTML that a comment started; it ends with its container. */
+  let html = false;
   /** @type {Containers} */
   let containers = [];
   /** The fence of the open code block. */
@@ -148,30 +154,24 @@ function commandsRun(body) {
     let line = expandTabs(raw);
     let { text, depth } = continued(line, containers);
     const same = depth === containers.length;
-    if (comment) {
-      containers = containers.slice(0, depth);
-      const end = line.indexOf("-->");
-      if (end < 0) continue;
-      // The rest of the line that ends a comment is HTML, not Markdown.
-      ({ shown: line, open: comment } = withoutComments(line.slice(end + 3), true));
-    } else {
-      // A code block also ends where its quote or list item does.
-      if (fence && same) {
-        const mark = text.trim();
-        const closes =
-          !/^ {4}/.test(text) && mark.startsWith(fence) && !mark.replaceAll(fence.charAt(0), "");
-        if (closes) fence = "";
-        continue;
-      }
+    let code = same && fence !== "";
+    html &&= same;
+    if (code) {
+      const mark = text.trim();
+      const closes =
+        !/^ {4}/.test(text) && mark.startsWith(fence) && !mark.replaceAll(fence.charAt(0), "");
+      if (closes) fence = "";
+    } else if (!html) {
       const below = paragraph && same;
       const start = started(text, below);
       text = start.text;
       fence = FENCE.exec(text)?.groups?.fence ?? "";
-      const html = COMMENT.test(text);
+      code = fence !== "";
+      html = COMMENT.test(text);
       const under = paragraph && start.containers.length === 0;
       paragraph =
         text.trim() !== "" &&
-        !fence &&
+        !code &&
         !html &&
         !HEADING.test(text) &&
         !RULE.test(text) &&
@@ -179,12 +179,21 @@ function commandsRun(body) {
         (under || !/^ {4}/.test(text));
       // A paragraph goes on without the marks of its quotes and list items.
       if (!(under && paragraph)) containers = [...containers.slice(0, depth), ...start.containers];
-      if (fence) continue;
+    }
+    if (comment) {
+      const end = line.indexOf("-->");
+      if (end >= 0) ({ shown: line, open: comment } = withoutComments(line.slice(end + 3), true));
+      else line = "";
+    } else if (code) {
+      line = "";
+    } else {
       const before = line.slice(0, line.length - text.length);
       const { shown, open } = withoutComments(text, html);
       line = before + shown;
       comment = open;
     }
+    // The rest of the line that ends a comment is HTML too.
+    html &&= !text.includes("-->");
     const heading = /^##? +(.*?)\s*$/.exec(line);
     if (heading) inside = heading[1] === "Commands run";
     else if (inside) lines.push(line);
@@ -211,9 +220,7 @@ export function verdictProblems(body, changed, sensitive) {
    */
   const verdict = (name) => {
     const start = `- ${name}`;
-    const tokens = name.match(/\w+|[^\w\s]/g) ?? [];
-    const named = new RegExp(tokens.map((token) => token.replace(/\W/, "\\$&")).join(GAP), "i");
-    const found = lines.filter((line) => named.test(line));
+    const found = lines.filter((line) => plain(line).includes(plain(name)));
     if (found.length === 1 && found[0]?.startsWith(start)) {
       const said = found[0].slice(start.length).trim();
       return PLACEHOLDER.test(said) ? "" : said;
