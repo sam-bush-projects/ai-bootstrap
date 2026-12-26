@@ -30,8 +30,7 @@ pnpm pr:queue <n>  # queue: your own green PR; others when asked
 
 ## Architecture map
 
-- `AGENTS.md`: project memory, the single source; `CLAUDE.md` only imports it.
-- `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
+- `AGENTS.md`: project memory, the single source; `CLAUDE.md` only imports it. `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
 - `docs/setup.md`: human setup ledger, with verify commands and pending live procedures. `docs/harness-plan.md`: layer plan and the owner's harness decisions.
 - `bootstrap.md` (public raw URL, path A or B); `docs/harness-bootstrap-prompt.md` (new repos' harness; retros update it). `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
 - `packages/*` join `pnpm check` with no root config change. `harness` checks the harness config; `test-utils` is shared.
@@ -58,6 +57,7 @@ The reference slice: new features copy its file structure. A project replaces it
 - Short sentences and lists. Concrete rules, not prose. Spec first: only implement specs with `status: approved`.
 - Tests are named after criteria: `describe('<spec-slug>')`, `it('AC-n: …')`. Acceptance criteria are never renumbered.
 - One slice per PR. Every spec has a Slices table (`docs/specs/README.md`, Slice rules). Unrelated fixes get their own PR. Commits, PR titles: `<type>(<scope>): <summary>` (`scripts/commit-subject.mjs`).
+- Options shown to a human carry a basis and a source (`docs/evidence.md`).
 - Every package under `packages/` has `typecheck` and `test` scripts. `pnpm check` fails naming the `package.json` if one is missing. Toolchain is pinned: Node in `.nvmrc`, pnpm in `packageManager`, dev dependencies at exact versions (`.npmrc` `save-exact`). TypeScript stays below 6.1 until typescript-eslint supports newer.
 - Tests: pick the lowest tier that proves the criterion (`docs/testing.md`). Slow tests are `*.e2e.test.ts` and run in `pnpm test:e2e`, not in `pnpm check`.
 - Every package's `vitest.config.ts` loads `@ai-bootstrap/test-utils/network-guard` in `setupFiles`. Unit tests can reach local hosts only. Never work around the guard; a test that needs a real service belongs in the integration tier. Tests that spawn git or repo scripts pass `env: cleanEnv()` from `@ai-bootstrap/test-utils`.
@@ -108,6 +108,7 @@ Every cap on an agent run lives here. Change it here and where it is set, togeth
 | Conflict autofix PRs per run        | 5      | `scripts/conflict-autofix.mjs`                            |
 | AGENTS.md size                      | 18000  | `packages/harness/src/context-budget.ts` (bytes)          |
 | Usage handoff threshold             | 85     | `.claude/hooks/usage-watch.mjs` (percent)                 |
+| Trend source max age                | 12     | `packages/harness/src/specs.ts` (months)                  |
 
 ## Subagents
 
@@ -125,7 +126,7 @@ Five agents in `.claude/agents/`, run by the main session in this order. Specs: 
 
 ## Sessions
 
-Spec: `docs/specs/session-per-slice.md`. Short sessions, one task each.
+Spec: `docs/specs/session-per-slice.md`.
 
 - One session per task or slice: write a spec, build one slice, fix one CI round, run one retro.
 - A building session ends at a handoff: `docs/handoffs/<slug>.md` holds the reviewed plan, the slice states and the `Next session` start line (`pnpm check` checks it). The next session starts from latest main with that start line and reads the handoff; it, or a session with no task named, follows `resume`. The plan is not reviewed again.
@@ -137,16 +138,16 @@ Spec: `docs/specs/session-per-slice.md`. Short sessions, one task each.
 
 Eight skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`retro`: `docs/specs/learning-loop.md`; `port-template`: `docs/specs/template-sync.md`; `grill-me`: `docs/specs/grill-me.md`; `resume`: `docs/specs/usage-handoff.md`). Each has **Read first**, **Steps**, **Never**, **Stop and report if** and **Report**; `skills.test.ts` checks them. Follow the skill's Steps in order; don't re-derive the procedure from this file.
 
-| Skill            | Use when                                                                    |
-| ---------------- | --------------------------------------------------------------------------- |
-| `write-spec`     | A human asks for a feature, fix or harness layer that has no approved spec. |
-| `implement-spec` | A spec is `approved` and the human asks to build it.                        |
-| `add-package`    | A change needs a new workspace package under `packages/`.                   |
-| `open-pr`        | A slice is built, or the human asks to commit, push, open or queue a PR.    |
-| `retro`          | The weekly `Retro:` issue opens, or the human asks for a retro.             |
-| `port-template`  | Porting a `template-sync` issue.                                            |
-| `grill-me`       | A human wants to plan or think through an idea before a spec.               |
-| `resume`         | A session starts from a handoff start line, or with no task named.          |
+| Skill            | Use when                                                                 |
+| ---------------- | ------------------------------------------------------------------------ |
+| `write-spec`     | A human asks for a feature, fix or harness layer with no approved spec.  |
+| `implement-spec` | A spec is `approved` and the human asks to build it.                     |
+| `add-package`    | A change needs a new workspace package under `packages/`.                |
+| `open-pr`        | A slice is built, or the human asks to commit, push, open or queue a PR. |
+| `retro`          | The weekly `Retro:` issue opens, or the human asks for a retro.          |
+| `port-template`  | Porting a `template-sync` issue.                                         |
+| `grill-me`       | A human wants to plan or think through an idea before a spec.            |
+| `resume`         | A session starts from a handoff start line, or with no task named.       |
 
 ## Hooks
 
@@ -187,10 +188,9 @@ Spec: `docs/specs/pr-loop.md`. Agents never merge or approve.
 
 Exact values, permission rules, credential scan and known gaps: `.claude/rules/guardrails.md`. Read it before changing `.claude/settings.json`, or when a command is blocked.
 
-- The sandbox is on and fails closed. Shell commands write only in the repo and the temp directory, and reach only npm and GitHub hosts; any other host asks the human.
-- `git push`/`fetch`/`pull`, `gh`, `docker`, `pnpm install` and `pnpm test:e2e` run outside it. A chained command (`a && b`) runs sandboxed unless every part is one of these.
+- The sandbox is on and fails closed. Shell commands write only in the repo and the temp directory, and reach only npm and GitHub hosts; any other host asks the human. `git push`/`fetch`/`pull`, `gh`, `docker`, `pnpm install` and `pnpm test:e2e` run outside it. A chained command (`a && b`) runs sandboxed unless every part is one of these.
 - `.env` files are denied, `.env.example` too. Edits to harness files ask the human. A test fixture that needs a fake token puts `credential-scan: allow` on that line.
-- Each agent session works in its own worktree: `claude --worktree`, or one under `.claude/worktrees/`. Run `pnpm install` first in it. Start every task from the latest `main`: `git fetch origin main`, branch from `origin/main` (or fast-forward), then `pnpm install`. A stale checkout misses merged hooks and rules, and its old `node_modules` fails the pre-commit check in the sandbox.
+- Each agent session works in its own worktree: `claude --worktree`, or one under `.claude/worktrees/`. Start every task from the latest `main`: `git fetch origin main`, branch from `origin/main` (or fast-forward), then `pnpm install`. A stale checkout misses merged hooks and rules, and its old `node_modules` fails the pre-commit check in the sandbox.
 - `.git/config` is read-only. Branch with `git switch --no-track -c <branch> origin/main`; push with `git push origin <branch>` (no `-u`, never bare). `git stash`, a rebase, and switching to a branch whose `.claude/` differs can fail halfway. Recover with `git reset -q`, then `git restore .`. To set work aside, copy the files to `$TMPDIR`.
 - Never `git commit -a`. Stage named files. An untracked `.env.*` file, even `.env.example`, makes the pre-commit hook fail: Prettier can't read it. Delete it before committing.
 
