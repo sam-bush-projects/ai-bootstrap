@@ -227,19 +227,19 @@ describe("review-verdicts", () => {
   });
 
   /** `--check` on a branch that changes `files`; `body` undefined leaves PR_BODY unset. */
-  function check(body: string | undefined, files: string[] = ["src/a.ts"]) {
+  function check(body: string | undefined, files = ["src/a.ts"], args: string[] = []) {
     const { dir, commit } = makeRepo();
     commit(Object.fromEntries(files.map((file) => [file, "x\n"])));
     const env = cleanEnv();
     delete env.PR_BODY;
     if (body !== undefined) env.PR_BODY = body;
     const options = { cwd: dir, env, encoding: "utf8" } as const;
-    const r = spawnSync(process.execPath, [SCRIPT, "--check"], options);
+    const r = spawnSync(process.execPath, [SCRIPT, "--check", ...args], options);
     const output = `${r.stdout}${r.stderr}`;
     // Problem lines: everything but the plain mode's own result line, if --check prints it too.
     const status = /^review-verdicts: security review (not needed|required: [^ ]+(, [^ ]+)*)$/;
     const problems = output.split("\n").filter((line) => line !== "" && !status.test(line));
-    return { status: r.status, output, problems };
+    return { ...r, output, problems };
   }
 
   const REVIEWER = "- Reviewer (in session): ";
@@ -250,6 +250,8 @@ describe("review-verdicts", () => {
     );
   const body = (reviewer = "pass, round 1 of 2", security = "not needed") =>
     section(REVIEWER + reviewer, SECURITY + security);
+  const PASSING = [`${REVIEWER}pass`, `${SECURITY}pass`];
+  const BLOCKED = `${REVIEWER}blocked MARKER`;
   const docsOnly = ["docs/a.md", "docs/specs/b.md"];
   const notRun = body("not run: only docs changed");
 
@@ -261,6 +263,18 @@ describe("review-verdicts", () => {
     ["another section has a verdict line", `${body()}\n${REVIEWER}blocked`],
     ["a code block has a comment", body().replace("- `pnpm", "```sh\n# check\n```\n\n- `pnpm")],
     ["only docs Markdown changed, review not run", notRun, docsOnly],
+    ["a ~~~ block has a second line", section("~~~", "```", BLOCKED, "~~~", ...PASSING)],
+    ["a longer fence has a second line", section("````", "```", BLOCKED, "````", ...PASSING)],
+    [
+      "a fence after a bullet has a second line",
+      section("- ```", `  ${BLOCKED}`, "  ```", ...PASSING),
+    ],
+    ["a code block has an unclosed <!--", section("```", "<!--", "```", ...PASSING)],
+    ["a line opens with inline code", section("```npm test``` passed", ...PASSING)],
+    ["inline code has a <!--", section("- Strips `<!--`", ...PASSING)],
+    ["an unclosed fence ends with its bullet", section("- ```", "  x", ...PASSING)],
+    ["a verdict has an HTML tag", body("pass, round 1 of 2. Fixed <details> parsing")],
+    ["a comment follows each verdict", section(...PASSING.map((l) => `${l} <!-- <n> -->`))],
   ])("AC-6: exits 0 when %s", (_name, text, files) => {
     const r = check(text, files);
     expect(r.status, r.output).toBe(0);
@@ -292,6 +306,29 @@ describe("review-verdicts", () => {
       [REV, SEC],
     ],
     ["lines outside Commands run", `## Risks\n\n${REVIEWER}pass\n${SECURITY}pass`, [REV, SEC]],
+    ["lines only in a code block", section("```", ...PASSING, "```"), [REV, SEC]],
+    ["lines only in a ~~~ block", section("~~~", ...PASSING, "~~~"), [REV, SEC]],
+    ["lines after an unclosed <!--", section("<!--", ...PASSING), [REV, SEC]],
+    [
+      "a second line amid inline <!-- and -->",
+      section(...PASSING, "- Strips `<!--`", BLOCKED, "- and `-->`"),
+      [REV],
+    ],
+    [
+      "a second line after a bullet's unclosed fence",
+      section(...PASSING, "- ```", "  x", BLOCKED),
+      [REV],
+    ],
+    [
+      "the template's choices, uncommented",
+      body("pass, or not run: <reason>", "pass, not needed, or accepted by <name>: <finding>"),
+      [REV, SEC],
+    ],
+    [
+      "not needed with a placeholder left",
+      body("pass", "not needed, or accepted by <name>: <finding>"),
+      [SEC],
+    ],
     ["blocked verdicts", body("blocked MARKER", "blocked MARKER"), [REV, SEC]],
     ["a word that only starts with pass", body("passed", "passing"), [REV, SEC]],
     ["an unfilled round", body("pass, round <n> of 2"), [REV]],
@@ -339,6 +376,13 @@ describe("review-verdicts", () => {
     expect(r.status, r.output).toBe(2);
   });
 
+  it.each(["HEAD~1", "origin/main"])("AC-6: --check refuses --base %s; exit 2", (base) => {
+    const r = check(body(), undefined, ["--base", base]);
+    expect(r.status, r.output).toBe(2);
+    expect(r.stdout).toBe("");
+    expect(r.stderr).toMatch(/^review-verdicts: [^\n]*--check[^\n]*--base[^\n]*\n$/);
+  });
+
   const sensitive = ["scripts/new.mjs", "src/auth/login.ts"];
 
   it("AC-7: not needed on a sensitive change exits 1 and names the paths", () => {
@@ -359,6 +403,7 @@ describe("review-verdicts", () => {
     ["accepted by <name>: the token is read-only", 1],
     ["accepted by NAME: FINDING", 1],
     ["accepted by Sam: <finding>", 1],
+    ["accepted by Sam: ok, or <finding>", 1],
   ])('AC-7: on a sensitive change, "%s" exits %i', (verdict, status) => {
     const r = check(body("pass", verdict), sensitive);
     expect(r.status, r.output).toBe(status);
