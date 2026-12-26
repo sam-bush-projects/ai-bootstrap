@@ -45,7 +45,7 @@ Slice 4, in order (detail added by its own session, 2026-12-26):
    - `handoffs: nothing to clean up` prints whenever no item is due, also when handoffs are open.
 4. `packages/harness/src/handoffs.ts`: for a finished spec, the stale error is the only one for that file.
 5. `resume` step 3 and Never: ask before a worktree is removed, remove worktrees before their branches (git refuses to delete a branch that is checked out), and report a refused branch with its `git branch -D` command for the human. Never run it.
-6. Docs: `AGENTS.md` Commands line (27 bytes left), `packages/harness/AGENTS.md`, step 6 of the Workflow in `docs/specs/README.md` (the PR that finishes a spec deletes its handoff), and the spec index.
+6. Docs: `AGENTS.md` Commands line (27 bytes left), `packages/harness/AGENTS.md`, and the spec index. The Workflow step in `docs/specs/README.md` that deletes a finished handoff ships with the `session-per-slice.md` PR (#121).
 
 Checked first: the ports of `evidence-based-recommendations` don't need its handoff. job-alerts, chin-up and travel-map have their own, Portfolio's port reads the template PRs, and git history keeps the file. Its one open follow-up moved to `docs/handoffs/grill-me.md`.
 

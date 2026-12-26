@@ -9,7 +9,7 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 3. A human approves it. Set `status: approved` and record the decision, dated, under **Decisions**.
 4. Write failing `AC-n:` tests. Show that they fail.
 5. Implement until the check command passes.
-6. After merge, run any live procedures, record the results in the spec, and set `status: implemented`. The PR that finishes a spec (`implemented` or `superseded`) deletes its handoff; `pnpm check` fails until it does.
+6. After merge, run any live procedures, record the results in the spec, and set `status: implemented`.
 
 **Only implement `approved` specs.**
 
