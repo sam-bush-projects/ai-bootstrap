@@ -40,7 +40,7 @@ Sam settled slice 4's four questions on 2026-12-26: see the spec's Decisions. Wh
 
 - Merged branch: `git merge-tree --write-tree origin/main <branch>` exits 0 and prints the tree of `origin/main`. `mergeTools()` in `scripts/merge-tree.mjs` has the git helper; its `conflictPaths()` returns null for any clean merge, so compare the tree too.
 - `resume` step 3 removes a clean merged worktree without asking today. It must ask, and its Never section too.
-- `git branch -d` refuses a squash-merged branch that has no upstream (tried in a temp repo), and `resume` never uses `-D`. So most listed branches can't be deleted by the agent: it reports them with the command for the human, unless Sam allows `-D` for a listed branch after a yes.
+- `git branch -d` refuses a squash-merged branch that has no upstream (tried in a temp repo), and `resume` never uses `-D`. Default in the spec's Open questions: report the refused branch with the command for the human.
 - `docs/specs/session-per-slice.md` (Open questions, Decisions) still keeps a finished handoff. Update it in its own PR: two specs in one PR stop `pnpm slice:size`. Its AC-1 test needs its own handoff file, so that test must change before that spec is `implemented`.
 - `docs/handoffs/evidence-based-recommendations.md` is stale too: its spec became `implemented` on 2026-12-26 (#117). AC-9 fails until it is deleted. Its Follow-ups are still used by the ports, so check them first.
 
@@ -59,7 +59,7 @@ States: `not started`, `in progress`, `in review`, `merged`.
 
 Start line: `Build slice 4 of docs/specs/usage-handoff.md`, in a new session from latest main.
 
-Now: branch: a new one from origin/main; nothing uncommitted; last `pnpm check` passed; next action: write slice 4's failing tests (AC-8, AC-9).
+Now: branch: a new one from origin/main; nothing uncommitted; last `pnpm check` passed; next action: check the Follow-ups in `docs/handoffs/evidence-based-recommendations.md` and delete that file, then write slice 4's failing tests (AC-8, AC-9).
 
 Read: the spec, this plan, `scripts/handoffs.mjs`, `packages/harness/src/handoffs.ts` and `packages/harness/test/handoffs-cli.test.ts`.
 

@@ -78,7 +78,7 @@ A claude.ai subscription has a rolling 5-hour and a 7-day usage limit. When a se
 | 1   | AC-1, AC-2, AC-3, AC-6 | Walking skeleton: status line script, `usage-watch` hook, their settings entries, the `.gitignore` lines and the Limits row; the live check. | 320             |
 | 2   | AC-4, AC-5             | The Sessions rule, the template's `Now:` line, and `spec: none` handoffs in `checkHandoffs()`.                                               | 140             |
 | 3   | AC-7, AC-10            | Pick-up: `pnpm handoffs` open list and the `resume` skill (pick-up steps; its cleanup step points at slice 4).                               | 280             |
-| 4   | AC-8, AC-9             | Cleanup: `cleanup:` lines in `pnpm handoffs`, and the stale-handoff check. A docs-only PR before it deletes the six old handoffs.            | 220             |
+| 4   | AC-8, AC-9             | Cleanup: `cleanup:` lines in `pnpm handoffs`, the stale-handoff check, and `resume` asks before it removes a worktree.                       | 220             |
 
 Slice 1 stays one slice: the hook has nothing to read without the status line, and the status line alone changes no behaviour.
 
@@ -90,6 +90,7 @@ Slice 1 stays one slice: the hook has nothing to read without the status line, a
 - `PostToolUse` on every tool, or only `UserPromptSubmit`? → default: both. A long autonomous run gets no prompt for hours; the file read costs a few milliseconds.
 - Where pick-up and cleanup instructions live. → default: a `resume` skill, loaded only when used, plus one `AGENTS.md` Sessions line pointing at it; `AGENTS.md` is near its size cap (context-budget).
 - Cleanup of merged local branches. → default: `resume` lists them and asks once, then `git branch -d` (refuses an unmerged branch). Branch deletion is destructive git under Boundaries, so it is never silent.
+- `git branch -d` also refuses a squash-merged branch with no upstream, so `resume` can't delete most branches it lists. → default: keep `-d`; `resume` reports each refused branch and gives the human the `git branch -D` command.
 - Should `resume` commit the deleted handoff files itself? → default: no; it deletes them in the working tree and asks the human once, then uses `open-pr` (Boundaries: commit only when asked).
 - Does `statusLine.command` expand `$CLAUDE_PROJECT_DIR`? → default: assume yes, as hooks do; slice 1's plan checks the docs, and falls back to a path relative to the project root.
 
@@ -99,7 +100,7 @@ Product-owner decisions, dated.
 
 - 2026-12-17: Sam approved the spec with every open question at its default.
 - 2026-12-26: Sam chose to match the reminder to the commit rule of `approval-rules`. It said "Do not commit or push unless the human asked"; it now points at `AGENTS.md` Boundaries.
-- 2026-12-26: Sam answered four questions about slice 4, taking the recommended option for each. Behaviour, AC-8 and the Slices table now say the same:
+- 2026-12-26: Sam answered four questions about slice 4, taking the recommended option for each. Behaviour, AC-8 and slice 4's row now match:
   1. The six handoffs of already implemented specs are deleted first, in a docs-only PR. Inside slice 4 they would put it over the 600-line cap.
   2. A local branch counts as merged if merging it into `origin/main` would change nothing, checked offline with `git merge-tree`. PRs are squash-merged, so the old rule, "its tip is in `origin/main`", almost never matched. The new rule can miss a branch if main has since changed the same lines.
   3. Local `main` is never listed, and `resume` asks before it removes a worktree: a worktree with no commits yet also counts as merged.
