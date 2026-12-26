@@ -13,7 +13,7 @@
 ```sh
 pnpm install  # install deps and git hooks; run first in a new worktree and after adding a package
 pnpm check  # packages → format → lint → typecheck → test; stops at first failure
-pnpm handoffs  # open handoffs and the next action of each
+pnpm handoffs  # open handoffs, next actions, cleanup due
 pnpm format  # Prettier fix
 pnpm test:e2e  # every package's e2e tests; also in CI
 grep -rn "AC-3:" packages # find the test that proves a criterion
