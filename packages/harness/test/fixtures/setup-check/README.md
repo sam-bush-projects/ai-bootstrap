@@ -12,14 +12,14 @@ Hand-written inputs for `scripts/setup-check.mjs`. Written on 2026-12-13 for `do
 
 The script calls:
 
-| Call                                               | File                                                             |
-| -------------------------------------------------- | ---------------------------------------------------------------- |
-| `gh api repos/o/r`                                 | `repos__o__r.json`                                               |
-| `gh api repos/o/r/rulesets`                        | `repos__o__r__rulesets.json` (summaries, no rules)               |
-| `gh api repos/o/r/rulesets/<id>`                   | `repos__o__r__rulesets__<id>.json`                               |
-| `gh api repos/o/r/labels`                          | `repos__o__r__labels.json`                                       |
-| `gh api repos/o/r/rules/branches/main`             | `repos__o__r__rules__branches__main.json` (`[]`: no merge queue) |
-| `gh api repos/o/r/actions/workflows/ai-review.yml` | `repos__o__r__actions__workflows__ai-review.yml.json`            |
+| Call                                               | File                                                                             |
+| -------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `gh api repos/o/r`                                 | `repos__o__r.json`                                                               |
+| `gh api repos/o/r/rulesets`                        | `repos__o__r__rulesets.json` (summaries, no rules)                               |
+| `gh api repos/o/r/rulesets/<id>`                   | `repos__o__r__rulesets__<id>.json`                                               |
+| `gh api repos/o/r/labels`                          | `repos__o__r__labels.json`                                                       |
+| `gh api repos/o/r/rules/branches/main`             | `repos__o__r__rules__branches__main.json` (`[]` unless the scenario is for AC-8) |
+| `gh api repos/o/r/actions/workflows/ai-review.yml` | `repos__o__r__actions__workflows__ai-review.yml.json`                            |
 
 ## Scenarios (`scenarios/`)
 
