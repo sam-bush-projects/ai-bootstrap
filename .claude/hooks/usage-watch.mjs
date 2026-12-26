@@ -50,7 +50,7 @@ try {
         return (
           `usage-watch: ${w.name} limit at ${Math.round(w.used_percentage)}% (resets ${resets} UTC). ` +
           "Finish the current step, update the handoff (docs/handoffs/<slug>.md, Now: line), " +
-          "tell the human, and end the session. Do not commit or push unless the human asked."
+          "tell the human, and end the session. Commit and push only as AGENTS.md Boundaries allow."
         );
       });
       for (const w of due) seen[w.key] = w.resets_at;

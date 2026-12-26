@@ -119,7 +119,7 @@ describe("usage-handoff", () => {
         additionalContext:
           "usage-watch: 5-hour limit at 87% (resets 2099-01-05 22:00 UTC). Finish the current step, " +
           "update the handoff (docs/handoffs/<slug>.md, Now: line), tell the human, and end the " +
-          "session. Do not commit or push unless the human asked.",
+          "session. Commit and push only as AGENTS.md Boundaries allow.",
       });
     }
   });
