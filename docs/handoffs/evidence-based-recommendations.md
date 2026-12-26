@@ -35,27 +35,33 @@ Slice 2 (AC-5, AC-6), text files only, in order:
 4. `.claude/agents/planner.md`: a step, and the table under Risks and questions.
 5. `.claude/agents/reviewer.md`: a step after step 9 (keep the numbers: other files cite them), and `Basis:` under each finding. Keep the exact `- None` under `### Blocking`: the `review-record` hook reads it. The default-against-recommended comparison has no criterion of its own; `docs/evidence.md` already promises it.
 
-Slice 3 (AC-7): `retro` Steps and `docs/retros/_template.md`. Tests pin the lessons log to four columns and the retro template to five `##` headings, so add neither. Allow "no column measures this".
+Slice 3 (AC-7), text files only, in order:
+
+1. Tests, in `evidence.test.ts`. The template: Changes made has the table header `| Lesson | Measure | This week |`, spaces collapsed, and names `retro:collect`; Data has a line that compares each measure with the previous retro. The skill's Steps: one step tells the agent to name the `retro:collect` column a lesson should move and its value this week, and one step compares it with the previous retro's value.
+2. `docs/retros/_template.md`: under Data, last retro's measures, their value then and now; under Changes made, the lessons table. A lesson no column covers says `no column measures this`.
+3. `.claude/skills/retro/SKILL.md`: step 1 compares last retro's measures with this week's data; step 4 or 6 fills the table. Keep the step numbers: other files cite them.
+
+`retro.test.ts` pins the lessons log to four columns and the retro template to five `##` headings, so add neither. The previous retro is the newest file in `docs/retros/`; the first one after this lands has no measures to compare, and says so.
 
 Follow-ups, not in this spec: `grill-me` also recommends answers but AC-5 doesn't name it; `docs/examples/sliced-feature-spec.md` still has one-line defaults. A port builds its own exempt list.
 
 ## Slices
 
-| #   | State       | Branch                         | PR   |
-| --- | ----------- | ------------------------------ | ---- |
-| 1   | merged      | `claude/project-thread-q4afdd` | #115 |
-| 2   | in review   | `claude/project-thread-48pa68` |      |
-| 3   | not started |                                |      |
+| #   | State     | Branch                         | PR   |
+| --- | --------- | ------------------------------ | ---- |
+| 1   | merged    | `claude/project-thread-q4afdd` | #115 |
+| 2   | merged    | `claude/project-thread-48pa68` | #116 |
+| 3   | in review | `claude/project-thread-y38ggg` |      |
 
 States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/evidence-based-recommendations.md`, in a new session from latest main.
+No slice is left, and no live procedure. Start line: `Port evidence-based-recommendations with port-template`, one session per project repo, from its `template-sync` issues.
 
-Now: branch: a new one from origin/main once slice 2 is merged; nothing uncommitted; last `pnpm check` passed; next action: set slice 2's row to merged, then write slice 3's failing test (AC-7).
+Now: branch: `claude/project-thread-y38ggg`; nothing uncommitted once the slice 3 PR is open; last `pnpm check` passed; next action: queue the slice 3 PR once every check is green.
 
-Read: the spec, this plan, `docs/evidence.md`, `.claude/skills/retro/SKILL.md` and `docs/retros/_template.md`.
+Read: the spec, this plan (Follow-ups) and `docs/evidence.md`.
 
 Lessons:
 
@@ -63,3 +69,4 @@ Lessons:
 - `AGENTS.md` has 27 bytes left after slice 1, and `model-selection` slice 3 also plans a Limits row: whichever lands second trims again.
 - Prettier re-pads a whole table when one cell gets wider: keep a changed cell within the column, or the diff touches every row.
 - `sectionText()` stops at the headings inside an agent's fenced report format: use `reportFormat()` in `evidence.test.ts`.
+- The next retro has nothing to compare: `docs/retros/2026-W51.md` named no measures. It writes "None" and names the first ones.
