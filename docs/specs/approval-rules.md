@@ -45,6 +45,8 @@ The rules ask the human three times for one change: to approve the spec, to appr
 
 **Queueing.** An agent queues a PR that it opened or fixed in this session or thread, with `pnpm pr:queue <n>`, once every check has finished green. It queues any other PR only when the human asked for that PR; what counts as asking doesn't change. A session still never waits for CI: in a cloud thread a later PR event wakes it, and a local session that has ended leaves the PR for the human to queue or ask about.
 
+`pnpm pr:queue` doesn't read what people wrote on the PR, so the agent reads the PR's comments and reviews first. They can only stop the queueing; a comment never counts as the ask, or as the "go on" that lifts a "wait": the human says that in the thread.
+
 These stop an agent from queueing. It reports instead:
 
 1. The PR has a migration.
@@ -85,6 +87,7 @@ Each has a default answer that applies if nobody answers.
 Product-owner decisions, dated.
 
 - 2026-12-25: Sam approved the spec with both defaults: the new rules apply to this repository and every project that copies it, and this PR may touch seven specs.
+- 2026-12-26: Agent addition, no criterion changed: `open-pr` step 13 reads the PR's comments and reviews before queueing, because the fifth stop covers a "don't queue" on the PR and `pnpm pr:queue` doesn't look for one. Brought back from travel-map PR 16.
 
 ## Dependencies
 
