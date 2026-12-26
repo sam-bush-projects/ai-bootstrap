@@ -45,10 +45,10 @@ Answers to the plan's questions:
 
 ## Slices
 
-| #   | State     | Branch                         | PR   |
-| --- | --------- | ------------------------------ | ---- |
-| 1   | merged    | `claude/project-thread-j2qn2m` | #108 |
-| 2   | in review | `claude/project-thread-wxj6xk` |      |
+| #   | State  | Branch                         | PR   |
+| --- | ------ | ------------------------------ | ---- |
+| 1   | merged | `claude/project-thread-j2qn2m` | #108 |
+| 2   | merged | `claude/project-thread-wxj6xk` | #109 |
 
 ## Next session
 
@@ -62,4 +62,3 @@ Lessons:
 
 - Worktrees share one hooks directory. After `pnpm install` here, a commit in an older worktree fails until it merges main.
 - `pnpm setup:check` fails on `ruleset` between the merge and the human's step: the file then asks for more than the live rules have.
-- `docs/specs/pr-loop.md` still says the ruleset requires only `check`. That text changes in its own PR (one spec per PR).
