@@ -6,7 +6,7 @@ Week of <YYYY-MM-DD>. Run by <name> with the `retro` skill.
 
 Paste the `Retro: week of <date>` issue's table, or the `pnpm retro:collect` output. Link the issue.
 
-Compare each measure the previous retro named with this week's data. If it named none, say "None".
+Compare each measure the previous retro named with this week's data. If it named none, or there is no earlier retro, say "None".
 
 | Lesson | Measure | Value then | Value now |
 | ------ | ------- | ---------- | --------- |
@@ -17,7 +17,7 @@ Each task the human fixed or steered by hand: what happened, the PR or session, 
 
 ## Root causes
 
-For each hand fix and flagged PR: the missing rule, skill step or test, not just the symptom.
+For each hand fix, flagged PR and measure that did not improve: the missing rule, skill step or test, not just the symptom.
 
 ## Changes made
 
