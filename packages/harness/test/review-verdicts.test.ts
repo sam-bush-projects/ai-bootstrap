@@ -275,6 +275,17 @@ describe("review-verdicts", () => {
     ["an unclosed fence ends with its bullet", section("- ```", "  x", ...PASSING)],
     ["a verdict has an HTML tag", body("pass, round 1 of 2. Fixed <details> parsing")],
     ["a comment follows each verdict", section(...PASSING.map((l) => `${l} <!-- <n> -->`))],
+    ["a list item's code block has a >", section("- ```", "  > x", "  ```", ...PASSING)],
+    [
+      "a tab-indented block has a second line",
+      section("-\t```", `\t${BLOCKED}`, "\t```", ...PASSING),
+    ],
+    [
+      "a bulleted comment has a second line",
+      section("- <!--", `  ${BLOCKED}`, "  -->", ...PASSING),
+    ],
+    ["a verdict has the word NAME or FINDING", body("pass, round 1 of 2. NAME is now FINDING_ID")],
+    ["a verdict ends in the word FINDING", body("pass. Renamed NAME to FINDING")],
   ])("AC-6: exits 0 when %s", (_name, text, files) => {
     const r = check(text, files);
     expect(r.status, r.output).toBe(0);
@@ -309,6 +320,9 @@ describe("review-verdicts", () => {
     ["lines only in a code block", section("```", ...PASSING, "```"), [REV, SEC]],
     ["lines only in a ~~~ block", section("~~~", ...PASSING, "~~~"), [REV, SEC]],
     ["lines after an unclosed <!--", section("<!--", ...PASSING), [REV, SEC]],
+    ["lines in a comment on a bullet", section("- <!--", ...PASSING, "-->"), [REV, SEC]],
+    ["lines in a comment in a list item", section("1. x", "   <!--", ...PASSING), [REV, SEC]],
+    ["lines in a quoted comment", section("> <!--", ...PASSING.map((l) => `> ${l}`)), [REV, SEC]],
     [
       "a second line amid inline <!-- and -->",
       section(...PASSING, "- Strips `<!--`", BLOCKED, "- and `-->`"),
@@ -329,11 +343,17 @@ describe("review-verdicts", () => {
       body("pass", "not needed, or accepted by <name>: <finding>"),
       [SEC],
     ],
+    [
+      "open-pr's choices, unfilled",
+      body('"pass, round <n> of 2"', "not needed, or accepted by NAME: FINDING"),
+      [REV, SEC],
+    ],
     ["blocked verdicts", body("blocked MARKER", "blocked MARKER"), [REV, SEC]],
     ["a word that only starts with pass", body("passed", "passing"), [REV, SEC]],
     ["an unfilled round", body("pass, round <n> of 2"), [REV]],
     ["not run with no reason", body("not run:"), [REV], docsOnly],
     ["not run with the placeholder reason", body("not run: <reason>"), [REV], docsOnly],
+    ["not run with a reworded placeholder", body("not run: <why>"), [REV], docsOnly],
     ["not run with code changed", notRun, [REV], ["docs/a.md", "src/a.ts"]],
     ["not run with Markdown outside docs/", notRun, [REV], ["README.md"]],
     ["not run with a non-Markdown file in docs/", notRun, [REV], ["docs/a.json"]],
@@ -346,6 +366,21 @@ describe("review-verdicts", () => {
     expect(r.output, "no text from the description").not.toContain("MARKER");
   });
 
+  it.each<[string, string[]]>([
+    ["a list item's indented unclosed fence", ["- x", "", "  ```", "  x"]],
+    ["a list item's code block with a >", ["- ```", "  > x", "  ```"]],
+    ["a quote's unclosed fence", ["> ```", "> x"]],
+    ["a fence indented like code", ["x", "    ```"]],
+    ["a code block with an indented fence", ["```", "    ```", "```"]],
+    ["a fence that follows a comment's end", ["<!-- a", "--> ```"]],
+    ["an empty comment", ["<!-->"]],
+    ["a comment indented like code", ["x", "", "    <!--"]],
+  ])("AC-6: a second line after %s counts too; exit 1", (_name, lines) => {
+    const r = check(section(...PASSING, ...lines, BLOCKED));
+    expect(r.status, r.output).toBe(1);
+    expect(r.problems, r.output).toEqual([expect.stringMatching(/more than one "Reviewer/)]);
+  });
+
   it.each([
     "* NAME: blocked",
     "+ NAME: blocked",
@@ -356,6 +391,8 @@ describe("review-verdicts", () => {
     "- **NAME**: blocked",
     "- [x] NAME: blocked",
     "<b>NAME</b>: blocked",
+    "- ~~NAME~~: blocked",
+    "- ~~NAME: blocked~~",
     "a. NAME: blocked",
     "- name: blocked",
   ])('AC-6: a second line of each verdict written as "%s" counts too; exit 1', (form) => {
@@ -403,6 +440,12 @@ describe("review-verdicts", () => {
     ["accepted by <name>: the token is read-only", 1],
     ["accepted by NAME: FINDING", 1],
     ["accepted by Sam: <finding>", 1],
+    ["accepted by Sam: FINDING", 1],
+    ["accepted by NAME: the token is read-only", 1],
+    ["accepted by  NAME: the token is read-only", 1],
+    ["accepted by <human>: the token is read-only", 1],
+    ["accepted by Sam: <why>", 1],
+    ["accepted by Sam: the NAME constant is public", 0],
     ["accepted by Sam: ok, or <finding>", 1],
   ])('AC-7: on a sensitive change, "%s" exits %i', (verdict, status) => {
     const r = check(body("pass", verdict), sensitive);
