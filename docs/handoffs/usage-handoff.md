@@ -66,7 +66,7 @@ Lessons:
 
 - Claude Code 2.1.358 sets `CLAUDE_PROJECT_DIR` for the status line command (tested live), though its docs don't say so.
 - The status line is blank until the folder is trusted.
-- The reminder's "Do not commit or push unless the human asked" is older than approval-rules, where an approved spec covers commits. Sam was asked on 2026-12-26 whether to change it; until Sam answers, the spec's words stand.
+- The reminder said "Do not commit or push unless the human asked" in slice 1. Sam had it changed on 2026-12-26 to follow `AGENTS.md` Boundaries (spec, Decisions).
 - `AGENTS.md` is 17,885 bytes and 199 lines after slice 3: about 115 bytes left, but no line.
 - A `Now:` line starts its line and has its text on the same line. `checkHandoffs()` requires it only with `spec: none`, so `pnpm handoffs` must cope with a real-spec handoff that has none.
 - `pnpm handoffs` skips a handoff whose spec is `implemented` or `superseded`, at the `continue` in `scripts/handoffs.mjs`. Slice 4's stale-handoff `cleanup:` line goes there.
