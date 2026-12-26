@@ -192,8 +192,8 @@ const BASIS_LABELS = ["data", "practice", "trend", "judgment"];
 function openQuestions(spec: string): string[][] {
   const text = sectionText(spec, "Open questions").trim();
   if (!/^- /m.test(text)) {
-    // A list item, heading, table row or line that ends in "?" may be a question.
-    const asks = /^\s*(?:[-*+]|\d+[.)]|#+|\|)\s|\?\W*$/m.test(text);
+    // A list item, heading, table row, default or line that ends in "?" may be a question.
+    const asks = /^\s*(?:[-*+]|\d+[.)]|#+|\|)\s|default:|\?\W*$/im.test(text);
     const none = text === "" || /^None\b/.test(text) || (!asks && /^None open\.?\s*$/m.test(text));
     return none ? [] : [text.split("\n")];
   }
