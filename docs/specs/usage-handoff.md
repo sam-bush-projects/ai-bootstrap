@@ -105,6 +105,7 @@ Product-owner decisions, dated.
   2. A local branch counts as merged if merging it into `origin/main` would change nothing, checked offline with `git merge-tree`. PRs are squash-merged, so the old rule, "its tip is in `origin/main`", almost never matched. The new rule can miss a branch if main has since changed the same lines.
   3. Local `main` is never listed, and `resume` asks before it removes a worktree: a worktree with no commits yet also counts as merged.
   4. A handoff is deleted once its spec is `implemented` or `superseded`; git history keeps it. `docs/specs/session-per-slice.md`, which kept it, is updated to match in its own PR.
+- 2026-12-26: Sam chose "Keep the safe delete" on a decision card, over letting `resume` force-delete after a yes. `resume` keeps `git branch -d`, and gives the human the `git branch -D` command for a branch it refuses.
 
 ## Dependencies
 

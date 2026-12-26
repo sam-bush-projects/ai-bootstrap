@@ -66,7 +66,7 @@ Too small:
 | [agent-queue](agent-queue.md) | harness | root, harness | implemented |
 | [agent-setup](agent-setup.md) | harness | root, harness | implemented |
 | [approval-rules](approval-rules.md) | harness | root, harness | approved (AC-5 pending after merge) |
-| [commit-conventions](commit-conventions.md) | harness | root, harness | approved (AC-7 pending after merge) |
+| [commit-conventions](commit-conventions.md) | harness | root, harness | implemented |
 | [conflict-autofix](conflict-autofix.md) | harness | root, harness | implemented |
 | [context-budget](context-budget.md) | harness | root, harness | implemented |
 | [cross-pr-conflicts](cross-pr-conflicts.md) | harness | root, harness | approved (AC-6, AC-8 pending after merge) |
@@ -92,5 +92,5 @@ Too small:
 | [subagents](subagents.md) | harness | root, harness | implemented |
 | [template-sync](template-sync.md) | harness | root, harness | approved (AC-8 pending after merge) |
 | [test-pyramid](test-pyramid.md) | harness | root, test-utils, harness | implemented |
-| [usage-handoff](usage-handoff.md) | harness | root, harness | approved |
+| [usage-handoff](usage-handoff.md) | harness | root, harness | approved (AC-6 pending after merge) |
 | [vertical-slices](vertical-slices.md) | harness | root, harness | implemented (AC-12 failed: slice 1 over budget) |
