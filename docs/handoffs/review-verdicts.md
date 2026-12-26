@@ -103,17 +103,42 @@ Nothing here changes the approved spec.
 - `claude-code-action` v1 sets `structured_output` only on success. With a schema and no output it fails the step itself.
 - Not proven until AC-13: that the reviewer can return its verdict with `--permission-mode default` and no `StructuredOutput` entry in `--allowedTools`. `pr-loop` AC-4 fixes that list to eight tools. If it can't, the action fails and the check is red, never wrongly green.
 
+## Plan: slice 4
+
+Written and reviewed 2026-12-26 by the building session. Sam approved the behaviour of AC-14 on a decision card.
+
+### Files, in order
+
+1. Tests in `packages/harness/test/pr-queue.test.ts`, in the `review-verdicts` describe, with the existing `runs(check(id, conclusion, name, app))` and `pr({...})` edits. The default author in the fixture is not Dependabot.
+2. `scripts/pr-queue.mjs`: when the head commit has `review-verdicts` runs, none is `success` and the PR's author is not `dependabot[bot]` (`pr.user.login`, the workflow's own test), add one reason. It names the check and says to edit the PR description to run it again. Everything else stays: `PASSED`, `replaced`, red and running runs.
+3. `.claude/rules/pr.md`: the rule and the way out, in one sentence. The header comment of `review-verdicts.yml` only if it is now wrong.
+
+### Decided with the plan
+
+- One line per problem: a red or running `review-verdicts` run already gives a reason, so it gets no second line. A `cancelled` run replaced by a newer `skipped` one gives none today, so it gets the new reason.
+- `neutral` is not `success`, so it is refused too.
+- A commit with no `review-verdicts` run is queued as today.
+- `docs/specs/agent-queue.md` is not edited: a second spec makes `pnpm slice:size` exit 1. The exception is written in the review-verdicts spec.
+
+### Tests
+
+| AC    | Refused                                                                                       | Queued                                                                                                 |
+| ----- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| AC-14 | Only `skipped`; several `skipped`; only `neutral`; `cancelled`, then `skipped`. One line each | `success` with a `skipped` before or after it; Dependabot's PR with only `skipped`; no such run at all |
+| AC-14 | Red then `skipped`, and running: exactly one line, the existing reason                        |                                                                                                        |
+
 ## Slices
 
-| #   | State  | Branch                                 | PR  |
-| --- | ------ | -------------------------------------- | --- |
-| 1   | merged | `claude/project-thread-ipi2rh-slice-1` | #91 |
-| 2   | merged | `claude/project-thread-lfpcia`         | #94 |
-| 3   | merged | `claude/project-thread-yy85o4`         | #96 |
+| #   | State     | Branch                                 | PR  |
+| --- | --------- | -------------------------------------- | --- |
+| 1   | merged    | `claude/project-thread-ipi2rh-slice-1` | #91 |
+| 2   | merged    | `claude/project-thread-lfpcia`         | #94 |
+| 3   | merged    | `claude/project-thread-yy85o4`         | #96 |
+| 4   | in review | `claude/project-thread-f23g1d`         |     |
 
 ## Next session
 
-Start line: none. Every slice is merged and AC-5, AC-10 and AC-13 are recorded in the spec. `template-sync` ports slice 3 to the other repos, one thread per repo.
+Start line: none. Slice 4 is the last one and leaves no live procedure. After it merges, `template-sync` ports it to the other repos, one thread per repo.
 
 Lessons:
 
