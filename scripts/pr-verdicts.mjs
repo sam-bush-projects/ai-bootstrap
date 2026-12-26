@@ -1,32 +1,78 @@
 // Judges the verdict lines in a PR description, for `review-verdicts --check`. Pure: no git, no
 // env. A problem never quotes the description, which anyone who can edit the PR controls.
 
-/** A verdict word ends at the end of the line or at `,`, `.` or `;`: `passed` is not `pass`. */
-const PASS = /^pass([,.;](?!.*<n>)|$)/;
-const NOT_NEEDED = /^not needed([,.;]|$)/;
+// A verdict word ends at the end of the line or at `,`, `.` or `;`: `passed` is not `pass`.
 // A copied `<n>`, `<reason>`, `<name>` or `<finding>` is still a placeholder.
+const PASS = /^pass([,.;](?!.*<\w+>)|$)/;
+const NOT_NEEDED = /^not needed([,.;](?!.*<\w+>)|$)/;
 const NOT_RUN = /^not run:\s*[^\s<]/;
 const ACCEPTED = /^accepted by\s+(?!NAME:)[^:\s<][^:]*:\s*[^\s<]/;
 
-// Emphasis, code marks and HTML tags, which can sit inside a name: `**Security review**:`.
-const MARKUP = /[*_`]|<[^>]*>/g;
+// A code fence, also after a bullet. Backticks later on the line make it inline code.
+const FENCE = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}(?!.*`)|~{3,})/;
 
 /**
- * The lines of the Commands run section, without HTML comments, which GitHub does not show.
+ * The line without each part that starts with `open` and ends with `close`. Scans instead of
+ * using a regex, which CodeQL reports as incomplete HTML sanitization.
+ * @param {string} line
+ * @param {string} open
+ * @param {string} close
+ * @returns {string}
+ */
+function without(line, open, close) {
+  let kept = "";
+  let at = 0;
+  for (;;) {
+    const start = line.indexOf(open, at);
+    const end = start < 0 ? -1 : line.indexOf(close, start + open.length);
+    if (end < 0) return kept + line.slice(at);
+    kept += line.slice(at, start);
+    at = end + close.length;
+  }
+}
+
+/**
+ * The line in lower case, without the emphasis, code marks and HTML tags that can sit inside a
+ * name: `**Security review**:`.
+ * @param {string} line
+ */
+const plain = (line) => without(line, "<", ">").replace(/[*_`]/g, "").toLowerCase();
+
+/**
+ * The lines of the Commands run section that GitHub shows as text: no comments, no code blocks.
  * @param {string} body
  * @returns {string[]}
  */
 function commandsRun(body) {
-  const lines = body.replace(/<!--[\s\S]*?(-->|$)/g, "").split(/\r?\n/);
+  /** @type {string[]} */
+  const lines = [];
   let inside = false;
-  let fenced = false;
-  return lines.filter((line) => {
-    // A `# comment` in a code block is not a heading.
-    if (/^\s*```/.test(line)) fenced = !fenced;
-    const heading = fenced ? null : /^##? +(.*?)\s*$/.exec(line);
+  let comment = false;
+  let fence = "";
+  for (let line of body.split(/\r?\n/)) {
+    if (fence) {
+      const mark = line.trim();
+      // Closed by a line of the same character only, at least as long.
+      if (mark.startsWith(fence) && mark.replaceAll(fence.charAt(0), "") === "") fence = "";
+      continue;
+    }
+    if (comment) {
+      const end = line.indexOf("-->");
+      if (end < 0) continue;
+      line = line.slice(end + 3);
+    } else {
+      fence = FENCE.exec(line)?.[1] ?? "";
+      if (fence) continue;
+    }
+    line = without(line, "<!--", "-->");
+    // Only a `<!--` that starts a line hides the lines after it.
+    comment = /^ {0,3}<!--/.test(line);
+    if (comment) continue;
+    const heading = /^##? +(.*?)\s*$/.exec(line);
     if (heading) inside = heading[1] === "Commands run";
-    return inside && !fenced && !heading;
-  });
+    else if (inside) lines.push(line);
+  }
+  return lines;
 }
 
 /**
@@ -47,9 +93,7 @@ export function verdictProblems(body, changed, sensitive) {
    */
   const verdict = (name) => {
     const start = `- ${name}`;
-    const found = lines.filter((line) =>
-      line.replace(MARKUP, "").toLowerCase().includes(name.toLowerCase()),
-    );
+    const found = lines.filter((line) => plain(line).includes(name.toLowerCase()));
     if (found.length === 1 && found[0]?.startsWith(start)) {
       return found[0].slice(start.length).trim();
     }
@@ -62,7 +106,7 @@ export function verdictProblems(body, changed, sensitive) {
   const docsOnly = changed.every((path) => path.startsWith("docs/") && path.endsWith(".md"));
   if (reviewer !== undefined && !PASS.test(reviewer) && !(docsOnly && NOT_RUN.test(reviewer))) {
     problems.push(
-      '"Reviewer (in session):" must say "pass", or "not run: <reason>" when every changed file is Markdown under docs/',
+      '"Reviewer (in session):" must say "pass", or "not run: <reason>" when every changed file is Markdown under docs/, with no placeholder left',
     );
   }
 
@@ -70,7 +114,7 @@ export function verdictProblems(body, changed, sensitive) {
   if (security === undefined || PASS.test(security) || ACCEPTED.test(security)) return problems;
   if (!NOT_NEEDED.test(security)) {
     problems.push(
-      '"Security review:" must say "pass", "accepted by <name>: <finding>" or "not needed"',
+      '"Security review:" must say "pass", "accepted by <name>: <finding>" or "not needed", with no placeholder left',
     );
   } else if (sensitive.length > 0) {
     problems.push(

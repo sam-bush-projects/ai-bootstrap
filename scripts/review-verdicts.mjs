@@ -46,12 +46,13 @@ function patternsAt(commit) {
 }
 
 const MAIN = "origin/main";
-let base = MAIN;
+/** @type {string | undefined} */
+let given;
 let check = false;
 const args = process.argv.slice(2);
 for (let i = 0; i < args.length; i++) {
   const arg = args[i];
-  if (arg === "--base" && args[i + 1] !== undefined) base = args[++i] ?? base;
+  if (arg === "--base" && args[i + 1] !== undefined) given = args[++i];
   else if (arg === "--check") check = true;
   else
     fail(
@@ -59,7 +60,8 @@ for (let i = 0; i < args.length; i++) {
     );
 }
 // The check judges the whole PR: a later base would hide sensitive paths.
-if (check && base !== MAIN) fail("--check takes no --base");
+if (check && given !== undefined) fail("--check takes no --base");
+const base = given ?? MAIN;
 const body = process.env.PR_BODY;
 if (check && body === undefined)
   fail("PR_BODY is not set; --check reads the PR description from it");
