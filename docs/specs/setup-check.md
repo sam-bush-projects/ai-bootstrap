@@ -65,6 +65,7 @@ Each has a default answer that applies if nobody answers.
 Product-owner decisions, dated.
 
 - 2026-12-13: approved with every default: `template` is checked, with `--no-template` to skip; no CI run, the `retro` skill runs it in session; no secrets check while the CI reviewer is off.
+- 2026-12-26: approved adding the `auto-merge` check and its setup row (AC-8, AC-9). GitHub had refused `pnpm pr:queue` on chin-up PR 4 with `Auto merge is not allowed for this repository (HTTP 422)`, although chin-up has a merge queue.
 
 ## Dependencies
 
