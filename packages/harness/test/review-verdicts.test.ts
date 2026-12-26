@@ -272,6 +272,8 @@ describe("review-verdicts", () => {
     ["a code block has an unclosed <!--", section("```", "<!--", "```", ...PASSING)],
     ["a line opens with inline code", section("```npm test``` passed", ...PASSING)],
     ["inline code has a <!--", section("- Strips `<!--`", ...PASSING)],
+    ["an unclosed fence ends with its bullet", section("- ```", "  x", ...PASSING)],
+    ["a verdict has an HTML tag", body("pass, round 1 of 2. Fixed <details> parsing")],
     ["a comment follows each verdict", section(...PASSING.map((l) => `${l} <!-- <n> -->`))],
   ])("AC-6: exits 0 when %s", (_name, text, files) => {
     const r = check(text, files);
@@ -310,6 +312,11 @@ describe("review-verdicts", () => {
     [
       "a second line amid inline <!-- and -->",
       section(...PASSING, "- Strips `<!--`", BLOCKED, "- and `-->`"),
+      [REV],
+    ],
+    [
+      "a second line after a bullet's unclosed fence",
+      section(...PASSING, "- ```", "  x", BLOCKED),
       [REV],
     ],
     [
@@ -396,6 +403,7 @@ describe("review-verdicts", () => {
     ["accepted by <name>: the token is read-only", 1],
     ["accepted by NAME: FINDING", 1],
     ["accepted by Sam: <finding>", 1],
+    ["accepted by Sam: ok, or <finding>", 1],
   ])('AC-7: on a sensitive change, "%s" exits %i', (verdict, status) => {
     const r = check(body("pass", verdict), sensitive);
     expect(r.status, r.output).toBe(status);

@@ -2,14 +2,15 @@
 // env. A problem never quotes the description, which anyone who can edit the PR controls.
 
 // A verdict word ends at the end of the line or at `,`, `.` or `;`: `passed` is not `pass`.
-// A copied `<n>`, `<reason>`, `<name>` or `<finding>` is still a placeholder.
-const PASS = /^pass([,.;](?!.*<\w+>)|$)/;
-const NOT_NEEDED = /^not needed([,.;](?!.*<\w+>)|$)/;
+const PASS = /^pass([,.;]|$)/;
+const NOT_NEEDED = /^not needed([,.;]|$)/;
 const NOT_RUN = /^not run:\s*[^\s<]/;
 const ACCEPTED = /^accepted by\s+(?!NAME:)[^:\s<][^:]*:\s*[^\s<]/;
+// What the template leaves to fill in; no verdict passes with one left.
+const PLACEHOLDER = /<(n|reason|name|finding)>/;
 
 // A code fence, also after a bullet. Backticks later on the line make it inline code.
-const FENCE = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}(?!.*`)|~{3,})/;
+const FENCE = /^(\s*(?:[-*+]|\d+[.)])\s+)?\s*(`{3,}(?!.*`)|~{3,})/;
 
 /**
  * The line without each part that starts with `open` and ends with `close`. Scans instead of
@@ -49,7 +50,10 @@ function commandsRun(body) {
   let inside = false;
   let comment = false;
   let fence = "";
+  let item = 0; // The indent of the list item that holds the fence.
   for (let line of body.split(/\r?\n/)) {
+    // A fence in a list item also ends where the item does.
+    if (fence && line.trim() !== "" && line.search(/\S/) < item) fence = "";
     if (fence) {
       const mark = line.trim();
       // Closed by a line of the same character only, at least as long.
@@ -61,7 +65,9 @@ function commandsRun(body) {
       if (end < 0) continue;
       line = line.slice(end + 3);
     } else {
-      fence = FENCE.exec(line)?.[1] ?? "";
+      const opened = FENCE.exec(line);
+      fence = opened?.[2] ?? "";
+      item = opened?.[1]?.length ?? 0;
       if (fence) continue;
     }
     line = without(line, "<!--", "-->");
@@ -87,7 +93,7 @@ export function verdictProblems(body, changed, sensitive) {
   /** @type {string[]} */
   const problems = [];
   /**
-   * The verdict on the one `- ` line that starts with `name`. A problem if there is none, or if
+   * The verdict on the one `- ` line that starts with `name`, "" if a placeholder is left. A problem if there is none, or if
    * more than one line has the name anywhere, in any Markdown or case: the lines may contradict.
    * @param {string} name
    */
@@ -95,7 +101,8 @@ export function verdictProblems(body, changed, sensitive) {
     const start = `- ${name}`;
     const found = lines.filter((line) => plain(line).includes(name.toLowerCase()));
     if (found.length === 1 && found[0]?.startsWith(start)) {
-      return found[0].slice(start.length).trim();
+      const said = found[0].slice(start.length).trim();
+      return PLACEHOLDER.test(said) ? "" : said;
     }
     const count = found.length > 1 ? "more than one" : "no";
     problems.push(`Commands run has ${count} "${name}" line`);
