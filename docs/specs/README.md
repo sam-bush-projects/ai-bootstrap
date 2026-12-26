@@ -9,7 +9,7 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 3. A human approves it. Set `status: approved` and record the decision, dated, under **Decisions**.
 4. Write failing `AC-n:` tests. Show that they fail.
 5. Implement until the check command passes.
-6. After merge, run any live procedures, record the results in the spec, and set `status: implemented`.
+6. After merge, run any live procedures, record the results in the spec, and set `status: implemented`. The PR that finishes a spec (`implemented` or `superseded`) deletes its handoff; `pnpm check` fails until it does.
 
 **Only implement `approved` specs.**
 
@@ -92,5 +92,5 @@ Too small:
 | [subagents](subagents.md) | harness | root, harness | implemented |
 | [template-sync](template-sync.md) | harness | root, harness | approved (AC-8 pending after merge) |
 | [test-pyramid](test-pyramid.md) | harness | root, test-utils, harness | implemented |
-| [usage-handoff](usage-handoff.md) | harness | root, harness | approved |
+| [usage-handoff](usage-handoff.md) | harness | root, harness | approved (AC-6 pending after merge) |
 | [vertical-slices](vertical-slices.md) | harness | root, harness | implemented (AC-12 failed: slice 1 over budget) |

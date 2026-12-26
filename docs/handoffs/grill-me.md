@@ -28,3 +28,5 @@ Start line: `Record AC-5 of docs/specs/grill-me.md`, in a new session from lates
 Read: AC-5 in the spec, and its row in `docs/setup.md`.
 
 Lessons: `packages/harness/test/grill-me.test.ts` checks skill text one sentence at a time, so keep each rule in one sentence.
+
+Follow-up, no spec yet (from `evidence-based-recommendations`): `grill-me` recommends answers but doesn't use the options table of `docs/evidence.md`, and `docs/examples/sliced-feature-spec.md` still has one-line defaults.

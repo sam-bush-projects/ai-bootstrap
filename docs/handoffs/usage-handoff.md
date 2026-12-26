@@ -34,41 +34,48 @@ Slice 3, in order (detail added by its own session, 2026-12-26):
 4. `implement-spec` step 9 and `open-pr` step 4 also name the `Now:` line where they write Next session (from slice 2's review).
 5. Docs: `AGENTS.md` (Commands, Skills table and count, a pointer to `resume` in an existing Sessions bullet), `packages/harness/AGENTS.md`, and `docs/specs/skills.md` AC-1 and AC-8 from seven skills to eight, with a dated decision, as `learning-loop` and `grill-me` did. `AGENTS.md` must stay under 200 lines and 18,000 bytes: join the two Architecture map bullets on PR conflicts and template sync, and two Connected tools bullets.
 
-Slice 4: `cleanup:` lines and the stale-handoff check.
+Slice 4, in order (detail added by its own session, 2026-12-26):
 
-Sam settled slice 4's four questions on 2026-12-26: see the spec's Decisions. What they mean for the build:
+1. Tests. `handoffs-cli.test.ts` for AC-8: extend `makeRepo()`'s users with branches, a squash merge into `origin/main` and a worktree. `handoffs.test.ts` for AC-9. `skills.test.ts`, under AC-10: `resume` asks before `git worktree remove`, and gives the human the `git branch -D` command for a refused branch.
+2. `scripts/merge-tree.mjs`: `mergeTools()` gets `addsNothing(base, baseTree, ref)`: true when `git merge-tree --write-tree --allow-unrelated-histories <base> <ref>` exits 0 and prints `baseTree`, the tree of `<base>`, which the caller resolves once; exit 1 (a conflict) is false; anything else fails. Without that flag one orphan branch, such as `gh-pages`, would fail the whole command.
+3. `scripts/handoffs.mjs`: `cleanup:` lines after the `open:` lines, in this order: handoffs, branches, worktrees. The stale-handoff line goes at the `continue`.
+   - Everything is computed before anything is printed, so an error prints only its `handoffs:` line and exits 1. A missing `origin/main` is such an error.
+   - Read the branch name from the full ref, not `refname:short`, which can come back as `heads/<name>`. `%(HEAD)` marks the current branch.
+   - A worktree counts when its path is under `.claude/worktrees/` of the main worktree (the first entry of `git worktree list --porcelain`), so the command also works from a linked worktree. `<path>` is the absolute path git prints. Detached worktrees are skipped, and so is the current one, because its branch is the current branch.
+   - `handoffs: nothing to clean up` prints whenever no item is due, also when handoffs are open.
+4. `packages/harness/src/handoffs.ts`: for a finished spec, the stale error is the only one for that file.
+5. `resume` step 3 and Never: ask before a worktree is removed, remove worktrees before their branches (git refuses to delete a branch that is checked out), and report a refused branch with its `git branch -D` command for the human. Never run it.
+6. Docs: `AGENTS.md` Commands line (27 bytes left), `packages/harness/AGENTS.md`, step 6 of the Workflow in `docs/specs/README.md` (the PR that finishes a spec deletes its handoff), and the spec index.
 
-- Merged branch: `git merge-tree --write-tree origin/main <branch>` exits 0 and prints the tree of `origin/main`. `mergeTools()` in `scripts/merge-tree.mjs` has the git helper; its `conflictPaths()` returns null for any clean merge, so compare the tree too.
-- `resume` step 3 removes a clean merged worktree without asking today. It must ask, and its Never section too.
-- `git branch -d` refuses a squash-merged branch that has no upstream (tried in a temp repo), and `resume` never uses `-D`. Default in the spec's Open questions: report the refused branch with the command for the human.
-- `docs/specs/session-per-slice.md` (Open questions, Decisions) still keeps a finished handoff. Update it in its own PR: two specs in one PR stop `pnpm slice:size`. Its AC-1 test needs its own handoff file, so that test must change before that spec is `implemented`.
-- `docs/handoffs/evidence-based-recommendations.md` is stale too: its spec became `implemented` on 2026-12-26 (#117). AC-9 fails until it is deleted. Its Follow-ups are still used by the ports, so check them first.
+Checked first: the ports of `evidence-based-recommendations` don't need its handoff. job-alerts, chin-up and travel-map have their own, Portfolio's port reads the template PRs, and git history keeps the file. Its one open follow-up moved to `docs/handoffs/grill-me.md`.
+
+Sam's decisions of 2026-12-26 are in the spec. `docs/specs/session-per-slice.md`, which kept a finished handoff, changes in its own PR: two specs in one PR stop `pnpm slice:size`.
 
 ## Slices
 
-| #   | State       | Branch                         | PR   |
-| --- | ----------- | ------------------------------ | ---- |
-| 1   | merged      | `claude/project-thread-5xw4mb` | #111 |
-| 2   | merged      | `claude/project-thread-69vea4` | #112 |
-| 3   | merged      | `claude/project-thread-qdaaw5` | #113 |
-| 4   | not started |                                |      |
+| #   | State     | Branch                         | PR   |
+| --- | --------- | ------------------------------ | ---- |
+| 1   | merged    | `claude/project-thread-5xw4mb` | #111 |
+| 2   | merged    | `claude/project-thread-69vea4` | #112 |
+| 3   | merged    | `claude/project-thread-qdaaw5` | #113 |
+| 4   | in review | `claude/project-thread-fa9n4u` |      |
 
 States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Build slice 4 of docs/specs/usage-handoff.md`, in a new session from latest main.
+Start line: `Record AC-6 of docs/specs/usage-handoff.md`, in a new local session from latest main, after slice 4 merges. No slice is left to build.
 
-Now: branch: a new one from origin/main; nothing uncommitted; last `pnpm check` passed; next action: check the Follow-ups in `docs/handoffs/evidence-based-recommendations.md` and delete that file, then write slice 4's failing tests (AC-8, AC-9).
+Now: branch: `claude/project-thread-fa9n4u`; nothing uncommitted once the slice 4 PR is open; last `pnpm check` passed; next action: queue the slice 4 PR once every check is green, then a human runs AC-6.
 
-Read: the spec, this plan, `scripts/handoffs.mjs`, `packages/harness/src/handoffs.ts` and `packages/harness/test/handoffs-cli.test.ts`.
+Read: AC-6 in the spec, and its row in `docs/setup.md`. The PR that records it sets the spec to `implemented` and deletes this file.
 
 Lessons:
 
 - Claude Code 2.1.358 sets `CLAUDE_PROJECT_DIR` for the status line command (tested live), though its docs don't say so.
 - The status line is blank until the folder is trusted.
 - The reminder said "Do not commit or push unless the human asked" in slice 1. Sam had it changed on 2026-12-26 to follow `AGENTS.md` Boundaries (spec, Decisions).
-- `AGENTS.md` is 17,885 bytes and 199 lines after slice 3: about 115 bytes left, but no line.
+- `AGENTS.md` is 17,972 bytes and 199 lines after slice 4: 28 bytes left, and no line.
 - A `Now:` line starts its line and has its text on the same line. `checkHandoffs()` requires it only with `spec: none`, so `pnpm handoffs` must cope with a real-spec handoff that has none.
-- `pnpm handoffs` skips a handoff whose spec is `implemented` or `superseded`, at the `continue` in `scripts/handoffs.mjs`. Slice 4's stale-handoff `cleanup:` line goes there.
+- `pnpm handoffs` needs `origin/main`: a clone without it gets one `handoffs:` line and exit 1. It never fetches, so run `git fetch origin main` first.
 - A slice's row says `in review` in the commit that merges it, and only the next slice sets it to `merged`. So the latest built slice of a spec stays `in review`, and `pnpm handoffs` shows it that way until the next slice starts or the spec is `implemented`. On 2026-12-26 that was five of the eight open lines.
