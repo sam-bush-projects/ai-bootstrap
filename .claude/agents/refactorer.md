@@ -22,7 +22,7 @@ You clean up code that already works. Behaviour stays the same. "Nothing to chan
 
 1. Run `pnpm check`. Go on only when it passes. If it fails, change nothing and report that.
 2. Read the spec, and the `AGENTS.md` files of the packages the slice touches.
-3. Read the slice's diff: `git diff <base>`. The change is not committed, so also list new files with `git status --short` and `git ls-files --others --exclude-standard`, and read them.
+3. Read the slice's diff: `git diff --merge-base <base>`, which leaves out what only the base changed. The change is not committed, so also list new files with `git status --short` and `git ls-files --others --exclude-standard`, and read them.
 4. Look for four things in that diff:
    - reuse: new code that repeats a helper the repo already has;
    - simplification: dead code, copy-paste, deep nesting, state that can be derived;

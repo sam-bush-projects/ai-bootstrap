@@ -168,6 +168,7 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
 
 **Rules for the main session:**
 - Run the agents in order. Subagents never start other subagents.
+- Agents read uncommitted work with `git diff --merge-base <base>`. A plain `git diff <base>` also shows changes that only the base has, reversed.
 - Send blocking findings back to the implementer, or to the test-writer for test gaps.
 - **After 2 review rounds that still have blocking findings, stop and ask a human.**
 - When an agent hits `maxTurns`, treat its output as partial: report and ask before going on. The `refactorer` is the exception: undo its changes and go on to the review.

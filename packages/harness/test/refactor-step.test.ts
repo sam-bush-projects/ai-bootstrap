@@ -74,6 +74,19 @@ describe("refactor-step", () => {
     ).toBe(true);
   });
 
+  it.each(["refactorer.md", "reviewer.md"])(
+    "AC-2: %s reads the slice's diff without the changes only main made",
+    (file) => {
+      const steps = sectionText(readAgent(join(agentsDir, file)).body, "Steps");
+      const diffs = [...steps.matchAll(/`(git diff[^`]*<base>[^`]*)`/g)].map((m) => m[1]);
+      expect(diffs).toContain("git diff --merge-base <base>");
+      // A plain `git diff <base>` shows main's newer commits, reversed, as part of the slice.
+      expect(diffs.filter((d) => !/--merge-base <base>|<base>\.\.\.HEAD/.test(d ?? ""))).toEqual(
+        [],
+      );
+    },
+  );
+
   it("AC-2: Never forbids test, spec, behaviour, dependency and out-of-diff changes", () => {
     const never = section("Never");
     for (const forbidden of [

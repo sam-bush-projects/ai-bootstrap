@@ -37,10 +37,10 @@ AC-4 to AC-7. About 330 core lines.
 
 ## Slices
 
-| #   | State     | Branch                       | PR  |
-| --- | --------- | ---------------------------- | --- |
-| 1   | merged    | claude/project-thread-oynpj3 | #93 |
-| 2   | in review | claude/project-thread-nzkola |     |
+| #   | State  | Branch                       | PR  |
+| --- | ------ | ---------------------------- | --- |
+| 1   | merged | claude/project-thread-oynpj3 | #93 |
+| 2   | merged | claude/project-thread-nzkola | #95 |
 
 ## Next session
 
@@ -48,6 +48,7 @@ Start line: none. Slice 2 is the last one, and AC-8 is recorded in the spec. Aft
 
 Lessons:
 
+- `git diff <base>` also shows changes that only main has: use `git diff --merge-base <base>`.
 - `git diff <base>` misses untracked files, and plain `git status --short` hides files inside a new folder. `snapshotTree()` includes both.
 - `AGENTS.md` is a few bytes under its 18,000-byte cap and at 199 lines: trim it before you add to it.
 - In a thread with several repos checked out, agents with the same name collide: the listed `implementer` was another repo's (its description says `npm run check`). Name this repo's agent file in the prompt.
