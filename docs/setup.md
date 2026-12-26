@@ -120,4 +120,4 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | approval-rules         | AC-5        | The next approved spec built in a cloud thread, after merge                       | pending                                             |
 | retro-collect-accuracy | AC-5        | `pnpm retro:collect --since 2026-12-13` after merge, `gh` signed in               | done 2026-12-26                                     |
 | commit-conventions     | AC-7        | The Require `pr-title` row (above), then a draft PR with a bad title, after merge | pending                                             |
-| usage-handoff          | AC-6        | Trusted local Pro or Max session, after merge. `check` is red at 1: restore it    | pending                                             |
+| usage-handoff          | AC-6        | Trusted local Pro or Max session, after merge. `check` is red at 1: restore it    | done 2026-12-26                                     |
