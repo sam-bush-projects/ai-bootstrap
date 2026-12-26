@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 ---
@@ -117,3 +117,5 @@ Product-owner decisions, dated.
 ## Live procedure results
 
 Filled in after merge for any live-procedure criterion: date, command, result, link.
+
+- AC-6, 2026-12-26: pass. Local session on Sam's machine, on main with [#111](https://github.com/sam-bush-projects/ai-bootstrap/pull/111) merged and the Limits row set to `1` in an uncommitted edit. The status line showed both limits. After a tool call the `usage-watch:` reminder arrived with the 5-hour limit at 28% and the 7-day limit at 48%, so `.claude/usage.json` had been written. Claude reported it, said no slice was in progress and so there was no handoff to update, and stopped. Updating a handoff was therefore not seen. `stop-check` then blocked the stop once, because `pnpm check` failed on that machine: its `PATH` gave Node 26 and the repo needs 22.
