@@ -140,16 +140,19 @@ Written and reviewed 2026-12-26 by the building session. Sam approved the behavi
 
 Start line: none. All four slices are merged.
 
-Parser fix, 2026-12-26: `scripts/pr-verdicts.mjs` takes over the parser that job-alerts #179 and travel-map wrote (code blocks in lists and quotes, comments on a bullet or in a quote), plus two fixes that no copy has:
+Parser fix, 2026-12-26: `scripts/pr-verdicts.mjs` takes over the parser that job-alerts #179 and travel-map wrote (code blocks in lists and quotes, comments on a bullet or in a quote), plus three fixes. job-alerts, chin-up and travel-map have none of them:
 
 - NAME and FINDING are placeholders only where the template puts them, so a verdict may use them as words.
 - A second verdict line whose name is struck through counts.
+- A name, finding or reason that starts with `<` is a placeholder, whatever its word.
 
 To port, one thread per repo:
 
 - Portfolio: the whole parser and its AC-6 and AC-7 tests.
-- job-alerts: the comment gap (bullet, quote) and the two fixes above.
-- chin-up and travel-map: only the two fixes above.
+- job-alerts: the comment gap (bullet, quote) and the three fixes above.
+- chin-up and travel-map: only the three fixes above.
+
+Known gap, everywhere: a comment that opens in a quote inside a list item (`- > <!--`) does not hide the lines after it.
 
 Lessons:
 

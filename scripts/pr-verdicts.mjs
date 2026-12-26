@@ -5,11 +5,11 @@
 // A verdict word ends at the end of the line or at `,`, `.` or `;`: `passed` is not `pass`.
 const PASS = /^pass(?:$|[,.;])/;
 const NOT_NEEDED = /^not needed(?:$|[,.;])/;
-const NOT_RUN = /^not run:\s*\S/;
-const ACCEPTED = /^accepted by\s+[^:\s][^:]*:\s*\S/;
+const NOT_RUN = /^not run:\s*[^\s<]/;
+const ACCEPTED = /^accepted by\s+[^:\s<][^:]*:\s*[^\s<]/;
 // What the template and open-pr leave to fill in; no verdict passes with one left. Elsewhere in a
 // verdict, NAME and FINDING are ordinary words.
-const PLACEHOLDER = /<(?:n|reason|name|finding)>|\baccepted by NAME\b|:\s*FINDING\b/;
+const PLACEHOLDER = /<(?:n|reason|name|finding)>|\baccepted by\s+NAME\b|:\s*FINDING\b/;
 
 // What can sit between the words of a name: `**Security review**:`, `~~Security review~~:`,
 // `<b>Security review</b>:`.

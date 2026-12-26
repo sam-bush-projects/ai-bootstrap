@@ -353,6 +353,7 @@ describe("review-verdicts", () => {
     ["an unfilled round", body("pass, round <n> of 2"), [REV]],
     ["not run with no reason", body("not run:"), [REV], docsOnly],
     ["not run with the placeholder reason", body("not run: <reason>"), [REV], docsOnly],
+    ["not run with a reworded placeholder", body("not run: <why>"), [REV], docsOnly],
     ["not run with code changed", notRun, [REV], ["docs/a.md", "src/a.ts"]],
     ["not run with Markdown outside docs/", notRun, [REV], ["README.md"]],
     ["not run with a non-Markdown file in docs/", notRun, [REV], ["docs/a.json"]],
@@ -441,6 +442,9 @@ describe("review-verdicts", () => {
     ["accepted by Sam: <finding>", 1],
     ["accepted by Sam: FINDING", 1],
     ["accepted by NAME: the token is read-only", 1],
+    ["accepted by  NAME: the token is read-only", 1],
+    ["accepted by <human>: the token is read-only", 1],
+    ["accepted by Sam: <why>", 1],
     ["accepted by Sam: the NAME constant is public", 0],
     ["accepted by Sam: ok, or <finding>", 1],
   ])('AC-7: on a sensitive change, "%s" exits %i', (verdict, status) => {
