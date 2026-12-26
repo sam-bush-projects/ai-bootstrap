@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 ---
@@ -67,4 +67,6 @@ Each has a default answer that applies if nobody answers.
 
 ## Live procedure results
 
-Filled in after merge: date, command, result, link.
+Date, command, result, link.
+
+- AC-5, 2026-12-26: pass. Cloud project thread with `gh` signed in, after [#106](https://github.com/sam-bush-projects/ai-bootstrap/pull/106) merged (main at `82e064d`). `pnpm retro:collect --since 2026-12-13` printed 0 human commits and no `human fix` flag for PRs 30, 46, 52 and 56, and 0 red runs for PR 53. Totals: 82 PRs, 0 human commits, 306 CI runs, 11 red runs. A second thread ran it again the same day with the same rows; its totals were 83 PRs and 311 CI runs, still 0 human commits and 11 red runs.
