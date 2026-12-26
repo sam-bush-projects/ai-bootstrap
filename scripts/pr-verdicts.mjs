@@ -32,11 +32,12 @@ const QUOTE = /^ {0,3}> ?/;
 const LIST_ITEM = /^(?<mark> {0,3}(?:[-*+]|(?<number>\d{1,9})[.)]))(?<gap> *)(?<rest>.*)$/;
 // The start of a code block. Later backticks make it inline code.
 const FENCE = /^ {0,3}(?<fence>`{3,}(?!.*`)|~{3,})/;
+// The names in the GitHub Flavored Markdown spec; `search` is only in newer CommonMark.
 const TAG_NAMES =
   "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|" +
   "dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|" +
   "hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|" +
-  "search|section|source|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul";
+  "section|source|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul";
 const BLANK = /^\s*$/;
 /**
  * What starts a block of HTML, and what is on its last line. Markdown is not read inside one.

@@ -428,6 +428,7 @@ describe("review-verdicts", () => {
     ["a fence after a blank line in <![CDATA[", ["<![CDATA[", "", "```"]],
     ["a fence right under another tag on its own line", ["", '<a href="x" id=y>', "```"]],
     ["a fence right under a tag that ends a quote", ["> x", "<b>", "```"]],
+    ["an inline <!-- under <search> in a paragraph", ["", "x", "<search>", "x <!--"]],
     ["text like a heading right under <details>", ["<details>", "## Risks"]],
     ["a fence under a list item's unindented line", ["- x", "y", "  ```", "z"]],
   ])("AC-6: a second line after %s counts too; exit 1", (_name, lines) => {
