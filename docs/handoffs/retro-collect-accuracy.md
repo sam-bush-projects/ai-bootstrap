@@ -40,17 +40,13 @@ Answers to the plan's questions:
 
 ## Slices
 
-| #   | State     | Branch                         | PR  |
-| --- | --------- | ------------------------------ | --- |
-| 1   | in review | `claude/project-thread-2ibjkb` |     |
+| #   | State  | Branch                         | PR   |
+| --- | ------ | ------------------------------ | ---- |
+| 1   | merged | `claude/project-thread-2ibjkb` | #106 |
 
 ## Next session
 
-No slice is left to build. `template-sync` ports this slice to the other repos, one thread per repo.
-
-Start line: `Record the AC-5 live check of docs/specs/retro-collect-accuracy.md`, in a new session from latest main, after the PR merges.
-
-Read: AC-5 in the spec and its row in `docs/setup.md`. Then record the result in both, and set the spec to `implemented`.
+Nothing is left to do here. The slice is merged, and the AC-5 live check is recorded in the spec and in `docs/setup.md`. `template-sync` ports the slice to the other repos, one thread per repo.
 
 Lessons:
 
