@@ -41,6 +41,12 @@ Read: the spec, this file, `.claude/skills/port-template/SKILL.md`, `scripts/tem
 
 Each port adds the script, workflow, skill and ledger (`Since:` = the last full sync; Portfolio 2026-12-13, job-alerts' date is found in its port), with its own spec. The human creates the label: `gh label create template-sync -R <owner>/<repo>`. After job-alerts' port merges, the maintainer runs AC-8, records the result in the spec and `docs/setup.md`, and the spec becomes `implemented`.
 
+Port notes for the review line parser (#118), from the deleted `review-verdicts` handoff. A later parser fix may add to them, so read its PR too:
+
+- Three fixes: NAME and FINDING are placeholders only where the template puts them; a second verdict line with a struck-through name counts; a name, finding or reason that starts with `<` is a placeholder.
+- Portfolio: the whole parser and its AC-6 and AC-7 tests. job-alerts: the three fixes, and comments that open on a bullet or in a quote. chin-up and travel-map: the three fixes.
+- Known gap, everywhere: a comment that opens in a quote inside a list item (`- > <!--`) does not hide the lines after it.
+
 Lessons:
 
 - Slice 1 split in two after it measured 665 core lines with the spec in it: land a spec in its own PR when the code is near the cap.
