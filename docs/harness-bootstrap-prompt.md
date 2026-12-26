@@ -340,7 +340,7 @@ A new worktree needs a dependency install first.
   4. writes `docs/retros/<YYYY>-W<ww>.md` from a template;
   5. makes small fixes (an `AGENTS.md` line, a skill step) in the retro's own PR, and sends behaviour changes and new tests through `write-spec`;
   6. adds each lesson to a **lessons log** table in `docs/retros/README.md`, with date, lesson, where it was encoded, and a link.
-- The collector escapes `\` before `|` in table cells, counts `[bot]` authors (Dependabot) as bots rather than humans, and doesn't count cancelled runs as red.
+- The collector escapes `\` before `|` in table cells, counts `[bot]` authors (Dependabot) as bots rather than humans, doesn't count cancelled runs as red, and leaves merge commits out of the commit counts.
 - The retro reads the ledger: a step still "not done" is a finding.
 - Lessons that apply to any repository also go back into this prompt.
 - **A retro never:**
