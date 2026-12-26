@@ -1,6 +1,6 @@
 # ai-bootstrap
 
-A template repository for AI-led development. It holds the harness (the files, checks, agents and rules) that lets a coding agent plan, build, test and verify changes, while a human keeps control of merging.
+A template repository for AI-led development. It holds the harness (the files, checks, agents and rules) that lets a coding agent plan, build, test and verify changes, while a human approves every spec.
 
 - Start here: [`AGENTS.md`](AGENTS.md)
 - How the harness was built: [`docs/harness-plan.md`](docs/harness-plan.md)

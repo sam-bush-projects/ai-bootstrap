@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root, harness]
 ---
@@ -162,6 +162,7 @@ Product-owner decisions, dated.
   - `reviewer.md` gets an "In CI" note (AC-10);
   - PR bodies with `\r\n` line endings are accepted (AC-3 case).
 - 2026-12-23 (`model-selection`): "no `--model` flag" is replaced. The workflow sets `--model` and `--effort` from `docs/models.md`; an alias pins no ID that ages.
+- 2026-12-25 (`approval-rules`): since #96 the `ai-review` check is red when the reviewer's verdict is `blocked`, `partial` or missing, so `pnpm pr:queue` refuses that PR. It is still opt-in and not a required check. An agent also queues its own PR once every check is green. See `docs/specs/approval-rules.md`.
 
 ## Dependencies
 
@@ -179,6 +180,8 @@ Filled in after merge for AC-8 and AC-9: date, command, result, link.
 **AC-8, case 2 (2026-12-10):** passed. PR #11 opened as a draft. A push while it was a draft ran `ai-review` as skipped ([run](https://github.com/sbush92/ai-bootstrap/actions/runs/48469835810)).
 
 **AC-8, case 3 (2026-12-10):** passed. PR #11 went ready for review with no `Spec:` line. `ai-review` failed with ``pr-spec-path: no `Spec: docs/specs/<slug>.md` line in the PR body``, and no comment was posted ([run](https://github.com/sbush92/ai-bootstrap/actions/runs/48469941893)).
+
+**AC-8, case 4 (2026-12-25):** passed. A push to [PR #96](https://github.com/sam-bush-projects/ai-bootstrap/pull/96) (`4116898`), which had no `ai-review` label, started no `ai-review` run. Adding the label to PR #97 ran the job once ([run](https://github.com/sam-bush-projects/ai-bootstrap/actions/runs/51865319062)) and posted one [comment](https://github.com/sam-bush-projects/ai-bootstrap/pull/97#issuecomment-8079218210). The job was red because that PR was broken on purpose (`review-verdicts` AC-13).
 
 **AC-9 (2026-12-13):** passed ([ruleset](https://github.com/sbush92/ai-bootstrap/rules/29421429)).
 

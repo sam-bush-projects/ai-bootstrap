@@ -65,6 +65,7 @@ Too small:
 | [agent-commits](agent-commits.md) | harness | root, harness | implemented |
 | [agent-queue](agent-queue.md) | harness | root, harness | implemented |
 | [agent-setup](agent-setup.md) | harness | root, harness | implemented |
+| [approval-rules](approval-rules.md) | harness | root, harness | approved (AC-5 pending after merge) |
 | [commit-conventions](commit-conventions.md) | harness | root, harness | approved (AC-7 pending after merge) |
 | [conflict-autofix](conflict-autofix.md) | harness | root, harness | implemented |
 | [context-budget](context-budget.md) | harness | root, harness | implemented |
@@ -79,7 +80,7 @@ Too small:
 | [mcp](mcp.md) | harness | root, harness | implemented |
 | [merge-main-before-push](merge-main-before-push.md) | harness | root, harness | approved (AC-5 pending after merge) |
 | [model-selection](model-selection.md) | harness | root, harness | approved (AC-5 pending after merge) |
-| [pr-loop](pr-loop.md) | harness | root, harness | approved (AC-8 case 4 pending after merge) |
+| [pr-loop](pr-loop.md) | harness | root, harness | implemented |
 | [pre-push-review](pre-push-review.md) | harness | root, harness | implemented |
 | [refactor-step](refactor-step.md) | harness | root, harness | implemented |
 | [review-verdicts](review-verdicts.md) | harness | root, harness | implemented |
