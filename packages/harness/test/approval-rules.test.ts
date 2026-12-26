@@ -112,9 +112,13 @@ describe("approval-rules", () => {
     );
     expectLine("wait", step13, /\bwait\b/i, /(don['’]t|do not) queue/i, /thread/i, /on the PR/i);
 
-    const reading = step13.split("Do not queue, your own")[0] ?? "";
+    const [reading = "", stops] = step13.split("Do not queue, your own");
+    expect(stops, "the list of stops comes after the reading").toBeDefined();
     for (const list of ["issues/<n>/comments", "pulls/<n>/reviews", "pulls/<n>/comments"]) {
       expect(reading, "reads what people wrote before the stops").toContain(`${list}?per_page=100`);
+    }
+    for (const time of [/comments\?.*\.created_at/, /reviews\?.*\.submitted_at/]) {
+      expectLine("time, to tell which came last", reading, time);
     }
     expectLine("every page", reading, /full page/i, /&page=2/);
     expectLine("not the ask", reading, /only stop the queueing/i, /never counts as the ask/i);

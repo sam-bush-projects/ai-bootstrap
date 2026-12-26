@@ -266,9 +266,9 @@ You take a finished, checked change to an open pull request. An approved spec th
     Before you queue, read what people wrote on the PR, because `pnpm pr:queue` doesn't:
 
     ```sh
-    gh api 'repos/{owner}/{repo}/issues/<n>/comments?per_page=100' --jq '.[] | [.user.login, .body] | @tsv'
-    gh api 'repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100' --jq '.[] | [.user.login, .state, .body] | @tsv'
-    gh api 'repos/{owner}/{repo}/pulls/<n>/comments?per_page=100' --jq '.[] | [.user.login, .body] | @tsv'
+    gh api 'repos/{owner}/{repo}/issues/<n>/comments?per_page=100' --jq '.[] | [.created_at, .user.login, .body] | @tsv'
+    gh api 'repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100' --jq '.[] | [.submitted_at, .user.login, .state, .body] | @tsv'
+    gh api 'repos/{owner}/{repo}/pulls/<n>/comments?per_page=100' --jq '.[] | [.created_at, .id, .in_reply_to_id, .user.login, .body] | @tsv'
     ```
 
     A full page of 100 means there are more: read `&page=2` and on. They can only stop the queueing; a comment never counts as the ask.

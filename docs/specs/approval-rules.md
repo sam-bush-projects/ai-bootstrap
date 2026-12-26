@@ -87,6 +87,7 @@ Each has a default answer that applies if nobody answers.
 Product-owner decisions, dated.
 
 - 2026-12-25: Sam approved the spec with both defaults: the new rules apply to this repository and every project that copies it, and this PR may touch seven specs.
+- 2026-12-26: Agent addition, no criterion changed: `open-pr` step 13 reads the PR's comments and reviews before queueing, because the fifth stop covers a "don't queue" on the PR and `pnpm pr:queue` doesn't look for one. Brought back from travel-map PR 16.
 
 ## Dependencies
 
