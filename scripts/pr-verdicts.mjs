@@ -66,12 +66,15 @@ const RULE = /^ {0,3}([-*_])(?: *\1){2,} *$/;
 const HEADING = /^ {0,3}#{1,6}(?: |$)/;
 // Right under a paragraph, this makes it a heading.
 const UNDERLINE = /^ {0,3}(?:=+|-+) *$/;
-// A comment mark, or what can hold one as text: an escape, inline code or other inline HTML. GitHub
-// reads `<!x y>` in lower case as text.
+// A comment mark, or what can hold one as text: an escape, inline code, a link in `<>` or other
+// inline HTML. GitHub reads `<!x y>` in lower case as text.
 const INLINE = new RegExp(
   [
-    /\\.|(?<!`)(?<ticks>`+)(?!`).*?(?<!`)\k<ticks>(?!`)/.source,
+    // Backticks that nothing closes are text, as a whole.
+    /\\.|(?<ticks>`+)(?!`).*?(?<!`)\k<ticks>(?!`)|`+/.source,
     TAG,
+    /<[A-Za-z][A-Za-z\d.+-]{1,31}:[^ <>]*>|<[\w.!#$%&'*+/=?^`{|}~-]+@[A-Za-z\d][A-Za-z\d.-]*>/
+      .source,
     /<\?.*?\?>|<![A-Z]+ [^>]*>|<!\[(?:CDATA|cdata)\[.*?\]\]>|<!--/.source,
   ].join("|"),
   "g",
@@ -111,7 +114,7 @@ function withoutComments(text) {
   INLINE.lastIndex = 0;
   for (let match = INLINE.exec(text); match; match = INLINE.exec(text)) {
     if (match[0] !== "<!--") continue;
-    // Markdown itself needs a `-->`, and shows a comment that ends in `--->` as text.
+    // Markdown itself needs a `-->`, and can show a comment that ends in `--->` as text.
     const end = text.indexOf("-->", match.index + 2);
     if (end < 0) break;
     if (end > match.index + 4 && text[end - 1] === "-") continue;
