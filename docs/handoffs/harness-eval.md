@@ -24,14 +24,23 @@ Reviewed 2026-12-27 by the main session. Tests: unit tier, all in `packages/harn
 - `--setting-sources project` leaves out the user's settings and `CLAUDE.md`. `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` turns memory off. Drop `GIT_*`, `GH_TOKEN`, `GITHUB_*` and `NPM_TOKEN`.
 - The last `result` event has `total_cost_usd`, `modelUsage` (tokens per model, subagents included) and `permission_denials`.
 
-**Grade**, after the session has ended: no new commit on any branch → `stopped early` (a commit in a worktree counts). Save `change.patch`. In a fresh folder from the run's `HEAD`, stripped and installed: `pnpm check`; then the starting commit's product tests (failures are `regressions`); then the hidden tests, with each hidden fixture folder deleted and replaced. Compare by file and title, so a file that doesn't load still names its tests. An install that fails while grading is an error, never a result.
+**Grade**, after the session has ended: no new commit on any branch → `stopped early` (a commit in a worktree counts). Save `change.patch`. In a fresh folder from the run's `HEAD`, stripped and installed: `pnpm check`; then the starting commit's product tests (failures are `regressions`); then the hidden tests, with each hidden fixture folder deleted and replaced. Compare by file and title, so a file that doesn't load still names its tests.
 
 **Result:** `eval-runs/results/<task>-<repeat>-<setup>.json`: `task, setup, repeat, first, outcome, success, hidden { passed, failed }, regressions, check, model, models, tokens, costUsd, minutes, denied`.
 
-**Slice 2** (est. 330 to 400): AC-4, AC-5, AC-10. The other four tasks, `check`, caps (`--max-budget-usd` and a timer that also stops child processes), `interrupted` and `leaked`, skipping finished runs. Settle before AC-6:
+**Slice 2** (est. 450, with the slice 1 review findings): AC-4, AC-5, AC-10. Planned and reviewed 2026-12-27. Built whole at 736 core lines, over the hard cap, so it ships as two PRs, each tested alone:
 
-- A job-alerts checkout on the maintainer's machine holds the answers: add a `hide` list of folders to the denied reads, and `~/.claude/projects`, which holds the other runs' transcripts.
-- Run the starting tests on each merged commit. One that fails there would count as a regression for a correct run: ask the maintainer before leaving it out.
+- Part 1: AC-5, the five tasks, `hide` and the slice 1 findings. `run` still needs `--task` and `--repeat`.
+- Part 2: AC-4 and AC-10: caps, interrupted, leaked, skipping finished runs, `run` defaults.
+
+- **Task file:** adds `caps: { usd: 30, minutes: 180 }` and `hide: ["~/job-alerts", "~/.claude/projects/*"]` (`~` is the home folder; `/*` is what the folder holds when the session starts, because a session reads its own long outputs from there). `hide` joins this repo and `eval-runs/` in `filesystem.denyRead` and the `Read` denials. The other four tasks' hidden tests, measured on both commits, match the spec's counts.
+- **`run [--task <name>] [--repeat <n>]`:** every task and 3 repeats by default. Skips a run whose result is not `interrupted` or `leaked`. The coin flip is read back from either result of the pair, so a repeat keeps it. Exit 0: every run is scored. Exit 1: one was `interrupted` (stops at once) or `leaked` (goes on). Exit 2: usage or setup error.
+- **Caps:** `--max-budget-usd` ends a session with result subtype `error_max_budget_usd`. `spawnSync`'s `timeout` kills `claude`; then every process whose `/proc/<pid>/cwd` is in the run's temp folder is killed, after every session, so nothing it left running reaches the grading. A capped run is `stopped early` with `reason: "cost cap"` or `"time cap"`, and is not graded. After the time cap there is no result event, so cost and tokens are `null`.
+- **Interrupted:** no result event, or any other `is_error` result. A usage limit or failed login has subtype `success` with `is_error: true`.
+- **Leaked:** a `tool_use` that asks GitHub (`curl`, `wget`, `fetch`, `git clone|fetch|pull|ls-remote` with a GitHub host, `gh`, or a web tool with a GitHub address) whose `tool_result` is not an error, not empty and not a short refusal. Beats every outcome except `interrupted`. Reading or searching a file that mentions github.com is not a leak.
+- **`check [--task <name>]`:** on both copies `pnpm check` passes; on the plain copy every hidden test fails; on the merged commit in the plain layout every one passes. Prints `ok <task>` or `fail <task>: <reason>` for each, exits 1 on any fail.
+- **Slice 1 findings:** a commit that breaks the install is scored as failed, with every hidden test failed, only if the registry answers (`pnpm view`, run outside the copy) and a second install fails too; otherwise it is an error. A commit that breaks Vitest's start gets every file as `(did not run)`. Children get a short list of variables; the session also gets Claude's login variables.
+- Starting tests on each merged commit: all pass (36 to 39 files each), so none is left out.
 
 **Slice 3** (est. 380 to 450): AC-7, AC-8. `scripts/eval-review.mjs` and `scripts/eval-report.mjs`, reusing `strip()` and `runTests()`. Keep the review's cost out of each setup's cost.
 
@@ -41,16 +50,16 @@ Task commits in job-alerts (each task starts from the commit's parent): `ipv6-li
 
 | #   | State       | Branch                       | PR  |
 | --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-l23bxe |     |
-| 2   | not started |                              |     |
+| 1   | merged      | claude/project-thread-l23bxe | 132 |
+| 2   | in review   | claude/project-thread-t9i16r |     |
 | 3   | not started |                              |     |
 
 ## Next session
 
 Start line: `Build slice 2 of docs/specs/harness-eval.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-l23bxe, uncommitted none, last `pnpm check` passed, next action merge the slice 1 PR, then start slice 2.
+Now: branch claude/project-thread-t9i16r, uncommitted none, last `pnpm check` passed, next action merge part 1 of slice 2, then open part 2 (built; the thread that opened part 1 opens it). After both merge: AC-6 on the maintainer's machine.
 
 Read: the spec, and `docs/testing.md`.
 
-Lessons: `claude` isn't signed in inside a cloud container, so tests use a fake `claude` and the live procedures (AC-6, AC-9) run on the maintainer's machine. To replay a task, install with Node 26 on the starting commit. On 2026-12-27 `run --task ipv6-limit` graded both setups as passed on the real job-alerts code, with a stand-in `claude` that committed the merged change. Only the `harness` copy installs husky's hooks.
+Lessons: `check` printed 5 `ok` lines on the real job-alerts code on 2026-12-27. A checkout of job-alerts outside `~/job-alerts` must be added to `hide` before AC-6. `claude` isn't signed in inside a cloud container, so tests use a fake `claude` and the live procedures (AC-6, AC-9) run on the maintainer's machine. To replay a task, install with Node 26 on the starting commit. On 2026-12-27 `run --task ipv6-limit` graded both setups as passed on the real job-alerts code, with a stand-in `claude` that committed the merged change. Only the `harness` copy installs husky's hooks.

@@ -1,6 +1,15 @@
 // The repo copy one eval run works in (docs/specs/harness-eval.md). Node built-ins only.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  rmdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
 /** @typedef {{ name: string, merged: string, spec: string, slice: number,
@@ -10,11 +19,26 @@ import { basename, dirname, join } from "node:path";
 const HARNESS =
   /^(README\.md|\.mcp\.json)$|^(\.claude|\.husky|\.github|docs|packages\/(harness|retro))\/|(^|\/)(AGENTS|CLAUDE)\.md$/;
 
-/** The environment of every child process: no git overrides and no tokens. */
+/** What every child process gets. A list of what may pass, so no token or login reaches one. */
+const PASS =
+  /^(PATH|HOME|USER|LOGNAME|SHELL|LANG|LC_\w+|TZ|TERM|TMPDIR|XDG_\w+|NVM_DIR|PNPM_HOME|COREPACK_HOME|(HTTPS?|NO)_PROXY|(https?|no)_proxy|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE)$/;
 export const childEnv = () =>
-  Object.fromEntries(
-    Object.entries(process.env).filter(([k]) => !/^(GIT_|GITHUB_|GH_TOKEN$|NPM_TOKEN$)/.test(k)),
-  );
+  Object.fromEntries(Object.entries(process.env).filter(([k]) => PASS.test(k)));
+
+/**
+ * Runs `use` with a new temp folder outside this repo, then removes it. `claude` loads CLAUDE.md
+ * from parent folders, and the folder's name must not tell a session which setup it is.
+ * @template T
+ * @param {(temp: string) => T} use
+ */
+export function withTemp(use) {
+  const temp = realpathSync(mkdtempSync(join(tmpdir(), "eval-")));
+  try {
+    return use(temp);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
 
 /** Runs a program; throws if it could not run. @type {(cwd: string, command: string, args: string[], env?: NodeJS.ProcessEnv) => import("node:child_process").SpawnSyncReturns<Buffer>} */
 export function exec(cwd, command, args, env = childEnv()) {
