@@ -72,34 +72,95 @@ const expandTabs = (line) =>
     .map((text, i, all) => (i < all.length - 1 ? text.padEnd(4 * (text.length >> 2) + 4) : text))
     .join("");
 
-// Where a `<!--` may be part of a tag instead of a comment: after a `<` with no `>`, or after a
-// quote, which can hold a `>`.
-const MAYBE_IN_TAG = /["']|<[^>]*$/;
-
 /**
- * The text without its comments, and whether the last one is still open. In Markdown, comment marks
- * in inline code are text, and a comment that does not end on its line is too. In HTML neither is,
- * but marks that may be part of a tag are kept as text, so that no line after them is missed.
+ * The Markdown text without its comments. Comment marks in inline code are text, and so is a
+ * comment that does not end on its line.
  * @param {string} text
- * @param {string | undefined} html The text of the HTML block before this one; undefined in Markdown.
  */
-function withoutComments(text, html) {
+function withoutComments(text) {
   let shown = "";
   let from = 0;
-  for (const { 0: mark, index } of text.matchAll(
-    html === undefined ? INLINE_CODE_OR_COMMENT : /<!--/g,
-  )) {
+  for (const { 0: mark, index } of text.matchAll(INLINE_CODE_OR_COMMENT)) {
     if (mark !== "<!--" || index < from) continue;
-    if (html !== undefined && MAYBE_IN_TAG.test(html + shown + text.slice(from, index))) continue;
     // From the first `-`: `<!-->` is a whole comment.
     const end = text.indexOf("-->", index + 2);
-    if (end < 0 && html !== undefined)
-      return { shown: shown + text.slice(from, index), open: true };
     if (end < 0) break;
     shown += text.slice(from, index);
     from = end + 3;
   }
-  return { shown: shown + text.slice(from), open: false };
+  return shown + text.slice(from);
+}
+
+/**
+ * Where a reader of HTML is, outside comments: in text, or in which part of a tag. Once "unsure",
+ * nothing is hidden, so that no line is missed.
+ * @typedef {"text" | "end tag" | "tag name" | "gap" | "name" | "after name" | "value" | "unquoted" | '"' | "'" | "to >" | "unsure"} Place
+ */
+
+/**
+ * Where the reader is after `char`, as the HTML standard reads tags: only a quote right after a `=`
+ * starts a value that can hold a `>`.
+ * @param {Place} place
+ * @param {string} char
+ * @returns {Place}
+ */
+function placeAfter(place, char) {
+  if (place === '"' || place === "'") return char === place ? "gap" : place;
+  if (char === ">") return "text";
+  const space = /[ \v\f\n]/.test(char);
+  switch (place) {
+    case "end tag":
+      return "tag name";
+    case "tag name":
+      return space || char === "/" ? "gap" : place;
+    case "gap":
+      return space || char === "/" ? place : "name";
+    case "name":
+    case "after name":
+      if (space) return "after name";
+      if (char === "/") return "gap";
+      return char === "=" ? "value" : "name";
+    case "value":
+      if (space) return place;
+      return char === '"' || char === "'" ? char : "unquoted";
+    case "unquoted":
+      return space ? "gap" : place;
+    default:
+      return place;
+  }
+}
+
+// The tags that GitHub shows as text.
+const TAG_AS_TEXT =
+  /^<\/?(?:iframe|noembed|noframes|plaintext|script|style|textarea|title|xmp)(?:[ \v\f>]|\/>|$)/i;
+
+/**
+ * The text a line of HTML shows, without tags and comments, whether its last comment is still open,
+ * and where the line leaves the reader. In a tag, `<!--` is not a comment.
+ * @param {string} text
+ * @param {Place} place
+ */
+function readHtml(text, place) {
+  if (place === "unsure") return { shown: text, open: false, place };
+  let shown = "";
+  for (let i = 0; i < text.length; i++) {
+    const char = text.charAt(i);
+    const start = place === "text" && char === "<" ? text.slice(i, i + 13) : "";
+    if (start.startsWith("<!--")) {
+      // From the first `-`: `<!-->` is a whole comment.
+      const end = text.indexOf("-->", i + 2);
+      if (end < 0) return { shown, open: true, place };
+      i = end + 2;
+      continue;
+    }
+    if (place !== "text") place = placeAfter(place, char);
+    else if (TAG_AS_TEXT.test(start)) shown += char;
+    else if (/^<[a-z]/i.test(start)) place = "tag name";
+    else if (/^<\/[a-z]/i.test(start)) place = "end tag";
+    else if (/^<[/!?]/.test(start)) place = "to >";
+    else shown += char;
+  }
+  return { shown, open: false, place: placeAfter(place, "\n") };
 }
 
 /**
@@ -188,8 +249,11 @@ function commandsRun(body) {
    * @type {RegExp | undefined}
    */
   let html;
-  /** The text of that block so far, without its comments. */
-  let block = "";
+  /**
+   * Where the HTML so far leaves its reader: a tag can stay open past the end of the block.
+   * @type {Place}
+   */
+  let place = "text";
   /** @type {Containers} */
   let containers = [];
   /** Whether the last container is a list item that has no text yet. */
@@ -219,7 +283,9 @@ function commandsRun(body) {
       empty ||= Boolean(start.containers.at(-1)) && BLANK.test(text);
       const under = paragraph && start.containers.length === 0;
       html = code ? undefined : htmlEnd(text, under && same);
-      block = "";
+      // The tags GitHub adds for Markdown end an open tag, but maybe not a quoted value.
+      const added = !same || start.containers.length > 0 || (!html && !BLANK.test(text));
+      if (added && place !== "unsure") place = place === '"' || place === "'" ? "unsure" : "text";
       paragraph =
         !BLANK.test(text) &&
         !code &&
@@ -233,17 +299,16 @@ function commandsRun(body) {
     }
     if (comment) {
       const end = line.indexOf("-->");
-      if (end >= 0) ({ shown: line, open: comment } = withoutComments(line.slice(end + 3), block));
+      if (end >= 0) ({ shown: line, open: comment, place } = readHtml(line.slice(end + 3), place));
       else line = "";
-      if (html) block += `${line}\n`;
     } else if (code) {
       line = "";
     } else {
       const before = line.slice(0, line.length - text.length);
-      const { shown, open } = withoutComments(text, html && block);
+      let shown;
+      if (html) ({ shown, open: comment, place } = readHtml(text, place));
+      else shown = withoutComments(text);
       line = before + shown;
-      comment = open;
-      if (html) block += `${shown}\n`;
     }
     const heading = html ? null : /^##? +(.*?)\s*$/.exec(line);
     if (heading) inside = heading[1] === "Commands run";
