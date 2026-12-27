@@ -122,3 +122,5 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | retro-collect-accuracy | AC-5        | `pnpm retro:collect --since 2026-12-13` after merge, `gh` signed in               | done 2026-12-26                                     |
 | commit-conventions     | AC-7        | The Require `pr-title` row (above), then a draft PR with a bad title, after merge | done 2026-12-26 (PR 122)                            |
 | usage-handoff          | AC-6        | Trusted local Pro or Max session, after merge. `check` is red at 1: restore it    | done 2026-12-26                                     |
+| harness-eval           | AC-6        | The maintainer's machine with Claude Code signed in, after slice 2 merges         | pending                                             |
+| harness-eval           | AC-9        | The maintainer's go after AC-6, after slice 3 merges                              | pending                                             |
