@@ -1,0 +1,86 @@
+// One throwaway folder that runs `scripts/harness-eval.mjs` with the fakes. See README.md.
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { delimiter, join } from "node:path";
+
+/** @typedef {"harness" | "plain"} Setup */
+/** @typedef {Record<string, unknown> & { first: Setup, regressions: string[], reason: string,
+ *   hidden: { passed: string[], failed: string[] } }} Result */
+/** @typedef {{ argv: string[], cwd: string, env: Record<string, string> }} Session */
+/** @typedef {{ status: number | null, stdout: string, detail: string, sessions: number,
+ *   files: Record<string, string> }} Ran */
+
+const fakes = import.meta.dirname;
+const script = join(fakes, "../../../../../scripts/harness-eval.mjs");
+
+/** @type {(path: string) => string[]} */
+export const lines = (path) =>
+  existsSync(path) ? readFileSync(path, "utf8").split("\n").filter(Boolean) : [];
+
+/**
+ * @param {string} root
+ * @param {string} name
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string} taskFile
+ * @param {string[]} [steps] what the fake claude does, one per session
+ */
+export function project(root, name, env, taskFile, steps = []) {
+  const [work, fake, bin] = ["work", "fake", "bin"].map((dir) => join(root, name, dir));
+  for (const dir of [work, fake, bin]) mkdirSync(String(dir), { recursive: true });
+  writeFileSync(join(String(fake), "steps.json"), JSON.stringify(steps));
+  for (const tool of ["claude", "pnpm"]) {
+    // pnpm gets the folder as an argument: no variable of the test's reaches it.
+    const state = tool === "pnpm" ? ` '${fake}'` : "";
+    const shim = `#!/bin/sh\nexec '${process.execPath}' '${fakes}/${tool}.mjs'${state} "$@"\n`;
+    writeFileSync(join(String(bin), tool), shim, { mode: 0o755 });
+  }
+  const childEnv = {
+    ...env,
+    PATH: `${bin}${delimiter}${process.env.PATH}`,
+    HARNESS_EVAL_TASKS: taskFile,
+    // The one variable for the fake claude that a session is allowed to get.
+    CLAUDE_CONFIG_DIR: fake,
+    EVAL_TEST_SECRET: "unused",
+    ANTHROPIC_API_KEY: "login",
+    GH_TOKEN: "unused",
+    GITHUB_TOKEN: "unused",
+    NPM_TOKEN: "unused",
+  };
+  const results = join(String(work), "eval-runs/results");
+  const sessions = () =>
+    lines(join(String(fake), "log.jsonl")).map((line) => /** @type {Session} */ (JSON.parse(line)));
+  /** @type {(n: number, setup: Setup) => Result} */
+  const result = (n, setup) =>
+    JSON.parse(readFileSync(join(results, `demo-${n}-${setup}.json`), "utf8"));
+  /** The result of the i-th session: each pair runs `first`, then the other setup. */
+  const nth = (/** @type {number} */ i) => {
+    const n = Math.floor(i / 2) + 1;
+    const { first } = result(n, "harness");
+    return result(n, i % 2 === 0 ? first : first === "harness" ? "plain" : "harness");
+  };
+  /**
+   * @param {string[]} args
+   * @returns {Promise<Ran>}
+   */
+  const cli = (args) => {
+    const child = spawn(process.execPath, [script, ...args], {
+      cwd: work,
+      env: childEnv,
+    });
+    let [stdout, stderr] = ["", ""];
+    child.stdout.on("data", (data) => (stdout += data));
+    child.stderr.on("data", (data) => (stderr += data));
+    return new Promise((resolve) => {
+      child.on("close", (status) => {
+        const names = existsSync(results) ? readdirSync(results) : [];
+        const files = Object.fromEntries(
+          names.map((file) => [file, readFileSync(join(results, file), "utf8")]),
+        );
+        const detail = `status ${status}\n${stdout}${stderr}`;
+        resolve({ status, stdout, detail, sessions: sessions().length, files });
+      });
+    });
+  };
+  const run = (repeat = 1) => cli(["run", "--task", "demo", "--repeat", String(repeat)]);
+  return { work: String(work), fake: String(fake), cli, run, sessions, result, nth };
+}

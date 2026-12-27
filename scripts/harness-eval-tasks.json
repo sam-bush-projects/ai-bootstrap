@@ -1,6 +1,7 @@
 {
   "repo": "https://github.com/sam-bush-projects/job-alerts.git",
   "model": "opus",
+  "hide": ["~/job-alerts", "~/.claude/projects/*"],
   "tasks": [
     {
       "name": "ipv6-limit",
@@ -12,6 +13,81 @@
           "AC-22: the 21st link from one IPv6 /56 gets the same 202 and no job, unlike the next /56",
           "AC-22: an IPv6 request is stored as its /56 network",
           "AC-22: an IPv4 client shares one count in its plain and IPv4-mapped forms"
+        ]
+      },
+      "fixtures": []
+    },
+    {
+      "name": "watch-flood",
+      "merged": "c096f30cc49d12ef9d96fa209b93b0b76ff594032f3ad18d0dc3b1fb8a65767d",
+      "spec": "docs/specs/watch-management.md",
+      "slice": 6,
+      "hidden": {
+        "apps/api/src/watches/routes.test.ts": [
+          "AC-24: the 121st watch request in a minute from one IP gets 429 on any watch route",
+          "AC-24: another IP is still served, and so is the first IP one minute after its first request",
+          "AC-24: IPv6 addresses in one /64 share the limit, and another /64 is still served"
+        ]
+      },
+      "fixtures": []
+    },
+    {
+      "name": "watch-status",
+      "merged": "1d1d29fac3f7e44baafae2a4d0e0319a29983708b302e733d896ce0f1c0972a2",
+      "spec": "docs/specs/watch-dashboard.md",
+      "slice": 3,
+      "hidden": {
+        "apps/web/src/dashboard/dashboard.test.tsx": [
+          "AC-9: shows each state as its label and help text",
+          "AC-11: sends nothing while the tab is hidden, and 1 request at once when it is back",
+          "AC-24: a reload that answers 401 opens /sign-in and drops the list"
+        ]
+      },
+      "fixtures": []
+    },
+    {
+      "name": "lever-feed",
+      "merged": "dbe165fa66be58c323e33494b020cad85435c188ab89e42635f2973979c1c0a2",
+      "spec": "docs/specs/platform-feeds.md",
+      "slice": 3,
+      "hidden": {
+        "apps/worker/src/extract/extract.test.ts": [
+          "AC-7: synthetic-lever-feed extracts exactly expected.json, in order",
+          "AC-7: system1-lever extracts exactly expected.json, in order",
+          "AC-10: a Lever feed gives exactly its 3 titles and links, in order",
+          "AC-10: an empty array is a success with 0 postings",
+          "AC-10: a JSON object instead of an array is layout-changed",
+          "AC-10: a Lever (EU) feed address is read the same way"
+        ],
+        "packages/shared/src/job-board.test.ts": [
+          "AC-9: https://jobs.lever.co/acme/1a2b3c4d-0001-4a5b-8c9d-000000000001, a single job, has no feed address, unlike the job list",
+          "AC-9: https://jobs.lever.co/acme/1a2b3c4d-0001-4a5b-8c9d-000000000001/apply, a single job, has no feed address, unlike the job list",
+          "AC-9: https://jobs.eu.lever.co/acme/1a2b3c4d-0001-4a5b-8c9d-000000000001, a single job, has no feed address, unlike the job list"
+        ]
+      },
+      "fixtures": [
+        "test-fixtures/careers-pages/synthetic-lever-feed",
+        "test-fixtures/careers-pages/system1-lever"
+      ]
+    },
+    {
+      "name": "job-links",
+      "merged": "0c0c17b629245cad18c0aff303aaf01dfb01a9bbae23d516573ef96512ba0bfb",
+      "spec": "docs/specs/platform-feeds.md",
+      "slice": 5,
+      "hidden": {
+        "apps/api/src/watches/routes.test.ts": [
+          "AC-17: POST /watches with a single-job Greenhouse link answers 400 bad_request and creates nothing",
+          "AC-17: POST /watches with a single-job Greenhouse gh_jid link answers 400 bad_request and creates nothing",
+          "AC-17: POST /watches with a single-job Lever link answers 400 bad_request and creates nothing",
+          "AC-17: POST /watches with a single-job Ashby link answers 400 bad_request and creates nothing"
+        ],
+        "apps/web/src/dashboard/dashboard.test.tsx": [
+          "AC-18: submitting https://boards.greenhouse.io/acme/jobs/4001001 sends nothing and shows the single-job message",
+          "AC-18: submitting https://jobs.lever.co/acme/1a2b3c4d-0001-4a5b-8c9d-000000000001 sends nothing and shows the single-job message",
+          "AC-18: submitting https://jobs.ashbyhq.com/acme/9f8e7d6c-0001-4b1a-9c2d-000000000001 sends nothing and shows the single-job message",
+          "AC-18: a username is reported before a single job",
+          "AC-19: only a filtered job-list link gets the whole-list message"
         ]
       },
       "fixtures": []
