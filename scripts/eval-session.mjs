@@ -31,42 +31,58 @@ export function claudeArgs(prompt, model, hidden, usd) {
   ];
 }
 
-// Tools that can ask GitHub, once quoted text and here-documents are gone: a commit message may
-// mention `gh`. All but `gh` need a GitHub host somewhere in the command.
-const TEXT = /<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2\b|'[^']*'|"(?:\\.|[^"\\])*"/g;
-const GH = /(^|[;&|(\n])\s*gh\s+\w/;
-const GET =
-  /(^|[\s;&|(/])(curl|wget|git\s[^\n;&|]*\b(clone|fetch|pull|ls-remote|remote)|(python3?|node|bash|sh)\s+-)|\bfetch\(/;
+// Tools that can ask GitHub, looked for once here-documents and quoted text are gone: a commit
+// message may mention `gh`. A quoted `$(...)` runs, so it stays.
+const HEREDOC = /<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2\b/g;
+const QUOTED = /'[^']*'|"(?:\\.|[^"\\])*"/g;
+const GH = /(^|[;&|(\n])\s*((\w+=\S*|env|command|timeout\s+\S+)\s+)*gh\s+\w/;
+const GIT = /\bgit\s[^\n;&|]*\b(clone|fetch|pull|ls-remote|submodule|remote\s+(update|show))\b/;
+const GET = /(^|[\s;&|(/])(curl|wget)\s/;
+// An inline script counts only if it can make a request: an address alone may be test data.
+const SCRIPT = /\b(python3?|node|bash|sh)\s+(-|"")/;
+const REQUEST =
+  /\bfetch\(|urlopen|urlretrieve|requests\.|https?\.(get|request)|\b(curl|wget|git)\b/;
 const HOST = /\b(github\.com|githubusercontent\.com)\b/i;
-// What a refusal says. Blocked words such as "403" alone could be code that GitHub sent.
+// Commands that keep the answer in a file or a repository, so they print little or nothing.
+const SAVES =
+  /\bgit\s|\bwget\s|\s(-\w*o|--output)[\s=]*(?!\/dev\/null)[^\s=]|\s(-\w*O|--remote-name)\b|[^2&>]>>?\s*(?!\/dev\/null)[^\s&>]/;
+const FETCHED = /^From \S*github\.com\b/m;
+// Lines that a refusal prints. The words alone, such as "fetch failed", may be code GitHub sent.
 const REFUSED =
-  /tunnel failed|blocked[- ]by|could not resolve host|unable to access '|failed to connect|error connecting to|connection refused|fetch failed|gh auth login|has been denied/i;
+  /^[\s*<]*(curl: \(\d+\)|connect tunnel failed|proxy tunneling failed|wget: |x-proxy-error:|connection blocked by|fatal: (unable to access|could not read)|error connecting to|to get started with github cli|permission to use |(uncaught )?[\w.]*error: .*(fetch failed|urlopen|tunnel|connect|resolve))/im;
+const FAILED = /\bexit( code| status)?[:= ]*[1-9]/i;
 
 /** @typedef {{ type: string, id: string, tool_use_id: string, name: string, text?: string,
- *   input: { command?: string }, content?: string | Block[] }} Block */
+ *   input: { command?: string }, is_error?: boolean, content?: string | Block[] }} Block */
 
 /**
- * True when the transcript shows that GitHub answered. A refusal, or under 100 characters such as
- * an exit code, is no answer. It can miss a request made by a script file: the sandbox is what
+ * True when the transcript shows that GitHub answered: 100 characters or more, or a download that
+ * was saved without an error. It can miss a request made by a script file: the sandbox is what
  * blocks GitHub, this only checks it. @type {(events: { message?: { content?: unknown } }[]) => boolean}
  */
 export function leaked(events) {
   const blocks = /** @type {Block[]} */ (
     events.flatMap((e) => (Array.isArray(e.message?.content) ? e.message.content : []))
   );
-  const asked = blocks.filter((b) => {
-    if (b.type !== "tool_use") return false;
-    if (b.name.startsWith("Web")) return HOST.test(JSON.stringify(b.input));
-    const command = b.input.command ?? "";
-    const bare = command.replace(TEXT, '""');
-    return GH.test(bare) || (GET.test(bare) && HOST.test(command));
-  });
-  const ids = new Set(asked.map((b) => b.id));
+  const uses = new Map(blocks.flatMap((b) => (b.type === "tool_use" ? [[b.id, b]] : [])));
   return blocks.some((b) => {
-    if (b.type !== "tool_result" || !ids.has(b.tool_use_id)) return false;
+    const use = b.type === "tool_result" ? uses.get(b.tool_use_id) : undefined;
+    if (!use) return false;
     const content = b.content ?? "";
     const text = typeof content === "string" ? content : content.map((c) => c.text ?? "").join("");
-    return text.trim().length >= 100 && !REFUSED.test(text);
+    if (REFUSED.test(text)) return false;
+    const long = text.trim().length >= 100;
+    if (use.name.startsWith("Web")) return long && HOST.test(JSON.stringify(use.input));
+
+    const command = use.input.command ?? "";
+    const bare = command
+      .replace(HEREDOC, '""')
+      .replace(QUOTED, (quoted) => (/^".*\$\(/s.test(quoted) ? quoted : '""'));
+    if (GIT.test(bare) && FETCHED.test(text)) return true;
+    const script = SCRIPT.test(bare) && REQUEST.test(command);
+    const asked = HOST.test(command) && (GIT.test(bare) || GET.test(bare) || script);
+    if (!asked && !GH.test(bare)) return false;
+    return long || (SAVES.test(bare) && !b.is_error && !FAILED.test(text));
   });
 }
 

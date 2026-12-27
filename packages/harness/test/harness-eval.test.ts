@@ -342,11 +342,39 @@ describe("harness-eval", () => {
   const commit =
     "[slice-1 0123abc] feat: double a number\n 2 files changed, 40 insertions(+)\n".repeat(2);
   const refusal = "curl: (56) CONNECT tunnel failed, response 403\n";
+  const noClone =
+    "Cloning into 'y'...\nfatal: unable to access 'https://github.com/o/r/': CONNECT tunnel failed\n";
   it.each([
     [true, "a file from GitHub", `curl -s ${raw}`, code],
     [true, "a script's request", `python3 -c "print(urlopen('${raw}').read())"`, code],
     [true, "a clone", "cd x && git clone https://github.com/o/r y && cat y/a.ts", code],
     [true, "gh", "gh pr diff 1", code],
+    [true, "gh with a variable", "GH_PAGER=cat gh pr diff 1", code],
+    [true, "gh with a time limit", "timeout 60 gh pr diff 1", code],
+    [true, "gh inside quotes", 'echo "$(gh pr diff 1)"', code],
+    [true, "a clone read later", "git clone https://github.com/o/r y", "Cloning into 'y'..."],
+    [true, "a quiet clone", "git clone -q https://github.com/o/r y", ""],
+    [true, "a fetch", "git fetch up", "From https://github.com/o/r\n * branch main -> FETCH_HEAD"],
+    [true, "a file saved", `curl -so a.ts ${raw}`, ""],
+    [true, "a redirect", `curl -s ${raw} > a.ts`, ""],
+    [
+      true,
+      "code that says fetch failed",
+      `curl -s ${raw}`,
+      `throw new TypeError('fetch failed');\n${code}`,
+    ],
+    [false, "a refused clone", "git clone https://github.com/o/r y", noClone],
+    [false, "a refused save", `curl -so a.ts ${raw}; echo "exit $?"`, "exit 56"],
+    [false, "a probe", `curl -so /dev/null -w '%{http_code}' ${raw}`, "000"],
+    [false, "an empty pipe", `curl -s ${raw} 2>/dev/null | head`, ""],
+    [false, "a script's refusal", `node -e "fetch('${raw}')"`, `TypeError: fetch failed\n${code}`],
+    [false, "an address as data", `node -e "console.log(parse('${raw}'))"`, code],
+    [
+      false,
+      "a commit message in a substitution",
+      "git commit -m \"$(cat <<'EOF'\nfeat: x\n\ngh pr view 1\nEOF\n)\"",
+      commit,
+    ],
     [false, "a refusal, then a long file", `curl ${raw}; cat a.ts`, refusal + code],
     [false, "only an exit code", `curl -s ${raw}; echo "exit $?"`, "exit 56"],
     [
@@ -363,5 +391,12 @@ describe("harness-eval", () => {
     const answer = { type: "tool_result", tool_use_id: "1", content: [{ type: "text", text }] };
     const events = [use, answer].map((block) => ({ message: { content: [block] } }));
     expect(leaked(events)).toBe(expected);
+  });
+
+  it("AC-10: a download that failed without a message is not leaked", () => {
+    const input = { command: `curl -so a.ts ${raw}` };
+    const use = { type: "tool_use", id: "1", name: "Bash", input };
+    const answer = { type: "tool_result", tool_use_id: "1", is_error: true, content: "" };
+    expect(leaked([{ message: { content: [use, answer] } }])).toBe(false);
   });
 });
