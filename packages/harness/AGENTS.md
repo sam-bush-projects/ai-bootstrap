@@ -41,6 +41,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `test/fixtures/setup-check/`  | Fake `gh` and recorded `gh api` scenarios for `scripts/setup-check.mjs`; see its `README.md`. |
 | `test/fixtures/template-sync` | A sync ledger and `--input` JSON for `scripts/template-sync.mjs`.                             |
 | `test/fixtures/pr-queue/`     | Fake `gh` and a ready PR for `scripts/pr-queue.mjs`; see its `README.md`.                     |
+| `test/fixtures/harness-eval/` | Fake `claude` and `pnpm` and a tiny repo for `scripts/harness-eval.mjs`; see its `README.md`. |
 | `vitest.config.ts`            | Fast config: excludes `*.e2e.test.ts`.                                                        |
 | `vitest.e2e.config.ts`        | Drill config: long timeouts, one file at a time.                                              |
 
@@ -78,6 +79,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/usage-handoff.md` → `test/usage-watch.test.ts`, `test/handoffs.test.ts`, `test/handoffs-cli.test.ts`, `test/skills.test.ts` (checker: `src/handoffs.ts`; script: `scripts/handoffs.mjs`; hooks: `usage-watch`, `statusline`; skill: `resume`)
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
 - `docs/specs/evidence-based-recommendations.md` → `test/evidence.test.ts` (checker: `src/specs.ts`; file: `docs/evidence.md`; skills: `write-spec`, `implement-spec`; agents: `planner`, `reviewer`)
+- `docs/specs/harness-eval.md` → `test/harness-eval.test.ts` (scripts: `scripts/harness-eval.mjs`, `scripts/eval-*.mjs`; tasks: `scripts/harness-eval-tasks.json`)
 
 ## Gotchas
 

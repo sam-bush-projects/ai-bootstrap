@@ -1,0 +1,89 @@
+// The repo copy one eval run works in (docs/specs/harness-eval.md). Node built-ins only.
+import { spawnSync } from "node:child_process";
+import { mkdirSync, readdirSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+
+/** @typedef {{ name: string, merged: string, spec: string, slice: number,
+ *   hidden: Record<string, string[]>, fixtures: string[] }} Task */
+
+/** What `plain` leaves out. The task's spec is the one doc that stays. */
+const HARNESS =
+  /^(README\.md|\.mcp\.json)$|^(\.claude|\.husky|\.github|docs|packages\/(harness|retro))\/|(^|\/)(AGENTS|CLAUDE)\.md$/;
+
+/** The environment of every child process: no git overrides and no tokens. */
+export const childEnv = () =>
+  Object.fromEntries(
+    Object.entries(process.env).filter(([k]) => !/^(GIT_|GITHUB_|GH_TOKEN$|NPM_TOKEN$)/.test(k)),
+  );
+
+/** Runs a program; throws if it could not run. @type {(cwd: string, command: string, args: string[], env?: NodeJS.ProcessEnv) => import("node:child_process").SpawnSyncReturns<Buffer>} */
+export function exec(cwd, command, args, env = childEnv()) {
+  const r = spawnSync(command, args, { cwd, env, maxBuffer: 256 * 1024 * 1024 });
+  if (r.error) throw new Error(`${command} ${args[0]}: ${r.error.message}`);
+  return r;
+}
+
+/** Like `exec`, but a non-zero exit throws too. Returns stdout. @type {(...a: Parameters<typeof exec>) => Buffer} */
+export function must(cwd, command, args, env) {
+  const r = exec(cwd, command, args, env);
+  if (r.status === 0) return r.stdout;
+  const last = `${r.stdout}${r.stderr}`.trim().split("\n").at(-1);
+  throw new Error(`${command} ${args[0]} failed: ${last || `exit ${r.status}`}`);
+}
+
+/** @type {(cwd: string, ...args: string[]) => string} */
+export const git = (cwd, ...args) => must(cwd, "git", args).toString().trim();
+
+/** Writes a file, making its folders. @type {(path: string, data: string | Buffer) => void} */
+export function write(path, data) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, data);
+}
+
+/** True for a path, relative to the repo root, that `plain` does not have. @type {(path: string, spec: string) => boolean} */
+export const isStripped = (path, spec) => path !== spec && HARNESS.test(path);
+
+/** Removes what `plain` leaves out, and the folders that empties. @type {(root: string, spec: string, at?: string) => void} */
+export function strip(root, spec, at = "") {
+  for (const entry of readdirSync(join(root, at), { withFileTypes: true })) {
+    if (entry.name === ".git" || entry.name === "node_modules") continue;
+    const path = at ? `${at}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      strip(root, spec, path);
+      if (readdirSync(join(root, path)).length === 0) rmdirSync(join(root, path));
+    } else if (isStripped(path, spec)) rmSync(join(root, path));
+  }
+}
+
+/** `hooks` lets the project's `prepare` script install its git hooks. @type {(dir: string, hooks: boolean) => void} */
+export function install(dir, hooks) {
+  const env = hooks ? childEnv() : { ...childEnv(), HUSKY: "0" };
+  must(dir, "pnpm", ["install", "--no-frozen-lockfile"], env);
+}
+
+/**
+ * The starting commit as a new one-commit repo in `dir`, with the merged spec. Returns its ID.
+ * @type {(bare: string, dir: string, task: Task, setup: string) => string}
+ */
+export function makeCopy(bare, dir, task, setup) {
+  const format = git(bare, "rev-parse", "--show-object-format");
+  git(bare, "clone", "-q", "--no-checkout", bare, dir);
+  git(dir, "checkout", "-q", `${task.merged}~1`);
+  rmSync(join(dir, ".git"), { recursive: true });
+  if (setup === "plain") strip(dir, task.spec);
+  const spec = git(bare, "show", `${task.merged}:${task.spec}`);
+  write(join(dir, task.spec), `${spec.replace(/^(status:[ \t]*)[\w-]+/m, "$1approved")}\n`);
+  rmSync(join(dir, "docs/handoffs", basename(task.spec)), { force: true });
+
+  git(dir, "init", "-q", "-b", `slice-${task.slice}`, `--object-format=${format}`);
+  git(dir, "config", "user.name", "eval");
+  git(dir, "config", "user.email", "eval@example.invalid");
+  git(dir, "config", "commit.gpgsign", "false");
+  // Before the install, so tracked files that .gitignore matches are kept and nothing new is.
+  git(dir, "add", "-A", "-f");
+  install(dir, setup === "harness");
+  git(dir, "add", "-A");
+  git(dir, "-c", "core.hooksPath=/dev/null", "commit", "-qm", "chore: start");
+  git(dir, "update-ref", "refs/remotes/origin/main", "HEAD");
+  return git(dir, "rev-parse", "HEAD");
+}
