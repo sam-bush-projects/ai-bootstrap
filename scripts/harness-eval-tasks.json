@@ -1,0 +1,20 @@
+{
+  "repo": "https://github.com/sam-bush-projects/job-alerts.git",
+  "model": "opus",
+  "tasks": [
+    {
+      "name": "ipv6-limit",
+      "merged": "fa899eabfa19413a3e2ff57f5ef1b5bd8395ecebf63daf9f775f14a3295799a3",
+      "spec": "docs/specs/auth-magic-link.md",
+      "slice": 7,
+      "hidden": {
+        "apps/api/src/auth/routes.test.ts": [
+          "AC-22: the 21st link from one IPv6 /56 gets the same 202 and no job, unlike the next /56",
+          "AC-22: an IPv6 request is stored as its /56 network",
+          "AC-22: an IPv4 client shares one count in its plain and IPv4-mapped forms"
+        ]
+      },
+      "fixtures": []
+    }
+  ]
+}

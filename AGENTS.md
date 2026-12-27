@@ -26,6 +26,7 @@ pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; e
 pnpm refactor:check --start | <tree> | --undo <tree>  # guard or undo a refactor
 pnpm review:verdicts [--base <ref>|--check]  # security review? PR verdicts? (.github/security-paths.txt)
 pnpm pr:queue <n>  # queue: your own green PR; others when asked
+pnpm eval:harness run --task <name> --repeat <n>  # build a task with and without the harness
 ```
 
 ## Architecture map
@@ -136,7 +137,7 @@ Spec: `docs/specs/session-per-slice.md`.
 
 ## Skills
 
-Eight skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`retro`: `docs/specs/learning-loop.md`; `port-template`: `docs/specs/template-sync.md`; `grill-me`: `docs/specs/grill-me.md`; `resume`: `docs/specs/usage-handoff.md`). Each has **Read first**, **Steps**, **Never**, **Stop and report if** and **Report**; `skills.test.ts` checks them. Follow the skill's Steps in order; don't re-derive the procedure from this file.
+Eight skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`retro`: `docs/specs/learning-loop.md`; `port-template`: `docs/specs/template-sync.md`; `grill-me`: `docs/specs/grill-me.md`; `resume`: `docs/specs/usage-handoff.md`). Each has the five sections `skills.test.ts` checks. Follow its Steps in order; don't re-derive them.
 
 | Skill            | Use when                                                                 |
 | ---------------- | ------------------------------------------------------------------------ |
@@ -170,8 +171,7 @@ Seven hooks in `.claude/hooks/`. They prevent accidents; they are **not a securi
 One MCP server in `.mcp.json`. Spec, with its headers and approval: `docs/specs/mcp.md`.
 
 - `github`: GitHub's hosted server, **read-only**, to check facts (files, issues, PRs, Actions logs). Toolsets: `repos,issues,pull_requests,actions`.
-- Writes: `gh` only, as Boundaries allow, else only if a human asks. A new server needs its own read-only rule set in `packages/harness/src/mcp.ts`.
-- It needs `GITHUB_MCP_PAT` (human only, `docs/setup.md`), or it does not connect. Never put the token in a file or `~/.bashrc`.
+- Writes: `gh` only, as Boundaries allow, else only if a human asks. A new server needs its own read-only rule set in `packages/harness/src/mcp.ts`. `github` needs `GITHUB_MCP_PAT` (human only, `docs/setup.md`), or it does not connect. Never put the token in a file or `~/.bashrc`.
 
 ## Pull requests
 
