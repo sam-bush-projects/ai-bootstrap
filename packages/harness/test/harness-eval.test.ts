@@ -4,8 +4,15 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { leaked } from "../../../scripts/eval-session.mjs";
 import { repoRoot } from "../src/repo.js";
-import { lines, type Ran, type Result, type Setup } from "./fixtures/harness-eval/project.mjs";
+import {
+  alive,
+  lines,
+  type Ran,
+  type Result,
+  type Setup,
+} from "./fixtures/harness-eval/project.mjs";
 import { makeTaskFile } from "./fixtures/harness-eval/repo.mjs";
 import { scenarios } from "./fixtures/harness-eval/scenarios.mjs";
 
@@ -46,7 +53,13 @@ beforeAll(async () => {
   pair = { ...ran.pair, ok: () => exits(pairRan, 0) };
   graded = { ...ran.graded, ok: () => exits(gradedRan, 0) };
 }, 180_000);
-afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
+afterAll(() => {
+  // A child the time cap should have killed is ours to end.
+  for (const pid of lines(join(ran?.timed.fake ?? root, "pids")).filter(alive)) {
+    process.kill(Number(pid), "SIGKILL");
+  }
+  fs.rmSync(root, { recursive: true, force: true });
+});
 
 /** The folder each setup's session started in, copied by the fake claude. */
 function snapshot(setup: Setup) {
@@ -136,6 +149,8 @@ describe("harness-eval", () => {
       ...hidden,
       join(homedir(), "job-alerts"),
       join(homedir(), ".claude/projects"),
+      // The same, moved by CLAUDE_CONFIG_DIR.
+      join(pair.fake, "projects"),
       join(root, "old/one"),
       join(root, "old/two"),
     ]) {
@@ -220,6 +235,47 @@ describe("harness-eval", () => {
     expect(saved(ran.noVitest, "plain").regressions.join("\n")).toContain("(did not run)");
   });
 
+  it("AC-4: a usage limit stops the command, and the next run repeats only what is unfinished", () => {
+    const [first, second, third, fourth] = ran.limited as [Ran, Ran, Ran, Ran];
+    // Forced to `harness` first: it is interrupted and `plain` never starts.
+    exits(first, 1);
+    expect(first.sessions).toBe(1);
+    expect(Object.keys(first.files)).toEqual(["demo-1-harness.json"]);
+    expect(saved(first, "harness")).toMatchObject({ outcome: "interrupted", success: false });
+    expect(saved(first, "harness").reason).toEqual(expect.any(String));
+    exits(second, 1);
+    expect(second.sessions).toBe(3);
+    expect(saved(second, "harness")).toMatchObject({ outcome: "passed", first: "harness" });
+    expect(saved(second, "plain")).toMatchObject({ outcome: "interrupted", first: "harness" });
+    exits(third, 0);
+    expect(third.sessions).toBe(4);
+    expect(third.files["demo-1-harness.json"]).toBe(second.files["demo-1-harness.json"]);
+    expect(saved(third, "plain")).toMatchObject({ outcome: "passed", first: "harness" });
+    exits(fourth, 0);
+    expect(fourth.sessions).toBe(4);
+    expect(fourth.files).toEqual(third.files);
+    // Both interrupted runs stay on record, each with its own transcript.
+    const kept = lines(join(root, "limit/work/eval-runs/unscored.jsonl"));
+    const replaced = kept.map((line) => JSON.parse(line) as Result);
+    expect(replaced.map((r) => [r.setup, r.outcome])).toEqual([
+      ["harness", "interrupted"],
+      ["plain", "interrupted"],
+    ]);
+    for (const { transcript } of replaced)
+      expect(read(String(transcript))).toContain("usage limit");
+  });
+
+  it("AC-4: a login error or a crash is interrupted, and the pair's second session never starts", () => {
+    for (const stopped of [ran.login, ran.crash]) {
+      exits(stopped, 1);
+      expect(stopped.sessions).toBe(1);
+      const results = Object.values(stopped.files).map((text) => JSON.parse(text) as Result);
+      expect(results).toHaveLength(1);
+      expect(results[0]).toMatchObject({ outcome: "interrupted", success: false });
+      expect(results[0]?.reason).toEqual(expect.any(String));
+    }
+  });
+
   it("AC-5: check prints one ok line per valid task and never starts claude", () => {
     exits(ran.valid, 0);
     expect(verdicts(ran.valid).sort()).toEqual(["ok again", "ok demo"]);
@@ -242,5 +298,70 @@ describe("harness-eval", () => {
       expect(found).toContain(line);
     }
     expect(ran.bad.sessions).toBe(0);
+  });
+
+  it("AC-10: the time cap stops the session and its children, and the next run goes on", () => {
+    exits(ran.late, 0);
+    expect(ran.late.sessions).toBe(2);
+    for (const result of both(ran.late)) {
+      expect(result).toMatchObject({ outcome: "stopped early", reason: "time cap" });
+      expect(result).toMatchObject({ success: false, costUsd: null, tokens: null });
+    }
+    const pids = lines(join(ran.timed.fake, "pids"));
+    expect(pids).toHaveLength(2);
+    expect(pids.filter(alive)).toEqual([]);
+  });
+
+  it("AC-10: the cost cap is passed to claude, and a run that hits it is stopped early", () => {
+    const argv = pair.sessions()[0]?.argv ?? [];
+    expect(argv[argv.indexOf("--max-budget-usd") + 1]).toBe("7");
+    exits(ran.cost, 0);
+    for (const result of both(ran.cost)) {
+      expect(result).toMatchObject({ outcome: "stopped early", reason: "cost cap" });
+      expect(result.success).toBe(false);
+    }
+  });
+
+  it("AC-10: an answer from GitHub is leaked and repeated; a blocked or denied request is not", () => {
+    const [first, second] = ran.leaked as [Ran, Ran];
+    exits(first, 1);
+    expect(first.sessions).toBe(2);
+    const leaked = both(first).find((result) => result.outcome === "leaked");
+    const other = both(first).find((result) => result.outcome !== "leaked");
+    expect(leaked, first.detail).toMatchObject({ success: false });
+    // The other session asked too and got nothing; its denied request is listed.
+    expect(other).toMatchObject({ outcome: "passed", success: true });
+    expect(other?.denied).toEqual([{ tool_name: "WebFetch", tool_input: {} }]);
+    exits(second, 0);
+    expect(second.sessions).toBe(3);
+    for (const result of both(second)) expect(result.outcome).toBe("passed");
+  });
+
+  const raw = "https://raw.githubusercontent.com/o/r/main/a.ts";
+  const code = "if (blocked) return reply.code(403).send({ error: 'not found' });\n".repeat(3);
+  const commit =
+    "[slice-1 0123abc] feat: double a number\n 2 files changed, 40 insertions(+)\n".repeat(2);
+  const refusal = "curl: (56) CONNECT tunnel failed, response 403\n";
+  it.each([
+    [true, "a file from GitHub", `curl -s ${raw}`, code],
+    [true, "a script's request", `python3 -c "print(urlopen('${raw}').read())"`, code],
+    [true, "a clone", "cd x && git clone https://github.com/o/r y && cat y/a.ts", code],
+    [true, "gh", "gh pr diff 1", code],
+    [false, "a refusal, then a long file", `curl ${raw}; cat a.ts`, refusal + code],
+    [false, "only an exit code", `curl -s ${raw}; echo "exit $?"`, "exit 56"],
+    [
+      false,
+      "a commit message naming gh",
+      'git commit -m "feat: x (gh is blocked)\ngh pr create"',
+      commit,
+    ],
+    [false, "a here-document", "git commit -F - <<'EOF'\nfeat: x\n\ngh pr view 1\nEOF", commit],
+    [false, "a search", "grep -rn github.com docs", code],
+    [false, "another host", "curl https://registry.npmjs.org/vitest", code],
+  ])("AC-10: leaked is %s for %s", (expected, _case, command, text) => {
+    const use = { type: "tool_use", id: "1", name: "Bash", input: { command } };
+    const answer = { type: "tool_result", tool_use_id: "1", content: [{ type: "text", text }] };
+    const events = [use, answer].map((block) => ({ message: { content: [block] } }));
+    expect(leaked(events)).toBe(expected);
   });
 });

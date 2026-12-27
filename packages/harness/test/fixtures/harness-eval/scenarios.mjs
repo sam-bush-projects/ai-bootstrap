@@ -14,12 +14,30 @@ export async function scenarios(root, env, tasks) {
     project(root, name, env, file, steps);
   const pair = make("pair", ["good", "good"]);
   const graded = make("graded", ["good", "wrong", "none", "breaks"]);
+  const limit = make("limit", ["limit", "good", "limit", "good"]);
+  const timed = make("timed", ["hang", "hang"], tasks.timed);
+  const leak = make("leak", ["leak", "blocked", "good"]);
   const offline = make("offline", ["install", "install"]);
   writeFileSync(join(offline.fake, "offline"), "");
   /** A scenario whose two sessions do the same step. */
   const twice = (/** @type {string} */ step) => make(step, [step, step]).run();
 
-  const [pairRan, gradedRan] = await Promise.all([pair.run(), graded.run(2)]);
+  const [pairRan, gradedRan, limited, login, crash, late, cost, leaked] = await Promise.all([
+    pair.run(),
+    graded.run(2),
+    // The forced coin flips disagree, so only a `first` read from the results stays the same.
+    (async () => [
+      await limit.run(1, 0),
+      await limit.run(1, 0.99),
+      await limit.run(1, 0.99),
+      await limit.run(1, 0.99),
+    ])(),
+    make("login", ["login"]).run(),
+    make("crash", ["crash"]).run(),
+    timed.run(),
+    twice("cost"),
+    (async () => [await leak.run(), await leak.run()])(),
+  ]);
   const [install, unreachable, noVitest, noLoad, valid, one, bad] = await Promise.all([
     twice("install"),
     offline.run(),
@@ -30,7 +48,7 @@ export async function scenarios(root, env, tasks) {
     make("bad", [], tasks.bad).cli(["check"]),
   ]);
   return {
-    ...{ pair, pairRan, graded, gradedRan },
+    ...{ pair, pairRan, graded, gradedRan, timed, limited, login, crash, late, cost, leaked },
     ...{ install, unreachable, noVitest, noLoad, valid, one, bad },
   };
 }

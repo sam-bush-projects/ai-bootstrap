@@ -17,6 +17,15 @@ const script = join(fakes, "../../../../../scripts/harness-eval.mjs");
 export const lines = (path) =>
   existsSync(path) ? readFileSync(path, "utf8").split("\n").filter(Boolean) : [];
 
+/** True while the process runs: a zombie is dead. @type {(pid: string) => boolean} */
+export const alive = (pid) => {
+  try {
+    return !/\) Z /.test(readFileSync(`/proc/${pid}/stat`, "utf8"));
+  } catch {
+    return false;
+  }
+};
+
 /**
  * @param {string} root
  * @param {string} name
@@ -60,10 +69,13 @@ export function project(root, name, env, taskFile, steps = []) {
   };
   /**
    * @param {string[]} args
+   * @param {number} [random] what `Math.random` returns, to force the coin flip
    * @returns {Promise<Ran>}
    */
-  const cli = (args) => {
-    const child = spawn(process.execPath, [script, ...args], {
+  const cli = (args, random) => {
+    const forced = `data:text/javascript,${encodeURIComponent(`Math.random = () => ${random};`)}`;
+    const preload = random === undefined ? [] : ["--import", forced];
+    const child = spawn(process.execPath, [...preload, script, ...args], {
       cwd: work,
       env: childEnv,
     });
@@ -81,6 +93,7 @@ export function project(root, name, env, taskFile, steps = []) {
       });
     });
   };
-  const run = (repeat = 1) => cli(["run", "--task", "demo", "--repeat", String(repeat)]);
+  const run = (repeat = 1, /** @type {number | undefined} */ random = undefined) =>
+    cli(["run", "--task", "demo", "--repeat", String(repeat)], random);
   return { work: String(work), fake: String(fake), cli, run, sessions, result, nth };
 }

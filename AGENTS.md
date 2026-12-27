@@ -26,7 +26,7 @@ pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; e
 pnpm refactor:check --start | <tree> | --undo <tree>  # guard or undo a refactor
 pnpm review:verdicts [--base <ref>|--check]  # security review? PR verdicts? (.github/security-paths.txt)
 pnpm pr:queue <n>  # queue: your own green PR; others when asked
-pnpm eval:harness check | run --task <name> --repeat <n>  # with and without the harness
+pnpm eval:harness check|run [--task <name>] [--repeat <n>]  # prove or run the harness eval
 ```
 
 ## Architecture map
