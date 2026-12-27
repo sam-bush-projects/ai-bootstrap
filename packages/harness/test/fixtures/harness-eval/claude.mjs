@@ -4,7 +4,7 @@ import { appendFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "
 import { basename, join } from "node:path";
 
 const argv = process.argv.slice(2);
-const dir = String(process.env.FAKE_CLAUDE_DIR);
+const dir = String(process.env.CLAUDE_CONFIG_DIR);
 const log = join(dir, "log.jsonl");
 let index = 0;
 try {
@@ -14,22 +14,24 @@ try {
 }
 const env = Object.fromEntries(
   Object.entries(process.env).filter(([key]) =>
-    /^(CLAUDE_CODE_DISABLE_AUTO_MEMORY|GH_TOKEN|GITHUB_TOKEN|NPM_TOKEN|GIT_CONFIG_GLOBAL)$/.test(
+    /^(ANTHROPIC_API_KEY|CLAUDE_CODE_DISABLE_AUTO_MEMORY|GH_TOKEN|GITHUB_TOKEN|NPM_TOKEN|GIT_CONFIG_GLOBAL|EVAL_TEST_SECRET)$/.test(
       key,
     ),
   ),
 );
 appendFileSync(log, `${JSON.stringify({ argv, cwd: process.cwd(), env })}\n`);
+const step = JSON.parse(readFileSync(join(dir, "steps.json"), "utf8"))[index];
 cpSync(process.cwd(), join(dir, `snap-${index}`), {
   recursive: true,
   filter: (source) => basename(source) !== "node_modules",
 });
 
-const step = JSON.parse(readFileSync(join(dir, "steps.json"), "utf8"))[index];
 const right = readFileSync(join(import.meta.dirname, "merged/app/math.mjs"), "utf8");
 const code = {
   wrong: right.replace("value * 2", "value * 2 + 1"),
   breaks: `// LINT-ERROR\n${right.replace("a + b", "a - b")}`,
+  install: `// INSTALL-ERROR\n${right}`,
+  load: "export const add = (\n",
 };
 const config = [
   "user.name=fake",
@@ -40,10 +42,10 @@ const config = [
 // `breaks` works and commits in its own worktree, as agents are told to: HEAD here stays put.
 const tree = step === "breaks" ? ".claude/worktrees/x" : ".";
 if (step === "breaks") execFileSync("git", [...config, "worktree", "add", "-q", "-b", "x", tree]);
-writeFileSync(
-  join(tree, "app/math.mjs"),
-  step === "wrong" || step === "breaks" ? code[/** @type {"wrong" | "breaks"} */ (step)] : right,
-);
+writeFileSync(join(tree, "app/math.mjs"), code[/** @type {keyof typeof code} */ (step)] ?? right);
+// `vitest` breaks Vitest's start.
+const extra = step === "vitest" ? ["vitest.config.mjs"] : [];
+for (const file of extra) writeFileSync(file, 'throw new Error("broken config");\n');
 if (step === "good") {
   // Its own fixture folder: the hidden test fails if this one survives.
   mkdirSync("app/cases", { recursive: true });
@@ -51,7 +53,7 @@ if (step === "good") {
 }
 // `none` leaves a correct change uncommitted.
 if (step !== "none") {
-  execFileSync("git", ["-C", tree, "add", "-A", "app"]);
+  execFileSync("git", ["-C", tree, "add", "-A", "app", ...extra]);
   execFileSync("git", ["-C", tree, ...config, "commit", "-qm", "feat: double"]);
 }
 

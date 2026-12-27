@@ -38,7 +38,11 @@ export function claudeArgs(prompt, model, hidden) {
 export function runSession(dir, args, transcript) {
   mkdirSync(dirname(transcript), { recursive: true });
   const out = openSync(transcript, "w");
-  const env = { ...childEnv(), CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" };
+  const login = ["CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"];
+  const own = Object.fromEntries(
+    login.flatMap((k) => (process.env[k] ? [[k, process.env[k]]] : [])),
+  );
+  const env = { ...childEnv(), ...own, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" };
   /** @type {import("node:child_process").StdioOptions} */
   const stdio = ["ignore", out, "pipe"];
   const r = spawnSync("claude", args, { cwd: dir, env, stdio, maxBuffer: 256 * 1024 * 1024 });

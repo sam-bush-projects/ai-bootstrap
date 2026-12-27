@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 /**
- * A repo with the starting commit, then the merged one, and a task file naming it.
+ * A repo with the starting commit, then the merged one, and the task files naming them.
  * @param {string} root
  * @param {string[]} paths files of the starting commit, each holding `start: <path>`
  * @param {NodeJS.ProcessEnv} env
@@ -44,7 +44,43 @@ export function makeTaskFile(root, paths, env, hidden) {
     hidden: { "app/math.test.mjs": hidden },
     fixtures: ["app/cases"],
   };
-  const file = join(root, "tasks.json");
-  writeFileSync(file, JSON.stringify({ repo, model: "test-model", tasks: [task] }));
-  return file;
+  // The same slice on a start whose `pnpm check` fails only where the harness files are.
+  git("switch", "-q", "-c", "red", "HEAD~1");
+  write(".claude/lint.mjs", "// LINT-ERROR\n");
+  commit("red start");
+  git("checkout", "-q", "main", "--", "app", spec);
+  commit("red merged");
+  const red = { ...task, name: "red-check", merged: git("rev-parse", "HEAD") };
+  // And one whose check fails only where they are gone.
+  git("switch", "-q", "-c", "needy", "HEAD~2");
+  write("app/needy.mjs", "// NEEDS-HARNESS\n");
+  commit("needy start");
+  git("checkout", "-q", "main", "--", "app", spec);
+  commit("needy merged");
+  const needy = { ...task, name: "needy-check", merged: git("rev-parse", "HEAD") };
+  git("switch", "-q", "main");
+
+  const titled = (/** @type {string} */ name, /** @type {string[]} */ titles) => ({
+    ...task,
+    name,
+    hidden: { "app/math.test.mjs": titles },
+  });
+  for (const name of ["one", "two"]) mkdirSync(join(root, "old", name), { recursive: true });
+  const file = (/** @type {string} */ name, /** @type {object[]} */ tasks) => {
+    const path = join(root, name);
+    const hide = ["~/job-alerts", "~/.claude/projects", join(root, "old/*")];
+    writeFileSync(path, JSON.stringify({ repo, model: "test-model", hide, tasks }));
+    return path;
+  };
+  const bad = [
+    titled("passes-before", ["adds two numbers"]),
+    titled("fails-after", ["AC-2: triples a number"]),
+    red,
+    needy,
+  ];
+  return {
+    one: file("tasks.json", [task]),
+    two: file("two.json", [task, { ...task, name: "again" }]),
+    bad: file("bad.json", [...bad, task]),
+  };
 }
