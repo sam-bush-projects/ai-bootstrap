@@ -1,9 +1,11 @@
 // The repo copy one eval run works in (docs/specs/harness-eval.md). Node built-ins only.
 import { spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readlinkSync,
   realpathSync,
   rmdirSync,
   rmSync,
@@ -37,6 +39,19 @@ export function withTemp(use) {
     return use(temp);
   } finally {
     rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+/** Kills what still runs in `dir`, so nothing a session left running reaches the grading. Needs /proc. @type {(dir: string) => void} */
+export function killStrays(dir) {
+  const pids = existsSync("/proc") ? readdirSync("/proc").filter((p) => /^\d+$/.test(p)) : [];
+  for (const pid of pids.map(Number)) {
+    try {
+      const cwd = readlinkSync(`/proc/${pid}/cwd`);
+      if (pid !== process.pid && `${cwd}/`.startsWith(`${dir}/`)) process.kill(pid, "SIGKILL");
+    } catch {
+      // Gone already, or another user's.
+    }
   }
 }
 

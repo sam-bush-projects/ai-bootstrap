@@ -1,6 +1,10 @@
 {
   "repo": "https://github.com/sam-bush-projects/job-alerts.git",
   "model": "opus",
+  "caps": {
+    "usd": 30,
+    "minutes": 180
+  },
   "hide": ["~/job-alerts", "~/.claude/projects/*"],
   "tasks": [
     {

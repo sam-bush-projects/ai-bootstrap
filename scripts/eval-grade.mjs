@@ -97,6 +97,13 @@ function brokenInstall(dir) {
   }
 }
 
+/** The result of a run that is not graded; `stop` says why. @type {(stop: { outcome: string, reason: string }) => { outcome: string, reason: string, success: boolean,
+ *   hidden: { passed: string[], failed: string[] }, regressions: string[], check: null }} */
+export const unscored = (stop) => {
+  const hidden = { passed: [], failed: [] };
+  return { ...stop, success: false, hidden, regressions: [], check: null };
+};
+
 /**
  * `copy` is where the session worked, `base` its one commit, `dir` where to make the fresh copy.
  * @param {{ bare: string, copy: string, dir: string, base: string, patch: string,
@@ -107,8 +114,7 @@ export function grade({ bare, copy, dir, base, patch, task }) {
   // job-alerts tells agents to work in a worktree, so the commit can be on another branch.
   const head = own === base ? git(copy, "rev-list", "-1", "--topo-order", "--branches") : own;
   if (head === base) {
-    const stopped = { outcome: "stopped early", reason: "no commit", success: false };
-    return { ...stopped, hidden: { passed: [], failed: [] }, regressions: [], check: null };
+    return unscored({ outcome: "stopped early", reason: "no commit" });
   }
   write(patch, must(copy, "git", ["diff", "--binary", base, head]));
   layOut(copy, dir, head, task.spec);

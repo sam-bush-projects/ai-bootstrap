@@ -15,4 +15,4 @@ The test files are `*.test.mjs`, so this package's own Vitest skips them.
 
 The `breaks` step commits on a new branch in a worktree, `.claude/worktrees/x`, and leaves the copy's `HEAD` at the starting commit. Grading must still find that commit.
 
-Steps of the fake `claude`: `good`, `wrong`, `none`, `breaks`, `install`, `vitest`, `load` (bad commits).
+Steps of the fake `claude`: `good`, `wrong`, `none`, `breaks`, `install`, `vitest`, `load` (bad commits), `limit`, `login`, `crash` (interrupted), `hang`, `cost` (caps), `leak`, `blocked` (GitHub in the transcript).

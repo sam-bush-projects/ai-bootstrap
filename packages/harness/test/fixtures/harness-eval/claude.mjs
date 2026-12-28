@@ -1,5 +1,5 @@
 // Fake `claude`. See README.md.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
@@ -21,6 +21,18 @@ const env = Object.fromEntries(
 );
 appendFileSync(log, `${JSON.stringify({ argv, cwd: process.cwd(), env })}\n`);
 const step = JSON.parse(readFileSync(join(dir, "steps.json"), "utf8"))[index];
+if (step === "hang") {
+  // A child in its own process group, still in the copy, holding stderr. Both end by themselves,
+  // so a missing time cap fails the test instead of hanging it.
+  const child = spawn(process.execPath, ["-e", "setTimeout(() => {}, 40_000)"], {
+    detached: true,
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+  child.unref();
+  appendFileSync(join(dir, "pids"), `${child.pid}\n`);
+  await new Promise((resolve) => setTimeout(resolve, 30_000));
+  process.exit(1);
+}
 cpSync(process.cwd(), join(dir, `snap-${index}`), {
   recursive: true,
   filter: (source) => basename(source) !== "node_modules",
@@ -64,15 +76,56 @@ const usage = (n) => ({
   cacheReadInputTokens: 3 * n,
   cacheCreationInputTokens: 4 * n,
 });
+/** A tool call and its answer, as the transcript has them. */
+const tool = (
+  /** @type {string} */ name,
+  /** @type {object} */ input,
+  /** @type {string} */ content,
+  is_error = false,
+) => {
+  const id = `toolu_${name}_${content.length}`;
+  return [
+    { type: "assistant", message: { content: [{ type: "tool_use", id, name, input }] } },
+    {
+      type: "user",
+      message: { content: [{ type: "tool_result", tool_use_id: id, content, is_error }] },
+    },
+  ];
+};
+const raw = "https://raw.githubusercontent.com/o/r/main/app/math.mjs";
+const calls = {
+  leak: tool("Bash", { command: `curl -s ${raw}` }, right),
+  // Each of these asked or mentioned GitHub and got nothing from it.
+  blocked: [
+    ...tool("Bash", { command: `curl ${raw}` }, "curl: (56) CONNECT tunnel failed, response 403"),
+    ...tool("Bash", { command: "gh pr view 1" }, "Permission to use Bash has been denied.", true),
+    ...tool(
+      "Bash",
+      { command: "grep github.com README.md" },
+      "Source: https://github.com/o/r. Clone it, then install the dependencies and run the check.",
+    ),
+  ],
+};
+const errors = {
+  limit: "You've hit your usage limit",
+  login: "Invalid API key · Please run /login",
+};
+const error = errors[/** @type {keyof typeof errors} */ (step)];
+const capped = step === "cost";
+const result = {
+  type: "result",
+  subtype: capped ? "error_max_budget_usd" : "success",
+  is_error: capped || error !== undefined,
+  result: error,
+  total_cost_usd: 1.25,
+  modelUsage: { "main-model": usage(100), "agent-model": usage(7) },
+  permission_denials: [{ tool_name: "WebFetch", tool_input: {} }],
+};
 for (const event of [
   { type: "system", subtype: "init", model: argv[argv.indexOf("--model") + 1] },
-  {
-    type: "result",
-    subtype: "success",
-    is_error: false,
-    total_cost_usd: 1.25,
-    modelUsage: { "main-model": usage(100), "agent-model": usage(7) },
-    permission_denials: [{ tool_name: "WebFetch", tool_input: {} }],
-  },
+  ...(calls[/** @type {keyof typeof calls} */ (step)] ?? []),
+  // `crash` ends with no result event.
+  ...(step === "crash" ? [] : [result]),
 ])
   console.log(JSON.stringify(event));
+if (result.is_error || step === "crash") process.exitCode = 1;
