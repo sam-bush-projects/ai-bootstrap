@@ -153,6 +153,8 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
 
 **Lesson:** when a tool's install step fails or times out in CI (a browser for end-to-end tests, a native toolchain), first check whether the runner image changed under it. `ubuntu-latest` moves to a new Ubuntu release, and a pinned tool may not support it yet. Bump the tool before raising timeouts or adding caches: in the first build, a cache and a longer timeout fixed nothing, and the upgrade fixed it at once.
 
+**Lesson:** decide how far a check goes before writing it. If it must read a real format such as Markdown, compare it with a real parser on random input before it merges, or use that parser. One hand-written parser took six fix PRs in two days, each for a rare form that a reviewer found.
+
 ### Layer 5: Subagents (`.claude/agents/`)
 
 **Purpose:** split the work so each step has a narrow job. A reviewer that doesn't see the author's reasoning catches more.
@@ -275,7 +277,9 @@ Add a harness test that parses `.mcp.json` and checks each server's read-only se
 - With the sandbox off, the reviewer's tool allowlist is the only fence. Deny the package manager and the runtime (`pnpm`, `npm`, `npx`, `node`, or your stack's equivalents), so the reviewer never runs code from the PR, and never install dependencies in that job.
 - If the repo uses SHA-256 object IDs, `actions/checkout` must be v7 or later, and some `gh` commands, such as `gh pr update-branch`, may fail on it.
 - **Merge queue:** if the human turns one on, every workflow behind a required check must also trigger on `merge_group`, or queued PRs wait forever. A check that reads PR data (labels, the PR number) needs a separate path for the queue event, which has none. Add the triggers in their own PR, merged before the queue rule. Queue a stacked PR only after its base has merged and been retargeted.
-- **Should-fix findings don't disappear.** Fix them before hand-over, or list each one under Risks. Findings left only in a session were merged unread and needed a follow-up PR.
+- **Should-fix findings don't disappear.** Fix them before hand-over, or list each one under Risks. Findings left only in a session were merged unread and needed a follow-up PR. A follow-up nobody starts now also needs a place on a list that the next session reads; one left in a PR comment was lost.
+- **Skip a workflow that needs human setup** until a repository variable turns it on, as the last step of its ledger row. In one project 15 deploys failed in a week on missing or wrong setup.
+- `fix`, `close` or `resolve` right before `#<n>` in a description closes that issue or PR on merge. One PR was closed by mistake.
 - A PR that adds or removes a language needs a human change to code scanning's language list (CodeQL default setup). List it under Risks and on the ledger.
 - Commit signing: if the ruleset requires signed commits, set up signing once (an SSH signing key added on GitHub **as a signing key**, not only as an authentication key) and verify it on a test PR. Don't let anyone get used to an admin bypass.
 

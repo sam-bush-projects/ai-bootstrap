@@ -28,7 +28,7 @@ Risks: slice 2's own PR runs main's script, which has no `--all` yet, so its fir
 
 No slice is left. Start line: `Run AC-6 and AC-8 of docs/specs/cross-pr-conflicts.md`, in a new session from latest main (all slices are merged and the queue is on, so both can run now).
 
-Now: no branch, nothing uncommitted, next action draft the change to AC-5 for `pr-conflicts.yml` (cancelled runs, and the fetch of a missing ref: the last two Lessons), with `conflict-autofix.yml`'s newline fix (Lessons) as its own PR.
+Now: no branch, nothing uncommitted, next action run AC-6 and AC-8. Then two follow-ups, each its own PR (Lessons): the change to AC-5 for `pr-conflicts.yml`, and the newline fix for `conflict-autofix.yml`.
 
 Read: the spec (AC-6, AC-8 and Live procedure results) and `docs/setup.md` (Pending live procedures).
 

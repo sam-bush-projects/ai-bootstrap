@@ -45,7 +45,7 @@ One `template-sync` issue names one merged template PR. You port it, adapted to 
 
 7. A skip changes no code, but its row still needs a reviewed PR: its own, or the next port's.
 8. Keep one template PR per port PR; a skip's row may ride along. Open the PR with `open-pr`: without asking when an approved spec covers the port, otherwise when the human asks. Its body says `Closes #<issue>` and `Template: <upstream>#<n>`, plus `Closes #` for a skip riding along. A PR that leaves the row `pending` leaves out `Closes #`, so the issue stays open.
-9. Leave `Port` empty in this PR: its number doesn't exist yet, and a second commit costs another push, CI run and review. In the same commit as this PR's own row, fill in the empty `Port` cell of each earlier port that has merged. A skip's stays empty.
+9. Leave `Port` empty in this PR: its number doesn't exist yet, and a second commit costs another push, CI run and review. In the same commit as this PR's own row, fill in the empty `Port` cell of each earlier port that has merged (its description has the line `Template: <upstream>#<n>`). A skip's stays empty.
 10. A gap you find in the template's own code is not fixed only here. Tell the human or the coordinator which template file and what input. The template fixes one script's gaps in one PR, after every open port of that script has reported: one script fixed after each port cost six fix PRs and 26 port PRs in two days.
 
 ## Never
