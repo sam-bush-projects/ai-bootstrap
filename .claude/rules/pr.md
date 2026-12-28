@@ -29,6 +29,7 @@ Writing, fixing and merging:
 - A draft PR can't be merged half-fixed, so an agent marks the PR draft while it fixes it (`open-pr` step 11).
 - Should-fix findings go under **Risks** where the human can read them (`open-pr` step 2). Unlisted, they were merged and needed a follow-up PR (job-alerts #41).
 - **A workflow that runs `main`'s copy of a script** (`pr-conflicts.yml`, for example) fails on the PR that adds an option to that script, until it merges. Merge the script first, then the workflow that uses it. If one PR has both, say under Risks that the red run is expected (#54).
+- **A workflow that needs human setup** (a secret, a cluster, an environment) is skipped until that setup is done: `if: vars.<NAME> == 'true'` on the job, with the variable as the last step of its row in `docs/setup.md`. Without it, 15 job-alerts deploys failed in one week. The conflict autofix does the same by checking for its secret.
 
 Conflicts:
 

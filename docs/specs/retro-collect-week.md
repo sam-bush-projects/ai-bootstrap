@@ -33,8 +33,7 @@ evidence-date: 2026-12-28
 - **Weekly run:** `retro.yml` passes `--since` 7 days ago and `--until` yesterday, both UTC. On a Monday that is the Monday to Sunday before. The issue title does not change. `retro` step 1 gives both dates of the week when it runs the collector.
 - **Review rounds** come from the line that starts with `Reviewer (in session):`, after an optional bullet. A comment mark inside inline code opens no comment.
   - `not run` shows `0`.
-  - `round <n>` shows `<n>`; with several, the last one, as today.
-  - Otherwise `<n> rounds` shows `<n>`.
+  - `round <n>` or `<n> rounds` shows `<n>`; with several, the highest.
   - Anything else, or no such line, shows `?`.
 
 ## Acceptance criteria
@@ -44,14 +43,15 @@ Test files are in `packages/harness/test/`. Fixtures are in `packages/harness/te
 - **AC-1:** Given PRs merged at 23:59 UTC on 2026-12-13 and at 00:00 UTC on 2026-12-14, when the collector runs with `--since 2026-12-07 --until 2026-12-13`, then only the first has a row, the totals count only it, and the heading is `## Retro data: 2026-12-07 to 2026-12-13`; without `--until`, both have rows. Given no PR in the range, then it prints `No PRs merged from 2026-12-07 to 2026-12-13.` and exits 0. — `retro-collect.test.ts`
 - **AC-2:** Given `--until` with no value, `--until 2026-13-40`, or an `--until` before `--since`, then it exits 1 with one stderr line starting `retro-collect:`. — `retro-collect.test.ts`
 - **AC-3:** Given `retro.yml`, then its collector step passes `--since` 7 days ago and `--until` 1 day ago; given the `retro` skill, then step 1's collector command has `--until`. — `retro.test.ts`
-- **AC-4:** Given a description with a comment mark in inline code above `Reviewer (in session): pass, round 2 of 2`, then the row shows `2`. Given `pass, 3 rounds`, then `3`; `no blocking findings in round 1 or round 2`, then `2`; `not run: only Markdown`, then `0`; a sentence that only mentions the line, a real comment around it, or no line, then `?`. — `retro-collect.test.ts`
+- **AC-4:** Given a description with a comment mark in inline code above `Reviewer (in session): pass, round 2 of 2`, then the row shows `2`. Given `pass, 3 rounds`, then `3`; `no blocking findings in round 1 or round 2`, then `2`; `3 rounds, the finding from round 1 is fixed`, then `3`; `not run: only Markdown`, then `0`; a sentence that only mentions the line, a real comment around it, or no line, then `?`. — `retro-collect.test.ts`
 - **AC-5 (live procedure):** After merge, run `pnpm retro:collect --since 2026-12-21 --until 2026-12-27` where `gh` is signed in. Expected: 74 PRs, without #136; #102, #120 and #135 show 2 rounds; #95 shows 4; #110 shows 0. Results recorded below.
 
 ## Slices
 
-| #   | ACs                          | What ships                                                              | Est. core lines |
-| --- | ---------------------------- | ----------------------------------------------------------------------- | --------------- |
-| 1   | AC-1, AC-2, AC-3, AC-4, AC-5 | Walking skeleton: weekly data that can be compared from retro to retro. | 200             |
+| #   | ACs              | What ships                                                  | Est. core lines |
+| --- | ---------------- | ----------------------------------------------------------- | --------------- |
+| 1   | AC-1, AC-2, AC-3 | Walking skeleton: a retro counts one week's PRs only.       | 130             |
+| 2   | AC-4, AC-5       | Review rounds shown for every description that states them. | 70              |
 
 ## Open questions
 
