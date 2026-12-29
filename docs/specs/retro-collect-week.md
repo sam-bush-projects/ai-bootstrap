@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: draft # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 evidence-date: 2026-12-28
@@ -17,6 +17,7 @@ evidence-date: 2026-12-28
 
 - `scripts/retro-collect.mjs`: an optional `--until`, and a better reading of the reviewer line.
 - `.github/workflows/retro.yml` and the `retro` skill: pass `--until`.
+- The two places that say "7 days": `docs/retros/README.md` and the Behaviour section of `docs/specs/learning-loop.md`.
 
 **Out:** (each item says where it goes instead)
 
@@ -50,7 +51,7 @@ Test files are in `packages/harness/test/`. Fixtures are in `packages/harness/te
 
 | #   | ACs              | What ships                                                  | Est. core lines |
 | --- | ---------------- | ----------------------------------------------------------- | --------------- |
-| 1   | AC-1, AC-2, AC-3 | Walking skeleton: a retro counts one week's PRs only.       | 130             |
+| 1   | AC-1, AC-2, AC-3 | Walking skeleton: a retro counts one week's PRs only.       | 180             |
 | 2   | AC-4, AC-5       | Review rounds shown for every description that states them. | 70              |
 
 ## Open questions
@@ -67,7 +68,7 @@ Test files are in `packages/harness/test/`. Fixtures are in `packages/harness/te
 Product-owner decisions, dated.
 
 - 2026-12-29: approved with the default: a week ends at midnight UTC.
-- 2026-12-29: AC-3 changed after that approval, from 7 days back to the last full calendar week, because of the late runs. Waiting for the maintainer's yes.
+- 2026-12-29: AC-3 changed after that approval, from 7 days back to the last full calendar week, because of the late runs. A draft again until the maintainer approves the change.
 
 ## Dependencies
 
