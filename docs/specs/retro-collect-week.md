@@ -1,5 +1,5 @@
 ---
-status: draft # draft | approved | implemented | superseded
+status: approved # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 evidence-date: 2026-12-28
@@ -66,7 +66,7 @@ Test files are in `packages/harness/test/`. Fixtures are in `packages/harness/te
 
 Product-owner decisions, dated.
 
-None yet.
+- 2026-12-29: approved with the default: a week ends at midnight UTC.
 
 ## Dependencies
 
