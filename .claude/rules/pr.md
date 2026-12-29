@@ -50,3 +50,4 @@ Merge queue:
 - A copied project turns it on with `docs/github/ruleset-merge-queue.json` and allows auto-merge, which `pnpm pr:queue` needs (see `docs/setup.md`); only org-owned repos can use it.
 - The queue re-runs required checks on a `merge_group` event. Every workflow behind a required check must also trigger on `merge_group`, or queued PRs wait forever. `ci.yml` and `pr-title.yml` have the trigger; for any other required workflow, merge the trigger in its own PR before the check is required.
 - Queue a stacked PR only after its base has merged and GitHub has retargeted it to `main`.
+- Keep a stacked PR draft until then too: `review-verdicts` compares with `main`, so it is red for the parent's files, and it skips drafts.
