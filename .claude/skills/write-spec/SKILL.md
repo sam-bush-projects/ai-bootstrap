@@ -16,6 +16,7 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
 - `docs/evidence.md`: basis labels, sources and the options table for open questions.
 - `docs/testing.md`: test tiers, so each criterion names a test file at the lowest tier that proves it.
 - Two or three existing specs in `docs/specs/`, for tone and size.
+- The `AGENTS.md` of each package the spec will name, if it has one: lessons kept there are otherwise first seen after approval.
 
 ## Steps
 
