@@ -29,6 +29,7 @@ Writing, fixing and merging:
 - A draft PR can't be merged half-fixed, so an agent marks the PR draft while it fixes it (`open-pr` step 11).
 - Should-fix findings go under **Risks** where the human can read them (`open-pr` step 2). Unlisted, they were merged and needed a follow-up PR (job-alerts #41).
 - **A workflow that runs `main`'s copy of a script** (`pr-conflicts.yml`, for example) fails on the PR that adds an option to that script, until it merges. Merge the script first, then the workflow that uses it. If one PR has both, say under Risks that the red run is expected (#54).
+- **A workflow that needs human setup** (a secret, a cluster, an environment) is skipped until that setup is done: `if: vars.<NAME> == 'true'` on the job, with the variable as the last step of its row in `docs/setup.md`. Without it, 15 job-alerts deploys failed in one week. The conflict autofix does the same by checking for its secret.
 
 Conflicts:
 
@@ -49,3 +50,4 @@ Merge queue:
 - A copied project turns it on with `docs/github/ruleset-merge-queue.json` and allows auto-merge, which `pnpm pr:queue` needs (see `docs/setup.md`); only org-owned repos can use it.
 - The queue re-runs required checks on a `merge_group` event. Every workflow behind a required check must also trigger on `merge_group`, or queued PRs wait forever. `ci.yml` and `pr-title.yml` have the trigger; for any other required workflow, merge the trigger in its own PR before the check is required.
 - Queue a stacked PR only after its base has merged and GitHub has retargeted it to `main`.
+- Keep a stacked PR draft until then too: `review-verdicts` compares with `main`, so it is red for the parent's files, and it skips drafts.

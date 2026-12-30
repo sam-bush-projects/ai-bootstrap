@@ -28,9 +28,10 @@ It asks you a few questions, then takes path A or B below and stops wherever you
 
 3. Install and check: `pnpm install`, then `pnpm check`.
 4. Do the human setup in [`docs/setup.md`](docs/setup.md) **before** the first feature: ruleset from the file, secret scanning and push protection, the `retro` label, sandbox dependencies on each machine. Verify each row and set its state.
-5. Rewrite the product paragraph and Status in `AGENTS.md`, empty the lessons log only if you want a fresh start, and record your own decisions in `docs/harness-plan.md`.
+5. Delete the template's own handoffs in `docs/handoffs/`, except `_template.md` and `session-per-slice.md`, which a test needs (`pnpm handoffs` keeps listing that one): they are the template's open work, and `pnpm handoffs` would list them as yours. Rewrite the product paragraph and Status in `AGENTS.md`, empty the lessons log only if you want a fresh start, and record your own decisions in `docs/harness-plan.md`.
 6. Add your own sensitive paths to `.github/security-paths.txt`, for example the folder that fetches other sites. A change to a listed path needs a security review before the push.
-7. Start your first feature with the `write-spec` skill. If the idea is still rough, run the `grill-me` skill first to agree a brief.
+7. On the first PR, `review-verdicts` is red unless the PR ran the `reviewer` and /security-review. If you copied the files in through a PR instead of step 1, `pr-conflicts` is red on that PR too, because `main` has no copy of its script yet.
+8. Start your first feature with the `write-spec` skill. If the idea is still rough, run the `grill-me` skill first to agree a brief.
 
 ### B. Another stack, or an existing repo: use the prompt
 
