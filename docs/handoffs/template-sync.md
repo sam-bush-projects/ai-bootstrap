@@ -47,6 +47,8 @@ Port notes for the review line parser (#118), from the deleted `review-verdicts`
 - Portfolio: the whole parser and its AC-6 and AC-7 tests. job-alerts: the three fixes, and comments that open on a bullet or in a quote. chin-up and travel-map: the three fixes.
 - Known gap, everywhere: a comment that opens in a quote inside a list item (`- > <!--`) does not hide the lines after it.
 
+Port note for the one-week retro (#140, #141), from the deleted `retro-collect-week` handoff: Portfolio's retro is monthly, so its port passes the last full calendar month, not the last week.
+
 Lessons:
 
 - Slice 1 split in two after it measured 665 core lines with the spec in it: land a spec in its own PR when the code is near the cap.
