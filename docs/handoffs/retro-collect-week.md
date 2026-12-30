@@ -30,7 +30,7 @@ Reviewed 2026-12-30 by the main session. Tests are in `packages/harness/test/`, 
 
 - `not run` counts only at the start of the verdict, right after `Reviewer (in session):`, as `scripts/pr-verdicts.mjs` reads it. #110, which AC-5 expects to show 0, is written that way. Anywhere on the line would turn `pass, round 2 of 2; e2e not run` into 0.
 - `AGENTS.md` Commands shows `--until`, with a shorter comment.
-- Learning-loop's other Behaviour lines stay; only the "7 days ago" sentence changes.
+- In learning-loop's Behaviour, slice 1 changes the "7 days ago" sentence and slice 2 the review-rounds line. The rest stays.
 - A comment mark in a fenced block, or in inline code over several lines, may still be misread: a rare form, not chased (`docs/testing.md`).
 - Both slices change `scripts/**`, so both need /security-review before the push.
 
