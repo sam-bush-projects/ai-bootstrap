@@ -18,7 +18,7 @@ pnpm format  # Prettier fix
 pnpm test:e2e  # every package's e2e tests; also in CI
 grep -rn "AC-3:" packages # find the test that proves a criterion
 pnpm template:sync [--open]  # list (or open issues for) unported template PRs
-pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh)
+pnpm retro:collect --since YYYY-MM-DD [--until YYYY-MM-DD]  # merged-PR retro data (needs gh)
 pnpm setup:check  # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh)
 pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs; exit 1 on a conflict
 pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs, for conflict-autofix.yml
