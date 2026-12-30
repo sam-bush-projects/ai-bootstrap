@@ -211,7 +211,7 @@ You take a finished, checked change to an open pull request. An approved spec th
 
     The fix session leaves it draft. Whoever next finds its checks finished and green, the human, a later session or this thread when a PR event wakes it, marks it ready again (`gh pr ready <number>`).
 
-    If a check fails, read its log, reproduce it locally, fix the cause, run `pnpm check`, then commit (steps 4 to 6). Before the fix is reviewed and pushed, merge the latest main the same way as in step 7, with the same conflict rules (`git merge --abort` and stop on a conflict you cannot resolve):
+    If a check fails, read its log, reproduce it locally, fix the cause, note the round in the handoff's `Next session` (before the review, as in step 2), run `pnpm check`, then commit (steps 4 to 6). Before the fix is reviewed and pushed, merge the latest main the same way as in step 7, with the same conflict rules (`git merge --abort` and stop on a conflict you cannot resolve):
 
     ```sh
     git fetch origin main
@@ -239,7 +239,7 @@ You take a finished, checked change to an open pull request. An approved spec th
 
     Go through the PR body's Reviewer checklist again: untick what no longer holds, tick what now does, and always untick the last item. Send the body back as shown at the end of this step.
 
-    Never amend or force-push a pushed commit. Note the round in the handoff's `Next session`. Stop after 2 CI fix rounds that are still red, and ask the human.
+    Never amend or force-push a pushed commit. Stop after 2 CI fix rounds that are still red, and ask the human.
 
     A red `review-verdicts` check is fixed by correcting the PR description, with no commit or push. Save the body to a file, edit the line the check names, and send it back:
 

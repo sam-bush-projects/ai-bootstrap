@@ -247,6 +247,11 @@ describe("session-per-slice", () => {
     expect(text.lastIndexOf("the slice's row to `in review`"), "before the review").toBeLessThan(
       review,
     );
+    const fix = steps.find((s) => s.includes("note the round in the handoff")) ?? "";
+    expect(fix.indexOf("note the round in the handoff"), "a fix round too").toBeGreaterThan(-1);
+    expect(fix.indexOf("note the round in the handoff")).toBeLessThan(
+      fix.indexOf("run a new review round"),
+    );
 
     const handOver = steps.find(
       (s) =>
