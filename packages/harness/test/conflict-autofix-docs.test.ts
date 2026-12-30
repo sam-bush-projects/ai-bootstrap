@@ -198,7 +198,7 @@ describe("conflict-autofix", () => {
     const prompt = String(claude?.prompt);
     const newline = prompt.indexOf("Keep the newline at the end of each file.");
     expect(newline).toBeGreaterThan(-1);
-    expect(prompt).toContain("`\\ No newline at end of file`");
+    expect(prompt).toContain("`\\ No newline at end of file` under a `+` or unchanged line");
     expect(prompt.indexOf("git commit --no-edit")).toBeGreaterThan(newline);
   });
 
