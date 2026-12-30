@@ -188,9 +188,9 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
   - `grill-me`: an interview in rounds, each question with a recommended answer, ending in a one-page brief the human agrees to. It is optional, and a brief is not an approved spec.
   - `write-spec`: a draft spec from the template, starting from an agreed brief when there is one; a human approves it.
   - `open-pr`:
-    1. Run the check and the in-session reviewer (spec path and base ref only); fix blocking findings. Fix should-fix findings too, or list each one left under the PR's Risks with a reason.
-    2. Add any new human step to the setup ledger.
-    3. Update the handoff (the slice's row and the next session's start line), then branch and commit.
+    1. Run the check. Add any new human step to the setup ledger, and update the handoff (the slice's row and the next session's start line).
+    2. Run the in-session reviewer after those edits, so it covers them (spec path and base ref only); fix blocking findings. Fix should-fix findings too, or list each one left under the PR's Risks with a reason.
+    3. Branch and commit.
     4. Write the PR body from the template and open the PR.
     5. Hand over the PR link and the CI state at that moment, then end the session. Never watch CI.
     6. A red check is a new session's task. It reads the handoff, the PR and the failing log, and does one fix round: at most 2 rounds, then ask a human. Mark the PR draft while fixing.
