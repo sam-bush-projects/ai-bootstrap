@@ -1,5 +1,5 @@
 ---
-status: draft # draft | approved | implemented | superseded
+status: approved # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 evidence-date: 2026-12-28
@@ -33,7 +33,7 @@ evidence-date: 2026-12-28
 - **Errors**, each one `retro-collect:` line on stderr and exit 1: `--until` with no value, not a real `YYYY-MM-DD` date, or before `--since`.
 - **Weekly run:** `retro.yml` passes the last full Monday to Sunday (UTC), worked out from the calendar and not from 7 days back. GitHub can start the Monday 15:00 UTC job hours late: the run of 2026-12-28 started around midnight UTC, and the issues of six repositories left out Monday 2026-12-21. The issue title names that Monday. `retro` step 1 gives both dates of the week when it runs the collector.
 - **Review rounds** come from the line that starts with `Reviewer (in session):`, after an optional bullet. A comment mark inside inline code opens no comment.
-  - `not run` shows `0`.
+  - `not run` shows `0`, also when the line has a number.
   - `round <n>` or `<n> rounds` shows `<n>`; with several, the highest.
   - Anything else, or no such line, shows `?`.
 
@@ -68,7 +68,7 @@ Test files are in `packages/harness/test/`. Fixtures are in `packages/harness/te
 Product-owner decisions, dated.
 
 - 2026-12-29: approved with the default: a week ends at midnight UTC.
-- 2026-12-29: AC-3 changed after that approval, from 7 days back to the last full calendar week, because of the late runs. A draft again until the maintainer approves the change.
+- 2026-12-29: AC-3 changed after that approval, from 7 days back to the last full calendar week, because of the late runs. The maintainer approved the change the same day.
 
 ## Dependencies
 
