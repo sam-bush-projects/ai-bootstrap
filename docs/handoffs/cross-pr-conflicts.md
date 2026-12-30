@@ -28,7 +28,7 @@ Risks: slice 2's own PR runs main's script, which has no `--all` yet, so its fir
 
 No slice is left. Start line: `Run AC-6 and AC-8 of docs/specs/cross-pr-conflicts.md`, in a new session from latest main (all slices are merged and the queue is on, so both can run now).
 
-Now: no branch, nothing uncommitted, next action run AC-6 and AC-8. Then two follow-ups, each its own PR (Lessons): the change to AC-5 for `pr-conflicts.yml`, and the newline fix for `conflict-autofix.yml`.
+Now: no branch, nothing uncommitted, next action run AC-6 and AC-8. Then one follow-up, its own PR (Lessons): the change to AC-5 for `pr-conflicts.yml` (slice 4), which Sam approved on 2026-12-30.
 
 Read: the spec (AC-6, AC-8 and Live procedure results) and `docs/setup.md` (Pending live procedures).
 
@@ -40,6 +40,5 @@ Lessons:
 - The merge queue was already on when slice 3 was built, inside the `main` ruleset, though the docs said it was off. Read the live rules (`gh api repos/{owner}/{repo}/rules/branches/main`) before writing that a setting is on or off.
 - With the queue on, conflict-autofix needs the queue's bot in `allowed_bots` (`docs/specs/conflict-autofix.md`).
 - Slice 2 should-fix items left open: a PR that now conflicts with main drops out of `comments`, so an old conflict comment on it is edited to "No conflicts" though it was not checked; refs passed twice (or as both `origin/pr/<n>` and `refs/remotes/origin/pr/<n>`) are not de-duplicated.
-- Not fixed yet, from job-alerts #166: Claude's merge in `conflict-autofix.yml` can drop a file's last newline, and it can't run Prettier, so the PR's `check` goes red. Add to the prompt: keep each file's final newline. A workflow change, so its own PR with a security review.
 - Not fixed yet, from the deleted `agent-queue` handoff: `pr-conflicts.yml` cancels its runs across PRs, so a green PR can carry a cancelled run that nothing replaced, and `pnpm pr:queue` refuses it until that run is re-run. The fix changes AC-5 and belongs in its own PR.
 - Not fixed yet, from #75: `pr-conflicts.yml` fetches `refs/pull/<n>/head` for every open PR, and fails when GitHub has not made the ref of a PR opened seconds before (`couldn't find remote ref refs/pull/76/head`). Retry the fetch, then skip a PR whose ref still isn't there. Same PR as the cancelled runs above.
