@@ -39,6 +39,28 @@ const comments = (ran: Ran, issue: number) => (ran.state.comments[issue] ?? []).
 const stateOf = (ran: Ran, issue: number) =>
   ran.state.issues.find((i) => i.number === issue)?.state;
 const exits = (ran: Ran, status: number) => expect(ran.status, ran.detail).toBe(status);
+/** The signed-in user's comments with a table: the results. */
+const resultsOn = (ran: Ran, issue: number) =>
+  (ran.state.comments[issue] ?? []).filter(
+    (c) => c.user.login === "maintainer" && /\|\s*:?-{3}/.test(c.body),
+  );
+/** The one result on an issue. */
+function result(ran: Ran, issue: number) {
+  const found = resultsOn(ran, issue);
+  expect(found, ran.detail).toHaveLength(1);
+  return found[0]?.body ?? "";
+}
+/** The cells of the table row that starts with `name`. */
+function cells(body: string, name: string) {
+  const rows = body.split("\n").map((line) =>
+    line
+      .split("|")
+      .slice(1, -1)
+      .map((cell) => cell.replaceAll("*", "").trim().replace(/\s+/g, " ")),
+  );
+  return rows.find((row) => row[0]?.replace(/s$/, "") === name.replace(/s$/, ""))?.slice(1);
+}
+const ONE_RUN = "One run per task: only big changes show.";
 
 beforeAll(async () => {
   root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "eval-current-")));
@@ -156,7 +178,7 @@ describe("harness-eval-on-request", () => {
       ["again", "demo"].map((name) => ({ ...about, task: name, outcome: "reviewed" })),
     );
     const [start, ...more] = comments(ran, 5);
-    expect(more).toEqual([]);
+    expect(more).toEqual([result(ran, 5)]);
     expect(start).toContain(commit.slice(0, 7));
     expect(start).toMatch(/\b(2|two) runs\b/i);
     expect(start).toMatch(/\$8(\.00)?(?!\.?\d)/);
@@ -192,7 +214,7 @@ describe("harness-eval-on-request", () => {
       if (review) continue;
       expect(fs.readFileSync(join(dir, ".claude/rules/a.md"), "utf8")).toContain("v1");
     }
-    expect(comments(ran, 5)).toHaveLength(1);
+    expect(comments(ran, 5)).toHaveLength(2);
     expect(stateOf(ran, 5)).toBe("closed");
   });
 
@@ -201,7 +223,9 @@ describe("harness-eval-on-request", () => {
     for (const [ran, issue] of [[again, 9] as const, [unmeasured, 10] as const]) {
       exits(ran, 0);
       expect(ran.sessions, `#${issue}`).toHaveLength(4);
-      expect(comments(ran, issue).join("\n")).toMatch(/\/issues\/5\b/);
+      const url = resultsOn(requests.main.ran, 5)[0]?.html_url ?? "no result comment on #5";
+      expect(url).toContain("/issues/5#issuecomment-");
+      expect(comments(ran, issue).join("\n")).toContain(url);
       expect(stateOf(ran, issue)).toBe("closed");
     }
     // Another model: sessions do start. The first one hits a usage limit.
@@ -232,5 +256,81 @@ describe("harness-eval-on-request", () => {
     const config = JSON.parse(fs.readFileSync(path, "utf8")) as Record<string, unknown>;
     expect(config.model).toMatch(/^claude-/);
     expect(config.harness).toMatch(/ai-bootstrap(\.git)?$/);
+  });
+
+  it("AC-3: one comment has the rows, totals, PRs, models, month's spend and the one-run line", () => {
+    const { ran, before, now } = requests.compared;
+    exits(ran, 0);
+    expect(ran.sessions).toEqual([]);
+    const body = result(ran, 5);
+    // Hidden tests, regressions, confirmed bugs, cost with the review, minutes: now (before).
+    expect(Object.fromEntries(["demo", "again", "Total"].map((n) => [n, cells(body, n)]))).toEqual({
+      demo: ["1/2 (2/2)", "1 (0)", "1 (0)", "$2.50 ($3.50)", "12.5 (10)"],
+      again: ["2/2 (0/2)", "0 (2)", "0 (1)", "$1.25 ($1.75)", "7.25 (8)"],
+      Total: ["3/4 (2/4)", "1 (2)", "1 (1)", "$3.75 ($5.25)", "19.75 (18)"],
+    });
+    for (const text of [before.slice(0, 7), now.slice(0, 7), ONE_RUN]) {
+      expect(body).toContain(text);
+    }
+    expect(body.match(/#(10|12|13|14)\b/g)?.sort()).toEqual(["#12", "#13"]);
+    for (const model of ["opus-5-6", "sonnet-5-6", "haiku-4-5-20251001"]) {
+      expect(body).toContain(`claude-${model}`);
+    }
+    // This month: the $3.75 of this request and the $6 of a session with no saved result.
+    expect(body).toMatch(/month.*\$9\.75|\$9\.75.*month/i);
+    expect(stateOf(ran, 5)).toBe("closed");
+  });
+
+  it("AC-3: compares with the version that finished last, and says what is unknown", () => {
+    const ran = requests.gaps;
+    exits(ran, 0);
+    const body = result(ran, 5);
+    // Issue 1 finished after issue 2. It had no `again`; this test's `demo` hit the time cap.
+    expect(body).toContain("2026-11-09");
+    expect(cells(body, "demo")).toEqual([
+      ...["unknown (1/2)", "unknown (1)", "unknown (1)", "unknown ($2.50)", "180 (12.5)"],
+    ]);
+    expect(cells(body, "again")).toEqual([
+      ...["2/2 (unknown)", "0 (unknown)", "0 (unknown)", "$1.25 (unknown)", "7.25 (unknown)"],
+    ]);
+    expect(cells(body, "Total")?.[3]).toBe("$1.25 (1 unknown) ($2.50 (1 unknown))");
+    expect(body).toMatch(/month: \$9\.00 \(not counted, cost unknown: 1\)/);
+  });
+
+  it("AC-3: a first test, or different models, says so and compares nothing", () => {
+    const first = result(requests.once.after.ran, 5);
+    expect(first).toMatch(/\bfirst\b|nothing to compare|no (earlier|previous)/i);
+    const minutes: unknown = expect.stringMatching(/^\d+(\.\d+)?$/);
+    for (const name of ["demo", "again"]) {
+      expect(cells(first, name), name).toEqual(["2/2", "0", "0", "$2.50", minutes]);
+    }
+    expect(cells(first, "Total")).toEqual(["4/4", "0", "0", "$5.00", minutes]);
+
+    const { ran } = requests.differ;
+    exits(ran, 0);
+    const body = result(ran, 5);
+    expect(body).toMatch(/models?\b.*(differ|compar)|(differ|compar).*\bmodels?/i);
+    expect(cells(body, "demo")).toEqual(["1/2", "1", "1", "$2.50", "12.5"]);
+    expect(cells(body, "again")).toEqual(["2/2", "0", "0", "$1.25", "7.25"]);
+    expect(cells(body, "Total")).toEqual(["3/4", "1", "1", "$3.75", "19.75"]);
+    for (const earlier of ["$3.50", "$1.75", "$5.25"]) expect(body).not.toContain(earlier);
+  });
+
+  it("AC-3: a pass that ends before the comment is posted, or just after, leaves exactly one result comment", () => {
+    const { after, before } = requests.once;
+    for (const [when, { failed, ran }, posted] of [
+      ["after", after, 1],
+      ["before", before, 0],
+    ] as const) {
+      expect([failed.status === 0, stateOf(failed, 5)], failed.detail).toEqual([false, "open"]);
+      expect(resultsOn(failed, 5), when).toHaveLength(posted);
+      exits(ran, 0);
+      expect(ran.sessions, when).toHaveLength(4);
+      expect(result(ran, 5), when).toContain(ONE_RUN);
+      expect(stateOf(ran, 5), when).toBe("closed");
+    }
+    // The comment that was found, not posted again, is the one a later request links.
+    const url = resultsOn(after.ran, 5)[0]?.html_url ?? "no result comment";
+    expect(comments(after.next, 6).join("\n"), after.next.detail).toContain(url);
   });
 });

@@ -158,6 +158,7 @@ Product-owner decisions, dated.
 - 2026-12-31: build it after slice 3 of `harness-eval`.
 - 2026-12-31: approved with every default: a listener that looks for a request issue, a $90 monthly budget, `Worse` above 50%, and a blind review of every run.
 - 2026-12-31: approved the changes from the review: cautious estimates, a stop after three crashes, no test without a key, no second test of the same version, and the listener last.
+- 2027-01-01: two versions have different models when a family that both used (Opus, Sonnet, Haiku) has another version. A family that only one used doesn't count, so `Eval: plain` can be compared.
 
 ## Dependencies
 

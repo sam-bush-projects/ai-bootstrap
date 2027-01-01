@@ -1,6 +1,7 @@
 // `pnpm eval:requests`: one pass over the `eval-request` issues (docs/specs/harness-eval-on-request.md).
 // Takes the request it had started, or else the oldest open `Eval: main`, runs and reviews each task
-// with the harness on `main`, and closes the issue. Writes to eval-runs/ here.
+// with the harness on `main`, comments the result next to the last one and closes the issue.
+// Writes to eval-runs/ here.
 // Don't run it by hand without ANTHROPIC_API_KEY: until the key check exists, the sessions would
 // use the signed-in plan.
 // Exits 0 when there is nothing more to do; 1 when a session was interrupted or leaked (the next
@@ -10,7 +11,8 @@ import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { git, must, repeated, saved, write } from "./eval-copy.mjs";
 import { harnessVersion } from "./eval-current.mjs";
-import { estimate } from "./eval-money.mjs";
+import { estimate, monthSpend } from "./eval-money.mjs";
+import { mergedBetween, resultText, sideOf } from "./eval-result.mjs";
 import { reviewRun, summary } from "./eval-review.mjs";
 import { firstLine, hiddenFrom, needsReview, readConfig, runOne, save } from "./harness-eval.mjs";
 
@@ -18,7 +20,8 @@ import { firstLine, hiddenFrom, needsReview, readConfig, runOne, save } from "./
 /** @typedef {{ task: string, repeat: number, arm: string, setup: "current", commit: string }} Run */
 /** What a request froze when it started: `request.json`.
  * @typedef {{ setup: "current", commit: string, version: string, model: string, url: string,
- *   runs: Run[], done?: boolean }} Request */
+ *   runs: Run[], done?: boolean, finished?: string }} Request `url` is the issue's, once done the
+ * result comment's. */
 /** @typedef {{ number: number, title: string, html_url: string, created_at: string,
  *   pull_request?: object }} Issue */
 
@@ -26,6 +29,7 @@ const ISSUES = "repos/{owner}/{repo}/issues";
 // Hidden in a comment, so a pass after a crash knows that it was posted.
 const STARTED = "<!-- eval-requests: start -->";
 const TESTED = "<!-- eval-requests: already tested -->";
+const RESULT = "<!-- eval-requests: result -->";
 
 /** One REST call. `gh` needs its token, so it gets the whole environment. @type {(method: string, path: string, fields?: Record<string, string>) => any} */
 function gh(method, path, fields = {}) {
@@ -34,17 +38,18 @@ function gh(method, path, fields = {}) {
   return JSON.parse(must(process.cwd(), "gh", args, process.env).toString());
 }
 
-/** Comments, unless the signed-in user already has a comment with `mark` there. @type {(issue: number, mark: string, text: string) => void} */
+/** Comments, unless the signed-in user already has a comment with `mark` there. Returns the comment's URL. @type {(issue: number, mark: string, text: string) => string} */
 function commentOnce(issue, mark, text) {
   const path = `${ISSUES}/${issue}/comments`;
   const { login } = gh("GET", "user");
   for (let page = 1; ; page++) {
-    /** @type {{ body: string, user: { login: string } }[]} */
+    /** @type {{ body: string, html_url: string, user: { login: string } }[]} */
     const list = gh("GET", `${path}?per_page=100&page=${page}`);
-    if (list.some((c) => c.user.login === login && c.body.includes(mark))) return;
+    const found = list.find((c) => c.user.login === login && c.body.includes(mark));
+    if (found) return found.html_url;
     if (list.length < 100) break;
   }
-  gh("POST", path, { body: `${text}\n\n${mark}` });
+  return gh("POST", path, { body: `${text}\n\n${mark}` }).html_url;
 }
 
 const close = (/** @type {number} */ issue) =>
@@ -53,13 +58,25 @@ const close = (/** @type {number} */ issue) =>
 /** @type {(requests: string, issue: number | string) => Request | undefined} */
 const requestOf = (requests, issue) => saved(requests, String(issue), "request");
 
-/** The finished request of the newest issue. @type {(requests: string) => Request | undefined} */
-function lastDone(requests) {
+/**
+ * The request that finished last, but never `own`. One written by hand may lack `finished`: it
+ * counts as older, and between two of those the newer issue wins.
+ * @type {(requests: string, own: number) => { out: string, request: Request } | undefined}
+ */
+function lastDone(requests, own) {
   const folders = existsSync(requests) ? readdirSync(requests) : [];
-  for (const folder of folders.sort((a, b) => Number(b) - Number(a))) {
-    const request = requestOf(requests, folder);
-    if (request?.done) return request;
-  }
+  return folders
+    .filter((folder) => folder !== String(own))
+    .flatMap((folder) => {
+      const request = requestOf(requests, folder);
+      return request?.done ? [{ folder, out: join(requests, folder), request }] : [];
+    })
+    .sort(
+      (a, b) =>
+        (a.request.finished ?? "").localeCompare(b.request.finished ?? "") ||
+        Number(a.folder) - Number(b.folder),
+    )
+    .at(-1);
 }
 
 /** The bare clone at `path` of `url`, up to date. @type {(url: string, path: string) => void} */
@@ -131,7 +148,7 @@ function main() {
     const commit = git(harness, "rev-parse", "refs/heads/main");
     const version = harnessVersion(harness, commit);
     const { model } = config;
-    const last = lastDone(requests);
+    const last = lastDone(requests, issue.number)?.request;
     if (last?.version === version && last.model === model) {
       const text = `Harness version ${version} is already tested with ${model}: ${last.url}`;
       commentOnce(issue.number, TESTED, text);
@@ -158,7 +175,14 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  freeze({ ...request, done: true });
+  const last = lastDone(requests, issue.number);
+  const now = sideOf(out, request);
+  const before = last && sideOf(last.out, last.request);
+  const prs = before ? mergedBetween(harness, before.version, version) : [];
+  const text = resultText({ now, before, prs, spend: monthSpend(requests) });
+  const url = commentOnce(issue.number, RESULT, text);
+  // The result, then `done`, then closed: a pass that ends in between takes it up from here.
+  freeze({ ...request, url, done: true, finished: new Date().toISOString() });
   close(issue.number);
 }
 

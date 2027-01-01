@@ -16,6 +16,10 @@ Slice 1 is about 1,120 core lines, so it ships in three parts, each its own PR:
   - **Results** carry `setup: "current"`, `commit`, `version` and the model. `request.json` has the same plus the run list, and `done` once finished.
   - **The reviewer's patch** must apply to `plain`. Leave out every harness file, and take the harness commands out of a changed `package.json` before the diff. Otherwise `git apply` fails on a run that was already paid for.
 - **1c (AC-3):** `scripts/eval-result.mjs` (new): the comment. `eval-money.mjs`: the month's spend. `eval-requests.mjs`: post once, save `done`, find the last tested version. No `Worse` line yet: that is AC-8.
+  - **The comment**, in this order: the title line with the version and its commit; for a comparison, the earlier version and its date; one table row per task (hidden tests, regressions, confirmed bugs, cost, minutes, each as `now (before)`); a totals row; `One run per task: only big changes show.`; the merged PRs between the two versions, from `(#n)` in the first-parent subjects; the models of each side; the month's spend.
+  - **Cost** is the run plus its review. **Minutes** are the run's only. A missing cost shows as `unknown`, and totals say how many are missing.
+  - **No comparison:** the same table with one number per cell, and one line that says why.
+  - **Months** are the machine's, as in `report`. A transcript belongs to the month of the time in its name.
 
 Design, for every slice:
 
@@ -34,7 +38,7 @@ Later slices:
 
 Answers to the plan's questions:
 
-- **Different models:** proposed: a family that both versions used (Opus, Sonnet, Haiku) has another version. Comparing whole lists, as AC-3 reads, would never let `Eval: plain` compare, because `plain` starts no Sonnet agents. This narrows AC-3, so the maintainer decides before part 1c, with a dated line under the spec's Decisions.
+- **Different models:** a family that both versions used (Opus, Sonnet, Haiku) has another version. The maintainer chose this on 2027-01-01; the spec's Decisions has it.
 - **Starting costs:** $4 with a harness, $2 without. With its review, a pilot run cost $3.84 and $1.52, and the spec lets the pilot raise them. Part 1b updates the spec's estimate of `Eval: plain` to $10.
 - **Budget run out during a test:** when the next run's expected cost no longer fits.
 - **Model:** `claude-opus-5-6`, what the alias `opus` meant in the pilot.
@@ -55,7 +59,7 @@ What the trial of 2026-12-31 did to put the harness of `121b870` on each of the 
 
 | #   | State       | Branch                         | PR  |
 | --- | ----------- | ------------------------------ | --- |
-| 1   | in progress | `claude/project-thread-f5z6qz` |     |
+| 1   | in review   | `claude/project-thread-f5z6qz` |     |
 | 2   | not started |                                |     |
 | 3   | not started |                                |     |
 | 4   | not started |                                |     |
@@ -64,21 +68,27 @@ States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/harness-eval-on-request.md` (part 1c), in a new session from latest main.
+Start line: `Build slice 2 of docs/specs/harness-eval-on-request.md`, in a new session from latest main.
 
-Now: branch `claude/project-thread-f5z6qz`, part 1a merged (#158), part 1b built and in review, uncommitted none, last `pnpm check` passed, next action build part 1c from latest main once 1b is merged.
+Now: branch `claude/project-thread-f5z6qz`, parts 1a (#158) and 1b (#159) merged, part 1c in review, uncommitted none, last `pnpm check` passed, next action build slice 2 from latest main once 1c is merged.
 
 Read: the spec, `docs/specs/harness-eval.md` and `docs/evals/2027-01-01-pilot.md`.
 
 Trial of part 1a, 2027-01-01: `makeCurrent` with the harness of `d4f5401` on all five tasks. On each, job-alerts' own `pnpm check`, `slice:size`, `review:verdicts` and `handoffs` exited 0 and the tree was clean. No session ran.
 
-Lessons: an already tested version links the earlier issue; part 1c changes that to its result comment. `request.json` has no kind yet: slice 3 adds it, so `lastDone` skips PR and `plain` requests. `docs/specs/README.md` is a copied file, so each spec index edit on `main` makes a new harness version; a test of it costs the same. `harnessVersion` needs full history, not a shallow clone. Slice 1 is estimated at the target, so let the planner split it if its own count is higher. The VM's new terminals start on Node 22 (nvm), and its `/tmp` is small and in memory: a full `/tmp` spoiled five pilot runs. So the service needs the full Node 26 path and `TMPDIR=/var/tmp`. From the spec's review, for the planner:
+Lessons: "already tested" compares the main model only, because the agents' models are known only after a run. An ungraded run shows `unknown` in the table. `request.json` has no kind yet: slice 3 adds it, so `lastDone` skips PR and `plain` requests. `docs/specs/README.md` is a copied file, so each spec index edit on `main` makes a new harness version; a test of it costs the same. `harnessVersion` needs full history, not a shallow clone. Slice 1 is estimated at the target, so let the planner split it if its own count is higher. The VM's new terminals start on Node 22 (nvm), and its `/tmp` is small and in memory: a full `/tmp` spoiled five pilot runs. So the service needs the full Node 26 path and `TMPDIR=/var/tmp`. From the spec's review, for the planner:
 
 - Average harness and plain runs separately, the blind review's cost included.
 - Until slice 4 adds the key check, don't run `pnpm eval:requests` by hand without a key: it would use the signed-in plan.
 - Look up in Claude Code's docs how to keep `ANTHROPIC_API_KEY` from the session's commands (the environment variables page has a section on the subprocess environment scrub), and that it works with the eval's sandbox flags.
 - `leaked` runs repeat as in `harness-eval`, and count toward the budget. `Eval: plain` with no tested version says so, like a first `Eval: main`.
 - If a run with its review averages more than $4.50, a PR test no longer fits in $90: ask the maintainer about the budget.
+
+From the security review of slice 1, older gaps for slice 4, which brings the API key:
+
+- Grading runs the session's code (`pnpm install`, `check`, tests) outside the sandbox as the maintainer's user, so it could read the key from a file or from `/proc`. A separate user or a container would close it. Tell the maintainer before the key exists.
+- In `plain` and review sessions the key is visible to sandboxed commands: put the rule that hides it in `claudeArgs`.
+- `~/.config/gh` is not in the task file's `hide` list.
 
 From the pilot (`docs/evals/2027-01-01-pilot.md`), open follow-ups for this spec's `review` and `report`:
 
