@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 evidence-date: 2026-12-27
@@ -175,4 +175,4 @@ Filled in after merge for any live-procedure criterion: date, command, result, l
 
   The `harness` transcript shows the `planner`, `test-writer`, `implementer` and `reviewer`. A text search of both transcripts found no request to GitHub and no read of the merged code. About 14 of the 26 minutes went on one command that ran every check at once and hit a time limit, so minutes depend on the machine.
 
-- **AC-9, runs only, 2027-01-01:** all 30 runs are graded. `plain` passed 15 of 15, `harness` 14 of 15, with no regressions. The one failure is `lever-feed` 3, `stopped early: no commit`: the sandbox left an empty folder in the test fixtures, and the commit check failed on it. Averages: `plain` $1.02 and 3.5 minutes, `harness` $3.35 and 18.7 minutes. `review` and `report` are still to run.
+- **AC-9, 2027-01-01:** on the maintainer's VM, `run` gave all 30 runs a result, `review` (`main` at 297020f) reviewed the 29 that had a commit, and `report` wrote [the pilot's report](../evals/2027-01-01-pilot.md), the last of each with exit code 0. `plain` passed 15 of 15 and `harness` 14 of 15, with no regressions and no bug listed. Averages: `plain` $1.02 and 3.5 minutes, `harness` $3.35 and 18.7 minutes, and $0.50 for a review. The runs without a score and the reviews included, the pilot cost $93.74. In a separate check the same day, the reviewer found 3 of 3 planted bugs, for $1.21. The report's recommendation: change the tasks, because no graded run failed a hidden test.
