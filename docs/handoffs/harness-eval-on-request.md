@@ -6,7 +6,7 @@ spec: docs/specs/harness-eval-on-request.md
 
 ## Plan
 
-Not planned yet: the `planner` runs in the session that builds slice 1, after `harness-eval` slice 3 merges, because this reuses its `review` and `report`.
+Not planned yet: the `planner` runs in the session that builds slice 1. This reuses the `review` and `report` of `harness-eval`, which are merged.
 
 What the trial of 2026-12-31 did to put the harness of `121b870` on each of the five tasks:
 
@@ -31,11 +31,11 @@ States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/harness-eval-on-request.md`, in a new session from latest main, after `harness-eval` slice 3 merges.
+Start line: `Build slice 1 of docs/specs/harness-eval-on-request.md`, in a new session from latest main.
 
-Now: branch none, uncommitted none, last `pnpm check` passed, next action wait for `harness-eval` slice 3 to merge, then run the `planner`.
+Now: branch none, uncommitted none, last `pnpm check` passed, next action run the `planner`.
 
-Read: the spec, `docs/specs/harness-eval.md` and `docs/handoffs/harness-eval.md`.
+Read: the spec, `docs/specs/harness-eval.md` and `docs/evals/2027-01-01-pilot.md`.
 
 Lessons: slice 1 is estimated at the target, so let the planner split it if its own count is higher. The VM's new terminals start on Node 22 (nvm), and its `/tmp` is small and in memory: a full `/tmp` spoiled five pilot runs. So the service needs the full Node 26 path and `TMPDIR=/var/tmp`. From the spec's review, for the planner:
 
@@ -44,3 +44,12 @@ Lessons: slice 1 is estimated at the target, so let the planner split it if its 
 - Look up in Claude Code's docs how to keep `ANTHROPIC_API_KEY` from the session's commands (the environment variables page has a section on the subprocess environment scrub), and that it works with the eval's sandbox flags.
 - `leaked` runs repeat as in `harness-eval`, and count toward the budget. `Eval: plain` with no tested version says so, like a first `Eval: main`.
 - If a run with its review averages more than $4.50, a PR test no longer fits in $90: ask the maintainer about the budget.
+
+From the pilot (`docs/evals/2027-01-01-pilot.md`), open follow-ups for this spec's `review` and `report`:
+
+- A review cost $0.50 on average, and a `harness` run with its review $3.84, under the $4.50 above.
+- The reviewer listed no bug in 29 reviews. Test it on changes with a known bug before a result relies on its count. 33 of its commands were refused, mostly for a variable or a quoted brace: the prompt could tell it to write a test file instead of an inline script.
+- It guessed `harness` in 28 of 29 reviews. `git status` showed an untracked `.claude/` and `.mcp.json` in 24 of them, though `review` deletes both first. Find what puts them back, and keep them out of `git status`.
+- `report` counts the cost of a `stopped early` run under "Scored runs".
+- The sandbox leaves an empty `.claude` folder where a command ran. One `harness` run of `lever-feed` failed its commit check on that.
+- If grading itself fails (exit 2, for example no registry or a full disk), the next `run` pays for that session again. After the time cap, cost and tokens are `null`.
