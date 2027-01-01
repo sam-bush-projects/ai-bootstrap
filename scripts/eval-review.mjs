@@ -43,9 +43,10 @@ function build(bare, dir, task, patch) {
   makeCopy(bare, dir, task, "plain");
   const stat = git(dir, "apply", "--numstat", "-z", "--allow-empty", patch);
   const paths = stat.split("\0").flatMap((line) => (line ? [line.split("\t")[2] ?? ""] : []));
-  // The run may have marked its own spec implemented, so no spec is kept here. The install makes
-  // the lockfile again. `--exclude` takes a glob, and `[id]` is a real folder name.
-  const left = paths.filter((p) => p === "pnpm-lock.yaml" || isStripped(p, ""));
+  // No doc at all: a run told to keep docs current gives its setup away, and may have marked its
+  // own spec implemented. The install makes the lockfile again. `--exclude` takes a glob, and
+  // `[id]` is a real folder name.
+  const left = paths.filter((p) => /(\.mdx?|^pnpm-lock\.yaml)$/i.test(p) || isStripped(p, ""));
   const exclude = left.map((p) => `--exclude=${p.replace(/[*?[\\]/g, "\\$&")}`);
   git(dir, "apply", "--index", "--allow-empty", "--whitespace=nowarn", ...exclude, patch);
   // An install the run broke is still the reviewer's to read.

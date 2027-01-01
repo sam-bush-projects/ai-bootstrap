@@ -434,9 +434,16 @@ describe("harness-eval", () => {
 
   it("AC-7: the reviewer gets the staged source change and no docs, harness files or message", () => {
     for (const copy of reviewed()) {
-      for (const path of [...HARNESS_FILES, "docs/[id].md", ".claude/new.md", "pnpm-lock.yaml"]) {
+      for (const path of [
+        ...HARNESS_FILES,
+        "docs/[id].md",
+        ".claude/new.md",
+        "pnpm-lock.yaml",
+        "PLAN.md",
+      ]) {
         expect(fs.existsSync(join(copy, path)), path).toBe(false);
       }
+      expect(read(copy, "app/README.md")).toBe("start: app/README.md\n");
       expect(read(copy, SPEC)).toBe("---\nstatus: approved\n---\n\n# demo\n\nAs merged.\n");
       expect(git(copy, "rev-list", "--all", "--count")).toBe("1");
       expect(git(copy, "log", "--all", "--format=%B")).not.toMatch(/RUN-MESSAGE|double/);
@@ -504,6 +511,18 @@ describe("harness-eval", () => {
       { review: true, outcome: "interrupted" },
       { review: true, outcome: "interrupted" },
     ]);
+  });
+
+  it("AC-7: a review that hits a cap has no bugs and stays; one that reached GitHub is repeated", () => {
+    const [first, second] = ran.spentRan as [Ran, Ran];
+    exits(first, 1);
+    expect(first.sessions).toBe(4);
+    expect(reviewOf(first, "harness")).toMatchObject({ outcome: "stopped early", bugs: [] });
+    expect(reviewOf(first, "plain")).toMatchObject({ outcome: "leaked", bugs: [], guess: null });
+    exits(second, 0);
+    expect(second.sessions).toBe(5);
+    expect(second.reviews["demo-1-harness.json"]).toBe(first.reviews["demo-1-harness.json"]);
+    expect(reviewOf(second, "plain")).toMatchObject({ outcome: "reviewed" });
   });
 
   it("AC-7: a run that was repeated is reviewed again", () => {

@@ -63,7 +63,7 @@ const config = [
 const extras = [
   ...["README.md", "AGENTS.md", "app/AGENTS.md", "app/CLAUDE.md", "CLAUDE.md", ".mcp.json"],
   ...[".claude/x", ".claude/new.md", ".husky/x", ".github/x", "docs/x", "docs/[id].md"],
-  ...["packages/harness/x", "packages/retro/x", "pnpm-lock.yaml"],
+  ...["packages/harness/x", "packages/retro/x", "pnpm-lock.yaml", "PLAN.md", "app/README.md"],
 ];
 /** The review's bugs, as [title, test file, input of `double`, expected]. */
 const bugs = /** @type {[string, string, number, number][]} */ ([

@@ -58,13 +58,18 @@ export async function scenarios(root, env, tasks) {
     capped.run(),
     (async () => [await leak.run(), await leak.run()])(),
   ]);
-  const [richRan, reviewLimit, cappedReview, fresh, full, fullTest] = await Promise.all([
+  const spent = make("spent", ["good", "good", "cost", "leak", "review"]);
+  const [richRan, reviewLimit, cappedReview, fresh, full, fullTest, spentRan] = await Promise.all([
     rich.run().then(() => rich.review()),
     interrupted(),
     capped.review(),
     make("fresh").review(),
     twice("full"),
     twice("full-test"),
+    (async () => {
+      await spent.run();
+      return [await spent.review(), await spent.review()];
+    })(),
   ]);
   const [install, unreachable, noVitest, noLoad, valid, one, bad] = await Promise.all([
     twice("install"),
@@ -78,6 +83,6 @@ export async function scenarios(root, env, tasks) {
   return {
     ...{ pair, pairRan, graded, gradedRan, timed, limited, login, crash, late, cost, leaked },
     ...{ install, unreachable, noVitest, noLoad, valid, one, bad },
-    ...{ rich, richRan, halted, reviewLimit, cappedReview, fresh, full, fullTest },
+    ...{ rich, richRan, halted, reviewLimit, cappedReview, fresh, full, fullTest, spentRan },
   };
 }
