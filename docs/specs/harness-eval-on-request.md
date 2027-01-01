@@ -157,6 +157,7 @@ Product-owner decisions, dated.
 - 2026-12-31: a bad result never blocks a merge.
 - 2026-12-31: build it after slice 3 of `harness-eval`.
 - 2026-12-31: approved with every default: a listener that looks for a request issue, a $90 monthly budget, `Worse` above 50%, and a blind review of every run.
+- 2026-12-31: approved the changes from the review: cautious estimates, a stop after three crashes, no test without a key, no second test of the same version, and the listener last.
 
 ## Dependencies
 
