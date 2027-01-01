@@ -2,5 +2,12 @@ packages:
   - packages/*
 
 # simple-git-hooks installs the hook through the root `prepare` script instead.
-ignoredBuiltDependencies:
-  - simple-git-hooks
+allowBuilds:
+  simple-git-hooks: false
+
+# pnpm 11 and later read these here, not from .npmrc.
+saveExact: true
+engineStrict: true
+
+# Scripts never install on their own: the sandbox blocks it, and the e2e drills share node_modules.
+verifyDepsBeforeRun: false
