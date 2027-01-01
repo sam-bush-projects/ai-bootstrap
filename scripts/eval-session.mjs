@@ -94,15 +94,16 @@ export function leaked(events) {
   });
 }
 
-/** @type {(line: string) => any[]} */
-const parse = (line) => {
-  try {
-    return line.startsWith("{") ? [JSON.parse(line)] : [];
-  } catch {
-    // A killed session can leave half a line.
-    return [];
-  }
-};
+/** The events in JSON lines. @type {(text: string) => any[]} */
+export const parse = (text) =>
+  text.split("\n").flatMap((line) => {
+    try {
+      return line.startsWith("{") ? [JSON.parse(line)] : [];
+    } catch {
+      // A killed session can leave half a line.
+      return [];
+    }
+  });
 
 /**
  * Runs `claude` in `dir` for at most `minutes`, streaming to `transcript`. `stop` says why the
@@ -140,7 +141,7 @@ export function runSession(dir, args, transcript, minutes) {
   closeSync(err);
   const late = /** @type {NodeJS.ErrnoException | undefined} */ (r.error)?.code === "ETIMEDOUT";
   if (r.error && !late) throw new Error(`claude: ${r.error.message}`);
-  const events = readFileSync(transcript, "utf8").split("\n").flatMap(parse);
+  const events = parse(readFileSync(transcript, "utf8"));
   const result = events.findLast((e) => e.type === "result");
   const capped = result?.subtype === "error_max_budget_usd";
 

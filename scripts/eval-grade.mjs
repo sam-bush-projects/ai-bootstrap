@@ -1,19 +1,43 @@
 // Grades the commit a session left, in a fresh copy in the `plain` layout. Node built-ins only.
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { closeSync, existsSync, openSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { exec, git, install, isStripped, must, notFull, strip, write } from "./eval-copy.mjs";
+import { childEnv, exec, git, install, isStripped, killStrays } from "./eval-copy.mjs";
+import { must, notFull, strip, write } from "./eval-copy.mjs";
 
 /** Where grading saves a run's change, and the review reads it. @type {(transcript: string) => string} */
 export const patchOf = (transcript) => transcript.replace(/jsonl$/, "change.patch");
 
-/** Runs test files; a file that did not load or run counts as a failed test. @type {(dir: string, files: string[]) => { file: string, title: string, status: string }[]} */
-export function runTests(dir, files) {
+/**
+ * Runs Vitest in `dir` for at most `minutes`, then kills what it left: a test may never end.
+ * @type {(dir: string, args: string[], minutes: number) => void}
+ */
+function vitest(dir, args, minutes) {
+  // To a file: a child that holds a pipe would keep spawnSync waiting.
+  const log = `${dir}-vitest.log`;
+  const out = openSync(log, "w");
+  const r = spawnSync("pnpm", ["exec", "vitest", "run", ...args], {
+    cwd: dir,
+    env: childEnv(),
+    stdio: ["ignore", out, out],
+    timeout: Math.round(minutes * 60_000),
+    killSignal: "SIGKILL",
+  });
+  closeSync(out);
+  killStrays(dir);
+  const late = /** @type {NodeJS.ErrnoException | undefined} */ (r.error)?.code === "ETIMEDOUT";
+  if (r.error && !late) throw new Error(`pnpm exec: ${r.error.message}`);
+  if (r.status !== 0) notFull(readFileSync(log, "utf8"));
+}
+
+/** Runs test files; a file that did not load or run counts as a failed test. @type {(dir: string, files: string[], minutes?: number) => { file: string, title: string, status: string }[]} */
+export function runTests(dir, files, minutes = 15) {
   if (files.length === 0) return [];
   const report = `${dir}-report.json`;
   rmSync(report, { force: true });
   const json = ["--reporter=json", `--outputFile=${report}`];
-  exec(dir, "pnpm", ["exec", "vitest", "run", ...files, ...json]);
-  // No report: the commit stops Vitest from starting, so no file ran.
+  vitest(dir, [...files, ...json], minutes);
+  // No report: Vitest did not start or was stopped, so no file ran.
   /** @type {{ testResults: { name: string, status: string, message?: string,
    *   assertionResults: { title: string, status: string, failureMessages?: string[] }[] }[] }} */
   const { testResults } = existsSync(report)

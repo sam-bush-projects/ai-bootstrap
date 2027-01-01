@@ -2,6 +2,7 @@
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { project } from "./project.mjs";
+import { reports } from "./results.mjs";
 
 /**
  * Every scenario, run side by side. Each has its own folder, and its calls run in order.
@@ -42,6 +43,13 @@ export async function scenarios(root, env, tasks) {
     return [...ran, await halted.review()];
   };
 
+  // The fake time is far from UTC, so the report's date must be the local one.
+  const zone = new Date().getUTCHours() < 12 ? "Etc/GMT+12" : "Pacific/Kiritimati";
+  const reporting = reports((name, file) => project(root, name, { ...env, TZ: zone }, tasks[file]));
+  const planted = make("planted", ["plant", "plant", "review", "review"]);
+  const deaf = make("deaf", ["vitest", "vitest", "review", "review"]);
+  const endless = make("endless", ["good", "none", "endless"], tasks.endless);
+
   const [pairRan, gradedRan, limited, login, crash, late, cost, leaked] = await Promise.all([
     pair.run(),
     graded.run(2),
@@ -80,7 +88,15 @@ export async function scenarios(root, env, tasks) {
     make("one", [], tasks.bad).cli(["check", "--task", "demo"]),
     make("bad", [], tasks.bad).cli(["check"]),
   ]);
+  const [report, plantedRan, deafRan, endlessRan] = await Promise.all([
+    reporting,
+    planted.run().then(() => planted.review()),
+    deaf.run().then(() => deaf.review()),
+    // Forced to `harness` first: `plain` commits nothing, so there is one review.
+    endless.run(1, 0).then(() => endless.review()),
+  ]);
   return {
+    ...{ report, zone, planted, plantedRan, deafRan, endless, endlessRan },
     ...{ pair, pairRan, graded, gradedRan, timed, limited, login, crash, late, cost, leaked },
     ...{ install, unreachable, noVitest, noLoad, valid, one, bad },
     ...{ rich, richRan, halted, reviewLimit, cappedReview, fresh, full, fullTest, spentRan },

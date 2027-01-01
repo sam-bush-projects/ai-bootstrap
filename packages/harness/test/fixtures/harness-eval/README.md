@@ -2,19 +2,22 @@
 
 For `test/harness-eval.test.ts`. All made up; no network.
 
-| File          | What it is                                                                                                                                                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `claude.mjs`  | Fake `claude`: logs its call, snapshots its folder, does the next step in `steps.json`.                                                                                                                                              |
-| `pnpm.mjs`    | Fake `pnpm`: `install` links vitest (fails on `INSTALL-ERROR`), `view` answers unless `offline`, `check` fails on `LINT-ERROR`, and on `NEEDS-HARNESS` without `.claude/`, `exec vitest` is real. Notes leaked variables in `leaks`. |
-| `project.mjs` | One scenario's folder, fakes and calls of the script.                                                                                                                                                                                |
-| `repo.mjs`    | Builds the temp repo (starting and merged commits, a `red` and a `needy` branch) and the task files.                                                                                                                                 |
-| `start/`      | The tiny project at the task's starting commit.                                                                                                                                                                                      |
-| `merged/`     | What the merged commit changes: `double()`, its two `AC-2:` hidden tests and their fixture.                                                                                                                                          |
+| File          | What it is                                                                                                                                                                                                                                                                                                 |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `claude.mjs`  | Fake `claude`: logs its call, snapshots its folder, does the next step in `steps.json`.                                                                                                                                                                                                                    |
+| `pnpm.mjs`    | Fake `pnpm`: `install` links vitest (fails on `INSTALL-ERROR`), `view` answers unless `offline`, `check` fails on `LINT-ERROR`, and on `NEEDS-HARNESS` without `.claude/`, `exec vitest` is real, `install` recreates `.claude/` and `.mcp.json` on `RECREATE-HARNESS`. Notes leaked variables in `leaks`. |
+| `project.mjs` | One scenario's folder, fakes and calls of the script.                                                                                                                                                                                                                                                      |
+| `repo.mjs`    | Builds the temp repo (starting and merged commits, a `red` and a `needy` branch) and the task files.                                                                                                                                                                                                       |
+| `results.mjs` | Results, reviews and transcripts written by hand, and the `report` scenarios.                                                                                                                                                                                                                              |
+| `start/`      | The tiny project at the task's starting commit.                                                                                                                                                                                                                                                            |
+| `merged/`     | What the merged commit changes: `double()`, its two `AC-2:` hidden tests and their fixture.                                                                                                                                                                                                                |
 
 The test files are `*.test.mjs`, so this package's own Vitest skips them.
 
 The `breaks` step commits on a new branch in a worktree, `.claude/worktrees/x`, and leaves the copy's `HEAD` at the starting commit. Grading must still find that commit.
 
 Steps of the fake `claude`: `good`, `wrong`, `none`, `breaks`, `install`, `vitest`, `load` (bad commits), `limit`, `login`, `crash` (interrupted), `hang`, `cost` (caps), `leak`, `blocked` (GitHub in the transcript), `full`, `full-test` (disk full while grading: in `pnpm check`, or only in Vitest's report).
+
+`plant` commits what `pnpm` recreates harness files for, and `endless` reviews with a test that doesn't end.
 
 `rich` commits a change that is wrong only below zero, plus every kind of file a reviewer must not see. In a review (`--json-schema`), `review` writes five bug tests and answers with them, `mute` answers with no structured output, and `limit` is a usage limit.

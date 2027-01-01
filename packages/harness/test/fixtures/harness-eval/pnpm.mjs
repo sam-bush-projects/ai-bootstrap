@@ -7,6 +7,7 @@ import {
   readdirSync,
   readFileSync,
   symlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -37,6 +38,12 @@ if (argv[0] === "install" && has(process.cwd(), "INSTALL-ERROR")) {
   process.exitCode = 1;
 } else if (argv[0] === "install") {
   mkdirSync("node_modules", { recursive: true });
+  // As a run's own `prepare` script could.
+  if (has(process.cwd(), "RECREATE-HARNESS")) {
+    mkdirSync(".claude", { recursive: true });
+    writeFileSync(".claude/settings.json", "{}\n");
+    writeFileSync(".mcp.json", "{}\n");
+  }
   try {
     symlinkSync(vitest, "node_modules/vitest");
   } catch {

@@ -2,9 +2,11 @@
 // without the harness and grades each run that has no score yet (docs/specs/harness-eval.md).
 // `review [--task <name>] [--repeat <n>]` has a fresh session look for bugs in each finished run
 // that has no review yet. `check [--task <name>]` proves the tasks. Writes to eval-runs/ here.
+// `report` writes docs/evals/<date>-pilot.md from them, or names the missing runs and reviews.
 // Exits 0 when every run is scored, every finished run reviewed or every task valid; 1 for an
-// interrupted or leaked session or a task that failed `check`; 2 on any other error, a full disk
-// included (one `harness-eval:` line on stderr). HARNESS_EVAL_TASKS names another task file.
+// interrupted or leaked session, a task that failed `check` or a report with a gap; 2 on any
+// other error, a full disk included (one `harness-eval:` line on stderr). HARNESS_EVAL_TASKS
+// names another task file.
 // Node built-ins only.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -12,15 +14,16 @@ import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { checkTask } from "./eval-check.mjs";
 import { exec, git, killStrays, makeCopy, notFull, withTemp, write } from "./eval-copy.mjs";
+import { repeated, saved, SETUPS } from "./eval-copy.mjs";
 import { grade, patchOf, unscored } from "./eval-grade.mjs";
+import { report } from "./eval-report.mjs";
 import { reviewRun, summary } from "./eval-review.mjs";
 import { claudeArgs, runSession } from "./eval-session.mjs";
 
 /** @typedef {import("./eval-copy.mjs").Task} Task */
-/** @typedef {{ repo: string, model: string, caps: { usd: number, minutes: number },
+/** @typedef {{ repo: string, model: string,
+ *   caps: { usd: number, minutes: number, testMinutes?: number },
  *   hide: string[], tasks: Task[] }} Config */
-
-const SETUPS = ["harness", "plain"];
 
 /**
  * The folders one `hide` entry names. `<dir>/*` is what `dir` holds now, so a session can still
@@ -45,12 +48,6 @@ const hiddenFrom = (runs, hide) => [
   runs,
   ...hide.flatMap(hiddenFolders),
 ];
-
-/** @type {(runs: string, folder: string, id: string) => any} */
-const saved = (runs, folder, id) => {
-  const path = join(runs, folder, `${id}.json`);
-  return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined;
-};
 
 /**
  * Writes a result or a review. The next command replaces one that has no score, so that one also
@@ -90,9 +87,6 @@ function runOne(runs, { model, caps, hide }, task, { repeat, setup, first }) {
   });
 }
 
-/** An outcome with no score: the next command repeats it. @type {(outcome: string) => boolean} */
-const repeated = (outcome) => outcome === "interrupted" || outcome === "leaked";
-
 /**
  * The runs of one task that have no score. False when one was interrupted: stop there.
  * @type {(runs: string, config: Config, task: Task, repeats: number) => boolean}
@@ -117,7 +111,7 @@ function runTask(runs, config, task, repeats) {
  * The finished runs of one task that have no review. False when one was interrupted: stop there.
  * @type {(runs: string, config: Config, task: Task, repeats: number) => boolean}
  */
-function reviewTask(runs, { model, hide }, task, repeats) {
+function reviewTask(runs, { model, hide, caps }, task, repeats) {
   for (let repeat = 1; repeat <= repeats; repeat++) {
     for (const setup of SETUPS) {
       const id = `${task.name}-${repeat}-${setup}`;
@@ -129,7 +123,8 @@ function reviewTask(runs, { model, hide }, task, repeats) {
       // A run that was repeated has a new transcript, and needs a new review.
       if (old?.run === basename(result.transcript) && !repeated(old.outcome)) continue;
       const hidden = hiddenFrom(runs, hide);
-      const review = reviewRun({ runs, model, hidden, task }, result);
+      const at = { runs, model, hidden, task, testMinutes: caps.testMinutes };
+      const review = reviewRun(at, result);
       save(runs, "reviews", id, review, { review: true });
       process.stdout.write(`${id}: ${summary(review)}\n`);
       if (repeated(review.outcome)) process.exitCode = 1;
@@ -149,10 +144,13 @@ function main() {
   const command = positionals.join(" ");
   const repeats = Number(values.repeat ?? 3);
   const loop = command === "run" ? runTask : command === "review" ? reviewTask : undefined;
-  const known = loop !== undefined || (command === "check" && !values.repeat);
+  const known =
+    loop !== undefined ||
+    (command === "check" && !values.repeat) ||
+    (command === "report" && !values.repeat && !values.task);
   if (!known || !Number.isInteger(repeats) || repeats < 1) {
     throw new Error(
-      "usage: harness-eval check|run|review [--task <name>] [--repeat <n>, not check]",
+      "usage: harness-eval check|run|review|report [--task <name>, not report] [--repeat <n>, run or review]",
     );
   }
   const own = join(import.meta.dirname, "harness-eval-tasks.json");
@@ -162,6 +160,10 @@ function main() {
   if (tasks.length === 0) throw new Error(`unknown task ${JSON.stringify(values.task)}`);
 
   const runs = resolve("eval-runs");
+  if (command === "report") {
+    const names = tasks.map((t) => t.name);
+    return report(runs, names);
+  }
   const bare = join(runs, "repo.git");
   mkdirSync(runs, { recursive: true });
   if (!existsSync(bare)) git(runs, "clone", "-q", "--bare", config.repo, bare);

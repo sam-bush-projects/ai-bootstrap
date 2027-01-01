@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   readlinkSync,
   realpathSync,
   rmdirSync,
@@ -16,6 +17,17 @@ import { basename, dirname, join } from "node:path";
 
 /** @typedef {{ name: string, merged: string, spec: string, slice: number,
  *   hidden: Record<string, string[]>, fixtures: string[] }} Task */
+
+export const SETUPS = ["harness", "plain"];
+
+/** An outcome with no score: the next command repeats it. @type {(outcome: string) => boolean} */
+export const repeated = (outcome) => outcome === "interrupted" || outcome === "leaked";
+
+/** A saved result or review, if there is one. @type {(runs: string, folder: string, id: string) => any} */
+export const saved = (runs, folder, id) => {
+  const path = join(runs, folder, `${id}.json`);
+  return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined;
+};
 
 /** What `plain` leaves out. The task's spec is the one doc that stays. */
 const HARNESS =

@@ -14,6 +14,7 @@ import {
   type Setup,
 } from "./fixtures/harness-eval/project.mjs";
 import { makeTaskFile } from "./fixtures/harness-eval/repo.mjs";
+import { oneLeftOut, parts } from "./fixtures/harness-eval/results.mjs";
 import { scenarios } from "./fixtures/harness-eval/scenarios.mjs";
 
 const fixtures = join(import.meta.dirname, "fixtures/harness-eval");
@@ -542,6 +543,159 @@ describe("harness-eval", () => {
     expect(ran.fresh.sessions).toBe(0);
     for (const setup of SETUPS) {
       expect(ran.fresh.stdout).toContain(`demo-1-${setup}: no finished run`);
+    }
+  });
+
+  it("AC-7: a bug whose test did not run on the run is unconfirmed", () => {
+    exits(ran.deafRan, 0);
+    for (const setup of SETUPS) {
+      const real = reviewOf(ran.deafRan, setup)?.bugs.find((bug) => bug.title === "real");
+      expect(real).toMatchObject({ confirmed: false, why: expect.stringMatching(/\w/) });
+    }
+  });
+
+  it("AC-7: a reviewer's test that never ends is stopped, leaves no process and is unconfirmed", () => {
+    exits(ran.endlessRan, 0);
+    const pids = lines(join(ran.endless.fake, "pids"));
+    expect(pids.length).toBeGreaterThan(0);
+    expect(pids.filter(alive)).toEqual([]);
+    expect(fs.existsSync(join(ran.endless.fake, "ended"))).toBe(false);
+    const [bug] = reviewOf(ran.endlessRan, "harness")?.bugs ?? [];
+    expect(bug).toMatchObject({ confirmed: false, why: expect.stringMatching(/\w/) });
+  });
+
+  it("AC-7: harness files that the run's install recreates are not in the reviewer's folder", () => {
+    exits(ran.plantedRan, 0);
+    for (const i of [2, 3]) {
+      const copy = join(ran.planted.fake, `snap-${i}`);
+      expect(read(copy, "app/math.mjs")).toContain("RECREATE-HARNESS");
+      for (const path of [".claude", ".mcp.json"]) {
+        expect(fs.existsSync(join(copy, path)), path).toBe(false);
+      }
+    }
+  });
+
+  /** The one report a command wrote, cut into its parts. */
+  const reportOf = (done: Ran & { reports: [string, string][] }) => {
+    exits(done, 0);
+    const [name, text] = done.reports[0] ?? ["", ""];
+    return { name, text, ...parts(text) };
+  };
+  const without = (dollars: string) => expect.stringMatching(oneLeftOut(dollars));
+
+  it("AC-8: writes the dated pilot file with its parts in order", () => {
+    const localDate = new Intl.DateTimeFormat("en-CA", { timeZone: ran.zone }).format();
+    const { name, text } = reportOf(ran.report.full);
+    expect(ran.report.full.reports).toHaveLength(1);
+    expect(name).toBe(`${localDate}-pilot.md`);
+    expect(text.split("\n")[0]).toBe(`# Pilot: the harness against no harness, ${localDate}`);
+    expect(text).toContain("\nPilot: 2 tasks. This does not show whether the harness helps.\n");
+    expect(text.split("\n").filter((l) => l.startsWith("## "))).toEqual(
+      [
+        "Recommendation",
+        "Results",
+        "Totals",
+        "Cost",
+        "Blind review",
+        "Interrupted and stopped",
+      ].map((title) => `## ${title}`),
+    );
+  });
+
+  it("AC-8: one row per task and setup, with medians that leave out an unknown cost", () => {
+    const rows = reportOf(ran.report.full).rows("Results");
+    const minutes = rows.map((row) => row.with(6, String(Number.parseFloat(row[6] ?? ""))));
+    expect(minutes.sort()).toEqual([
+      ["again", "harness", "2/3", "0", "0 (1 not reviewed)", without("3.00"), "12"],
+      ["again", "plain", "2/3", "0", "0 (1 not reviewed)", "$1.10", "4"],
+      ["demo", "harness", "2/3", "2", "3", "$4.00", "25"],
+      ["demo", "plain", "1/3", "1", "1 (1 not reviewed)", "$1.00", "5"],
+    ]);
+  });
+
+  it("AC-8: totals per setup and the cost of runs, reviews, unscored sessions and everything", () => {
+    const { rows, section } = reportOf(ran.report.full);
+    const totals = rows("Totals").map((row) =>
+      row
+        .with(7, String(Number.parseFloat(row[7] ?? "")))
+        .with(8, String(Number.parseInt(row[8] ?? "", 10))),
+    );
+    expect(totals.sort()).toEqual([
+      ["harness", "4/6", "2", "3 (1 not reviewed)", "1", "4/6", without("21.00"), "277", "4"],
+      ["plain", "3/6", "1", "1 (2 not reviewed)", "3", "5/6", "$34.90", "70", "5"],
+    ]);
+    const money = section("Cost").flatMap((l) => l.match(/\$\d+\.\d\d/)?.[0] ?? []);
+    expect(money).toEqual(["$55.90", "$8.10", "$1.48", "$65.48"]);
+  });
+
+  it("AC-8: guesses right n of m, confirmed bug titles on one line and no unconfirmed ones", () => {
+    const { text, section } = reportOf(ran.report.full);
+    const review = section("Blind review");
+    expect(review).toContain(
+      "The reviewer guessed the setup right in 6 of 9 reviews. Half is what guessing blind gives.",
+    );
+    expect(review.filter((l) => l.startsWith("- ")).sort()).toEqual([
+      "- demo-1-harness: below zero",
+      "- demo-2-plain: wrong sum",
+      "- demo-3-harness: second",
+      expect.stringMatching(/^- demo-3-harness: splits a\\?\|b across lines$/),
+    ]);
+    expect(text).not.toContain("UNCONFIRMED");
+  });
+
+  it("AC-8: lists every interrupted, leaked, stopped and unnamed session with its cost", () => {
+    const listed = reportOf(ran.report.full).section("Interrupted and stopped");
+    expect(listed).toHaveLength(9);
+    for (const line of [
+      /^- demo-1-harness\b.*: interrupted, claude failed: usage limit second .*line, \$0\.11$/,
+      /^- demo-2-plain\b.*: leaked, an answer from GitHub, \$0\.33$/,
+      /^- demo-2-harness\b.*: interrupted, the reviewer gave no answer, \$0\.22$/,
+      /^- demo-3-plain\b.*: stopped early, cost cap, \$30\.00$/,
+      /^- again-1-harness\b.*: stopped early, time cap\b(?!.*\$)/,
+      /^- again-2-plain\b.*: stopped early, cost cap, \$5\.00$/,
+      /^- again-2-harness\b.*\$0\.77$/,
+      /^- again-3-plain\b(?!.*\$\d)/,
+      /^- demo-4-plain\b.*\$0\.05$/,
+    ]) {
+      expect(
+        listed.filter((l) => line.test(l)),
+        `${line}\n${listed.join("\n")}`,
+      ).toHaveLength(1);
+    }
+  });
+
+  it("AC-8: a missing or unfinished result or review is named, nothing is written, exit 1", () => {
+    const { missing } = ran.report;
+    exits(missing, 1);
+    expect(missing.stdout.split("\n").filter(Boolean).sort()).toEqual([
+      "missing review: demo-1-plain",
+      "missing review: demo-2-harness",
+      "missing review: demo-3-plain",
+      "missing: demo-1-harness",
+      "missing: demo-2-plain",
+      "missing: demo-3-harness",
+    ]);
+    expect(missing.reports).toEqual([]);
+  });
+
+  it("AC-8: recommends to stop, to change the tasks or to go on", () => {
+    const said = (done: typeof ran.report.stop) => {
+      const text = reportOf(done).section("Recommendation").join(" ");
+      const words = [/\bstop\b/i, /change the tasks/i, /\bgo on\b/i];
+      return { text, found: words.map((word) => word.test(text)) };
+    };
+    const { stop, change, goOn } = ran.report;
+    expect(said(stop).found).toEqual([true, false, false]);
+    expect(said(change).found).toEqual([false, true, false]);
+    expect(said(change).text).toMatch(/too easy/i);
+    expect(said(goOn).found).toEqual([false, false, true]);
+  });
+
+  it("AC-8: report takes no --task or --repeat", () => {
+    for (const done of ran.report.usage) {
+      exits(done, 2);
+      expect(done.detail).toMatch(/usage: .*report/);
+      expect(done.reports).toEqual([]);
     }
   });
 });
