@@ -48,6 +48,7 @@ Lessons: slice 1 is estimated at the target, so let the planner split it if its 
 From the pilot (`docs/evals/2027-01-01-pilot.md`), open follow-ups for this spec's `review` and `report`:
 
 - A review cost $0.50 on average, and a `harness` run with its review $3.84, under the $4.50 above.
+- The tasks are too easy: no graded run failed a hidden test. Harder ones are for a later spec. Until then, expect cost, minutes and regressions to show a change, not passes.
 - The reviewer listed no bug in 29 reviews, and found 3 of 3 planted bugs in a separate check. 33 of its commands in the 29 reviews were refused, mostly for a variable or a quoted brace: the prompt could tell it to write a test file instead of an inline script.
 - It guessed `harness` in 28 of 29 reviews. `git status` showed an untracked `.claude/` and `.mcp.json` in 24 of them, though `review` deletes both first. Find what puts them back, and keep them out of `git status`.
 - `report` counts the cost of a `stopped early` run under "Scored runs".
