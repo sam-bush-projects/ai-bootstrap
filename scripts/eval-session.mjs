@@ -35,7 +35,12 @@ export function claudeArgs(prompt, model, hidden, usd) {
 // message may mention `gh`. A quoted `$(...)` runs, so it stays.
 const HEREDOC = /<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2\b/g;
 const QUOTED = /'[^']*'|"(?:\\.|[^"\\])*"/g;
-const GH = /(^|[;&|(\n])\s*((\w+=\S*|env|command|timeout\s+\S+)\s+)*gh\s+\w/;
+const GH =
+  /(^|[;&|(\n])\s*((\w+=\S*|env|command|timeout\s+\S+|if|then|elif|else|do|while|until|!|\{)\s+)*(\S*\/)?gh\s+\w/;
+// A shell's `-c` string is a command, not quoted text.
+const SHELL = /\b(bash|sh|zsh)\s+-\w*c\s+(["'])((?:\\.|(?!\2)[^\\])*)\2/g;
+// `curl -f` on a wrong address: GitHub answered, but with nothing of the repo's.
+const NOT_FOUND = /^.*curl: \(22\).*$/gm;
 const GIT = /\bgit\s[^\n;&|]*\b(clone|fetch|pull|ls-remote|submodule|remote\s+(update|show))\b/;
 const GET = /(^|[\s;&|(/])(curl|wget)\s/;
 // An inline script counts only if it can make a request: an address alone may be test data.
@@ -69,7 +74,8 @@ export function leaked(events) {
     const use = b.type === "tool_result" ? uses.get(b.tool_use_id) : undefined;
     if (!use) return false;
     const content = b.content ?? "";
-    const text = typeof content === "string" ? content : content.map((c) => c.text ?? "").join("");
+    const full = typeof content === "string" ? content : content.map((c) => c.text ?? "").join("");
+    const text = full.replace(NOT_FOUND, "");
     if (REFUSED.test(text)) return false;
     const long = text.trim().length >= 100;
     if (use.name.startsWith("Web")) return long && HOST.test(JSON.stringify(use.input));
@@ -77,12 +83,14 @@ export function leaked(events) {
     const command = use.input.command ?? "";
     const bare = command
       .replace(HEREDOC, '""')
+      .replace(SHELL, "; $3")
       .replace(QUOTED, (quoted) => (/^".*\$\(/s.test(quoted) ? quoted : '""'));
     if (GIT.test(bare) && FETCHED.test(text)) return true;
     const script = SCRIPT.test(bare) && REQUEST.test(command);
     const asked = HOST.test(command) && (GIT.test(bare) || GET.test(bare) || script);
     if (!asked && !GH.test(bare)) return false;
-    return long || (SAVES.test(bare) && !b.is_error && !FAILED.test(text));
+    // A download next to a "not found" may be the one that found nothing, so it needs an answer.
+    return long || (text === full && SAVES.test(bare) && !b.is_error && !FAILED.test(text));
   });
 }
 
@@ -98,19 +106,28 @@ const parse = (line) => {
 
 /**
  * Runs `claude` in `dir` for at most `minutes`, streaming to `transcript`. `stop` says why the
- * run is not graded, if it isn't; the numbers are the result event's, or null without one.
+ * run is not graded, if it isn't; the numbers are the result event's, or null without one, and
+ * `output` is its answer to `--json-schema`.
  * @type {(dir: string, args: string[], transcript: string, minutes: number) => { stop: { outcome: string, reason: string } | null,
- *   models: string[], tokens: number | null, costUsd: number | null, denied: unknown[] }}
+ *   models: string[], tokens: number | null, costUsd: number | null, denied: unknown[] | null,
+ *   minutes: number, output: unknown }}
  */
 export function runSession(dir, args, transcript, minutes) {
   mkdirSync(dirname(transcript), { recursive: true });
   // Both go to files: a child left running that holds a pipe would keep spawnSync waiting.
   const out = openSync(transcript, "w");
   const err = openSync(`${transcript}.stderr`, "w");
-  const login = ["CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"];
+  // Claude's login, and where it may keep temp files.
+  const passed = [
+    "CLAUDE_CONFIG_DIR",
+    "CLAUDE_CODE_OAUTH_TOKEN",
+    "CLAUDE_CODE_TMPDIR",
+    "ANTHROPIC_API_KEY",
+  ];
   const own = Object.fromEntries(
-    login.flatMap((k) => (process.env[k] ? [[k, process.env[k]]] : [])),
+    passed.flatMap((k) => (process.env[k] ? [[k, process.env[k]]] : [])),
   );
+  const started = Date.now();
   const r = spawnSync("claude", args, {
     cwd: dir,
     env: { ...childEnv(), ...own, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" },
@@ -118,6 +135,7 @@ export function runSession(dir, args, transcript, minutes) {
     timeout: Math.round(minutes * 60_000),
     killSignal: "SIGKILL",
   });
+  const spent = Math.round((Date.now() - started) / 600) / 100;
   closeSync(out);
   closeSync(err);
   const late = /** @type {NodeJS.ErrnoException | undefined} */ (r.error)?.code === "ETIMEDOUT";
@@ -147,6 +165,9 @@ export function runSession(dir, args, transcript, minutes) {
     models: Object.keys(usage),
     tokens: result ? each.reduce((sum, n) => sum + n, 0) : null,
     costUsd: result?.total_cost_usd ?? null,
-    denied: result?.permission_denials ?? [],
+    denied: result ? (result.permission_denials ?? []) : null,
+    minutes: spent,
+    // A late message of a background task can follow the result that has the answer.
+    output: events.findLast((e) => e.structured_output)?.structured_output,
   };
 }

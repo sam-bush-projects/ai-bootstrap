@@ -55,10 +55,19 @@ export function killStrays(dir) {
   }
 }
 
-/** Runs a program; throws if it could not run. @type {(cwd: string, command: string, args: string[], env?: NodeJS.ProcessEnv) => import("node:child_process").SpawnSyncReturns<Buffer>} */
+const FULL = /ENOSPC|EDQUOT|no space left on device|disk quota exceeded/i;
+
+/** Throws if `text` shows a full disk or quota: that is the machine's failure, never the run's. @type {(text: string) => void} */
+export function notFull(text) {
+  const found = FULL.exec(text);
+  if (found) throw new Error(`disk full: ${found[0]}`);
+}
+
+/** Runs a program; throws if it could not run, or failed for lack of space. @type {(cwd: string, command: string, args: string[], env?: NodeJS.ProcessEnv) => import("node:child_process").SpawnSyncReturns<Buffer>} */
 export function exec(cwd, command, args, env = childEnv()) {
   const r = spawnSync(command, args, { cwd, env, maxBuffer: 256 * 1024 * 1024 });
   if (r.error) throw new Error(`${command} ${args[0]}: ${r.error.message}`);
+  if (r.status !== 0) notFull(`${r.stdout}${r.stderr}`);
   return r;
 }
 

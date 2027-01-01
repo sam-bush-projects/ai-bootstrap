@@ -1,5 +1,5 @@
 // What `harness-eval.test.ts` runs before its tests. See README.md.
-import { writeFileSync } from "node:fs";
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { project } from "./project.mjs";
 
@@ -22,6 +22,26 @@ export async function scenarios(root, env, tasks) {
   /** A scenario whose two sessions do the same step. */
   const twice = (/** @type {string} */ step) => make(step, [step, step]).run();
 
+  const capped = make("cost", ["cost", "cost"]);
+  const rich = make("rich", ["rich", "rich", "review", "review"]);
+  const stops = ["good", "good", "limit", "review", "mute", "review", "review"];
+  const halted = make("halted", stops);
+  /** A usage limit, then no answer, then the rest, then one run that was repeated. */
+  const interrupted = async () => {
+    await halted.run(1, 0);
+    const ran = [await halted.review(), await halted.review(), await halted.review()];
+    // As a repeated run would: its result names another transcript.
+    const path = join(halted.work, "eval-runs/results/demo-1-harness.json");
+    const result = JSON.parse(readFileSync(path, "utf8"));
+    const transcript = String(result.transcript).replace(/\.jsonl$/, "1.jsonl");
+    for (const end of ["jsonl", "change.patch"]) {
+      const old = String(result.transcript).replace(/jsonl$/, end);
+      copyFileSync(old, transcript.replace(/jsonl$/, end));
+    }
+    writeFileSync(path, JSON.stringify({ ...result, transcript }));
+    return [...ran, await halted.review()];
+  };
+
   const [pairRan, gradedRan, limited, login, crash, late, cost, leaked] = await Promise.all([
     pair.run(),
     graded.run(2),
@@ -35,8 +55,16 @@ export async function scenarios(root, env, tasks) {
     make("login", ["login"]).run(),
     make("crash", ["crash"]).run(),
     timed.run(),
-    twice("cost"),
+    capped.run(),
     (async () => [await leak.run(), await leak.run()])(),
+  ]);
+  const [richRan, reviewLimit, cappedReview, fresh, full, fullTest] = await Promise.all([
+    rich.run().then(() => rich.review()),
+    interrupted(),
+    capped.review(),
+    make("fresh").review(),
+    twice("full"),
+    twice("full-test"),
   ]);
   const [install, unreachable, noVitest, noLoad, valid, one, bad] = await Promise.all([
     twice("install"),
@@ -50,5 +78,6 @@ export async function scenarios(root, env, tasks) {
   return {
     ...{ pair, pairRan, graded, gradedRan, timed, limited, login, crash, late, cost, leaked },
     ...{ install, unreachable, noVitest, noLoad, valid, one, bad },
+    ...{ rich, richRan, halted, reviewLimit, cappedReview, fresh, full, fullTest },
   };
 }

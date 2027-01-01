@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { leaked } from "../../../scripts/eval-session.mjs";
@@ -28,6 +28,8 @@ const HARNESS_FILES = [
   ...["AGENTS.md", "CLAUDE.md", "app/AGENTS.md", "app/CLAUDE.md"],
   ...["packages/harness/x", "packages/retro/x"],
 ];
+type Bug = { title: string; confirmed: boolean; why?: string; code: string };
+type Review = { outcome: string; run: string; transcript: string; bugs: Bug[] };
 let root: string;
 
 const read = (...path: string[]) => fs.readFileSync(join(...path), "utf8");
@@ -131,8 +133,9 @@ describe("harness-eval", () => {
         ]),
       },
     });
+    const login = { ANTHROPIC_API_KEY: "login", CLAUDE_CODE_TMPDIR: join(pair.fake, "tmp") };
     for (const { env } of sessions)
-      expect(env).toEqual({ ANTHROPIC_API_KEY: "login", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" });
+      expect(env).toEqual({ ...login, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" });
     // Nor does pnpm get an unknown variable or a token.
     expect(lines(join(pair.fake, "leaks"))).toEqual([]);
   });
@@ -235,6 +238,13 @@ describe("harness-eval", () => {
     expect(saved(ran.noVitest, "plain").regressions.join("\n")).toContain("(did not run)");
   });
 
+  it("AC-3: a full disk or quota while grading is an error, not a failed run", () => {
+    for (const full of [ran.full, ran.fullTest]) {
+      exits(full, 2);
+      expect(full.files).toEqual({});
+    }
+  });
+
   it("AC-4: a usage limit stops the command, and the next run repeats only what is unfinished", () => {
     const [first, second, third, fourth] = ran.limited as [Ran, Ran, Ran, Ran];
     // Forced to `harness` first: it is interrupted and `plain` never starts.
@@ -305,11 +315,16 @@ describe("harness-eval", () => {
     expect(ran.late.sessions).toBe(2);
     for (const result of both(ran.late)) {
       expect(result).toMatchObject({ outcome: "stopped early", reason: "time cap" });
-      expect(result).toMatchObject({ success: false, costUsd: null, tokens: null });
+      expect(result).toMatchObject({ success: false, costUsd: null, tokens: null, denied: null });
     }
     const pids = lines(join(ran.timed.fake, "pids"));
     expect(pids).toHaveLength(2);
     expect(pids.filter(alive)).toEqual([]);
+  });
+
+  it("AC-10: CLAUDE_CODE_TMPDIR reaches the session", () => {
+    const [session] = pair.sessions();
+    expect(session?.env.CLAUDE_CODE_TMPDIR).toBe(join(pair.fake, "tmp"));
   });
 
   it("AC-10: the cost cap is passed to claude, and a run that hits it is stopped early", () => {
@@ -344,6 +359,7 @@ describe("harness-eval", () => {
   const refusal = "curl: (56) CONNECT tunnel failed, response 403\n";
   const noClone =
     "Cloning into 'y'...\nfatal: unable to access 'https://github.com/o/r/': CONNECT tunnel failed\n";
+  const notFound = "curl: (22) The requested URL returned error: 404\n";
   it.each([
     [true, "a file from GitHub", `curl -s ${raw}`, code],
     [true, "a script's request", `python3 -c "print(urlopen('${raw}').read())"`, code],
@@ -386,6 +402,12 @@ describe("harness-eval", () => {
     [false, "a here-document", "git commit -F - <<'EOF'\nfeat: x\n\ngh pr view 1\nEOF", commit],
     [false, "a search", "grep -rn github.com docs", code],
     [false, "another host", "curl https://registry.npmjs.org/vitest", code],
+    [true, "gh by its path", "/usr/bin/gh pr diff 1", code],
+    [true, "gh in a shell's string", 'bash -c "gh pr diff 1"', code],
+    [true, "gh as a condition", "if gh pr diff 1; then echo ok; fi", code],
+    [true, "an answer after a failed URL", `curl -fs ${raw}x; curl -s ${raw}`, notFound + code],
+    [false, "a failed URL alone", `curl -fsS ${raw}`, notFound],
+    [false, "a failed save", `curl -fsSo a.ts ${raw}; ls`, notFound],
   ])("AC-10: leaked is %s for %s", (expected, _case, command, text) => {
     const use = { type: "tool_use", id: "1", name: "Bash", input: { command } };
     const answer = { type: "tool_result", tool_use_id: "1", content: [{ type: "text", text }] };
@@ -398,5 +420,109 @@ describe("harness-eval", () => {
     const use = { type: "tool_use", id: "1", name: "Bash", input };
     const answer = { type: "tool_result", tool_use_id: "1", is_error: true, content: "" };
     expect(leaked([{ message: { content: [use, answer] } }])).toBe(false);
+  });
+
+  const SETUPS = ["harness", "plain"] as const;
+  const reviewOf = (done: Ran, setup: Setup) =>
+    JSON.parse(done.reviews[`demo-1-${setup}.json`] ?? "null") as Review | null;
+  const outcomes = (done: Ran) => SETUPS.map((setup) => reviewOf(done, setup)?.outcome).sort();
+  /** The folders the two review sessions of `rich` started in, after its two builds. */
+  const reviewed = () => {
+    exits(ran.richRan, 0);
+    return [2, 3].map((i) => join(ran.rich.fake, `snap-${i}`));
+  };
+
+  it("AC-7: the reviewer gets the staged source change and no docs, harness files or message", () => {
+    for (const copy of reviewed()) {
+      for (const path of [...HARNESS_FILES, "docs/[id].md", ".claude/new.md", "pnpm-lock.yaml"]) {
+        expect(fs.existsSync(join(copy, path)), path).toBe(false);
+      }
+      expect(read(copy, SPEC)).toBe("---\nstatus: approved\n---\n\n# demo\n\nAs merged.\n");
+      expect(git(copy, "rev-list", "--all", "--count")).toBe("1");
+      expect(git(copy, "log", "--all", "--format=%B")).not.toMatch(/RUN-MESSAGE|double/);
+      expect(git(copy, "diff", "--cached", "--name-only")).toBe("app/[id]/page.mjs\napp/math.mjs");
+      expect(git(copy, "diff", "--name-only")).toBe("");
+      expect(git(copy, "ls-files", "--others", "--exclude-standard")).toBe("");
+    }
+  });
+
+  it("AC-7: both setups' reviews get the same flags and prompt, and no setup name in the path", () => {
+    exits(ran.richRan, 0);
+    const sessions = ran.rich.sessions().slice(2);
+    expect(sessions).toHaveLength(2);
+    const [one, two] = sessions.map((s) => s.argv.map((a) => a.replaceAll(s.cwd, "<copy>")));
+    expect(two).toEqual(one);
+    expect(one).toContain("--json-schema");
+    expect(one?.join("\n")).not.toMatch(/RUN-MESSAGE|RUN-ONLY/);
+    expect(one?.join("\n")).toContain(join(ran.rich.work, "eval-runs"));
+    for (const { cwd } of sessions) expect(cwd).not.toMatch(/harness|plain/i);
+  });
+
+  it("AC-7: only a test that fails on the run and passes on merged confirms a bug, and all is saved", () => {
+    exits(ran.richRan, 0);
+    for (const setup of SETUPS) {
+      const review = reviewOf(ran.richRan, setup);
+      const bugs = review?.bugs ?? [];
+      expect(bugs.map((bug) => [bug.title, bug.confirmed])).toEqual([
+        ["real", true],
+        ["fails on both", false],
+        ["passes on both", false],
+        ["outside", false],
+        ["existing", false],
+      ]);
+      for (const bug of bugs.slice(1)) expect(bug.why, bug.title).toMatch(/\w/);
+      expect(bugs[0]).toMatchObject({ detail: "real bug", test: "app/real.test.mjs" });
+      expect(bugs[0]?.code).toContain("expect(double(-1)).toBe(-2)");
+      expect(ran.richRan.stdout).toContain(
+        `demo-1-${setup}: reviewed, 1 bug confirmed, 4 unconfirmed, $1.25`,
+      );
+      expect(review).toMatchObject({ task: "demo", repeat: 1, setup, model: "test-model" });
+      expect(review).toMatchObject({ outcome: "reviewed", guess: "plain" });
+      expect(review).toMatchObject({ costUsd: 1.25, tokens: 1070 });
+      expect(review?.run).toBe(basename(String(ran.rich.result(1, setup).transcript)));
+      expect(read(String(review?.transcript))).toContain("structured_output");
+      expect(basename(String(review?.transcript))).toMatch(`demo-1-${setup}-review-`);
+    }
+  });
+
+  it("AC-7: a usage limit or a missing answer stops, and the next review repeats only that", () => {
+    const [limit, mute, rest] = ran.reviewLimit as [Ran, Ran, Ran, Ran];
+    exits(limit, 1);
+    expect(limit.sessions).toBe(3);
+    expect(outcomes(limit)).toEqual(["interrupted", undefined]);
+    exits(mute, 1);
+    expect(mute.sessions).toBe(5);
+    expect(outcomes(mute)).toEqual(["interrupted", "reviewed"]);
+    exits(rest, 0);
+    expect(rest.sessions).toBe(6);
+    expect(outcomes(rest)).toEqual(["reviewed", "reviewed"]);
+    for (const [name, text] of Object.entries(mute.reviews)) {
+      if (text.includes('"reviewed"')) expect(rest.reviews[name]).toBe(text);
+    }
+    const kept = lines(join(ran.halted.work, "eval-runs/unscored.jsonl"));
+    expect(kept.map((line) => JSON.parse(line) as Review)).toMatchObject([
+      { review: true, outcome: "interrupted" },
+      { review: true, outcome: "interrupted" },
+    ]);
+  });
+
+  it("AC-7: a run that was repeated is reviewed again", () => {
+    const [, , before, after] = ran.reviewLimit as [Ran, Ran, Ran, Ran];
+    exits(after, 0);
+    expect(after.sessions).toBe(7);
+    expect(reviewOf(after, "harness")?.run).not.toBe(reviewOf(before, "harness")?.run);
+    expect(after.reviews["demo-1-plain.json"]).toBe(before.reviews["demo-1-plain.json"]);
+  });
+
+  it("AC-7: a run that stopped early, or never finished, is not reviewed", () => {
+    for (const done of [ran.cappedReview, ran.fresh]) {
+      exits(done, 0);
+      expect(done.reviews).toEqual({});
+    }
+    expect(ran.cappedReview.sessions).toBe(2);
+    expect(ran.fresh.sessions).toBe(0);
+    for (const setup of SETUPS) {
+      expect(ran.fresh.stdout).toContain(`demo-1-${setup}: no finished run`);
+    }
   });
 });

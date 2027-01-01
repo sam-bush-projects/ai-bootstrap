@@ -1,21 +1,26 @@
 // `pnpm eval:harness run [--task <name>] [--repeat <n>]`: builds each task n times with and
 // without the harness and grades each run that has no score yet (docs/specs/harness-eval.md).
-// `check [--task <name>]` proves the tasks. Writes to eval-runs/ here. Exits 0 when every run is
-// scored or every task valid; 1 for an interrupted or leaked run or a task that failed `check`; 2
-// on any other error (one `harness-eval:` line on stderr). HARNESS_EVAL_TASKS names another task file.
+// `review [--task <name>] [--repeat <n>]` has a fresh session look for bugs in each finished run
+// that has no review yet. `check [--task <name>]` proves the tasks. Writes to eval-runs/ here.
+// Exits 0 when every run is scored, every finished run reviewed or every task valid; 1 for an
+// interrupted or leaked session or a task that failed `check`; 2 on any other error, a full disk
+// included (one `harness-eval:` line on stderr). HARNESS_EVAL_TASKS names another task file.
 // Node built-ins only.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { checkTask } from "./eval-check.mjs";
-import { exec, git, killStrays, makeCopy, withTemp, write } from "./eval-copy.mjs";
-import { grade, unscored } from "./eval-grade.mjs";
+import { exec, git, killStrays, makeCopy, notFull, withTemp, write } from "./eval-copy.mjs";
+import { grade, patchOf, unscored } from "./eval-grade.mjs";
+import { reviewRun, summary } from "./eval-review.mjs";
 import { claudeArgs, runSession } from "./eval-session.mjs";
 
 /** @typedef {import("./eval-copy.mjs").Task} Task */
 /** @typedef {{ repo: string, model: string, caps: { usd: number, minutes: number },
  *   hide: string[], tasks: Task[] }} Config */
+
+const SETUPS = ["harness", "plain"];
 
 /**
  * The folders one `hide` entry names. `<dir>/*` is what `dir` holds now, so a session can still
@@ -34,6 +39,30 @@ function hiddenFolders(entry) {
   return existsSync(dir) ? readdirSync(dir).map((name) => join(dir, name)) : [];
 }
 
+/** What no session may read: this repo and every run hold the answers. @type {(runs: string, hide: string[]) => string[]} */
+const hiddenFrom = (runs, hide) => [
+  resolve(import.meta.dirname, ".."),
+  runs,
+  ...hide.flatMap(hiddenFolders),
+];
+
+/** @type {(runs: string, folder: string, id: string) => any} */
+const saved = (runs, folder, id) => {
+  const path = join(runs, folder, `${id}.json`);
+  return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined;
+};
+
+/**
+ * Writes a result or a review. The next command replaces one that has no score, so that one also
+ * gets a line in unscored.jsonl, which the report lists.
+ * @type {(runs: string, folder: string, id: string, result: { outcome: string }, mark?: object) => void}
+ */
+function save(runs, folder, id, result, mark) {
+  write(join(runs, folder, `${id}.json`), `${JSON.stringify(result, null, 2)}\n`);
+  if (!repeated(result.outcome)) return;
+  appendFileSync(join(runs, "unscored.jsonl"), `${JSON.stringify({ ...result, ...mark })}\n`);
+}
+
 /**
  * One setup, built and, unless the session says why not, graded.
  * @type {(runs: string, config: Config, task: Task, run: { repeat: number, setup: string, first: string }) => string}
@@ -45,31 +74,23 @@ function runOne(runs, { model, caps, hide }, task, { repeat, setup, first }) {
     const copy = join(temp, "work");
     const base = makeCopy(bare, copy, task, setup);
     const prompt = `Build slice ${task.slice} of ${task.spec}. Commit your work on this branch. There is no remote, so don't push or open a PR. Nobody can answer questions: decide and go on.`;
-    const hidden = [resolve(import.meta.dirname, ".."), runs, ...hide.flatMap(hiddenFolders)];
-    const args = claudeArgs(prompt, model, hidden, caps.usd);
-    const started = Date.now();
+    const args = claudeArgs(prompt, model, hiddenFrom(runs, hide), caps.usd);
     // Named by its start, so a repeat keeps the transcript of the run it replaces.
-    const transcript = join(runs, "transcripts", `${id}-${started}.jsonl`);
+    const transcript = join(runs, "transcripts", `${id}-${Date.now()}.jsonl`);
     const { stop, ...usage } = runSession(copy, args, transcript, caps.minutes);
-    const minutes = Math.round((Date.now() - started) / 600) / 100;
     killStrays(temp);
-    const patch = transcript.replace(/jsonl$/, "change.patch");
+    const patch = patchOf(transcript);
     const graded = stop
       ? unscored(stop)
       : grade({ bare, copy, dir: join(temp, "grade"), base, patch, task });
     const about = { task: task.name, setup, repeat, first, model, transcript };
-    const result = { ...about, ...graded, ...usage, minutes };
-    write(join(runs, "results", `${id}.json`), `${JSON.stringify(result, null, 2)}\n`);
-    // The next `run` replaces that result; the report has to list this one too.
-    if (repeated(result.outcome)) {
-      appendFileSync(join(runs, "unscored.jsonl"), `${JSON.stringify(result)}\n`);
-    }
+    save(runs, "results", id, { ...about, ...graded, ...usage });
     process.stdout.write(`${id}: ${graded.outcome}\n`);
     return graded.outcome;
   });
 }
 
-/** An outcome with no score: the next `run` repeats it. @type {(outcome: string) => boolean} */
+/** An outcome with no score: the next command repeats it. @type {(outcome: string) => boolean} */
 const repeated = (outcome) => outcome === "interrupted" || outcome === "leaked";
 
 /**
@@ -78,18 +99,41 @@ const repeated = (outcome) => outcome === "interrupted" || outcome === "leaked";
  */
 function runTask(runs, config, task, repeats) {
   for (let repeat = 1; repeat <= repeats; repeat++) {
-    const old = ["harness", "plain"].map((setup) => {
-      const path = join(runs, "results", `${task.name}-${repeat}-${setup}.json`);
-      return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined;
-    });
+    const old = SETUPS.map((setup) => saved(runs, "results", `${task.name}-${repeat}-${setup}`));
     // A coin flip picks who goes first, so neither setup always gets the fresher usage window.
     const first = old.find(Boolean)?.first ?? (Math.random() < 0.5 ? "harness" : "plain");
-    for (const setup of first === "harness" ? ["harness", "plain"] : ["plain", "harness"]) {
+    for (const setup of first === "harness" ? SETUPS : SETUPS.toReversed()) {
       const done = old[setup === "harness" ? 0 : 1]?.outcome;
       if (done && !repeated(done)) continue;
       const outcome = runOne(runs, config, task, { repeat, setup, first });
       if (repeated(outcome)) process.exitCode = 1;
       if (outcome === "interrupted") return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * The finished runs of one task that have no review. False when one was interrupted: stop there.
+ * @type {(runs: string, config: Config, task: Task, repeats: number) => boolean}
+ */
+function reviewTask(runs, { model, hide }, task, repeats) {
+  for (let repeat = 1; repeat <= repeats; repeat++) {
+    for (const setup of SETUPS) {
+      const id = `${task.name}-${repeat}-${setup}`;
+      const result = saved(runs, "results", id);
+      if (!result) process.stdout.write(`${id}: no finished run\n`);
+      // Only a graded run left a change to review.
+      if (result?.outcome !== "passed" && result?.outcome !== "failed") continue;
+      const old = saved(runs, "reviews", id);
+      // A run that was repeated has a new transcript, and needs a new review.
+      if (old?.run === basename(result.transcript) && !repeated(old.outcome)) continue;
+      const hidden = hiddenFrom(runs, hide);
+      const review = reviewRun({ runs, model, hidden, task }, result);
+      save(runs, "reviews", id, review, { review: true });
+      process.stdout.write(`${id}: ${summary(review)}\n`);
+      if (repeated(review.outcome)) process.exitCode = 1;
+      if (review.outcome === "interrupted") return false;
     }
   }
   return true;
@@ -104,9 +148,12 @@ function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options });
   const command = positionals.join(" ");
   const repeats = Number(values.repeat ?? 3);
-  const known = command === "run" || (command === "check" && !values.repeat);
+  const loop = command === "run" ? runTask : command === "review" ? reviewTask : undefined;
+  const known = loop !== undefined || (command === "check" && !values.repeat);
   if (!known || !Number.isInteger(repeats) || repeats < 1) {
-    throw new Error("usage: harness-eval check|run [--task <name>] [--repeat <n>, run only]");
+    throw new Error(
+      "usage: harness-eval check|run|review [--task <name>] [--repeat <n>, not check]",
+    );
   }
   const own = join(import.meta.dirname, "harness-eval-tasks.json");
   /** @type {Config} */
@@ -122,8 +169,8 @@ function main() {
     git(bare, "fetch", "-q", config.repo, "+refs/heads/*:refs/heads/*");
   }
   for (const task of tasks) {
-    if (command === "run") {
-      if (!runTask(runs, config, task, repeats)) return;
+    if (loop) {
+      if (!loop(runs, config, task, repeats)) return;
       continue;
     }
     let reason;
@@ -131,6 +178,7 @@ function main() {
       reason = checkTask(bare, task);
     } catch (error) {
       reason = firstLine(error);
+      notFull(reason);
     }
     if (reason) process.exitCode = 1;
     process.stdout.write(reason ? `fail ${task.name}: ${reason}\n` : `ok ${task.name}\n`);
