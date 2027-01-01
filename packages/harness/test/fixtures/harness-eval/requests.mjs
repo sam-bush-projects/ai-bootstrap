@@ -158,6 +158,8 @@ const LATER = {
   demo: [1, 1, 1, [true, false], 2.1, 0.4, 12.5],
   again: [2, 0, 0, [], 1, 0.25, 7.25],
 };
+/** The extra run: figures that would show in any total or row that counted them. @type {Did} */
+const PASSED_AGAIN = [2, 0, 0, [], 9, 0.5, 99];
 /** @typedef {{ before: { runs: string[], reviews: string[] }, now: { runs: string[], reviews?: string[] } }} Models */
 
 /**
@@ -169,37 +171,43 @@ const LATER = {
  * @param {{ runs: string[], reviews?: string[] }} models
  * @param {Record<string, Did>} tasks
  * @param {string} [finished]
+ * @param {{ tasks: Record<string, Did>, time: number }} [extra] runs that were done once more
  */
-export function byHand(at, number, commit, time, models, tasks, finished) {
+export function byHand(at, number, commit, time, models, tasks, finished, extra) {
   const about = { setup: "current", commit, version: commit, model: MODEL };
-  const runs = Object.keys(tasks).map((task) => ({
-    ...{ task, repeat: 1, arm: "current" },
-    ...{ setup: "current", commit },
+  const all = [
+    ...Object.entries(tasks).map((entry) => ({ entry, repeat: 1, at: time })),
+    ...Object.entries(extra?.tasks ?? {}).map((entry) => ({ entry, repeat: 2, at: extra?.time })),
+  ];
+  const runs = all.map(({ entry: [task], repeat }) => ({
+    ...{ task, repeat, arm: "current", setup: "current", commit },
+    ...(repeat > 1 ? { extra: true } : {}),
   }));
   const done = number !== 5;
   const url = `${issue(number).html_url}${done ? "#issuecomment-100" : ""}`;
   at.earlier(`${number}/request.json`, { ...about, url, runs, done, finished });
-  for (const [task, did] of Object.entries(tasks)) {
+  for (const { entry, repeat, at: time } of all) {
+    const [task, did] = entry;
     const [passed, failed, regressions, bugs, cost, reviewCost, minutes] = did;
-    const id = `${task}-1-current`;
+    const id = `${task}-${repeat}-current`;
     const ran = at.transcript(`${number}/transcripts/${id}-${time}.jsonl`, cost);
     const names = (/** @type {number} */ n) => Array.from({ length: n }, (_, i) => `t${i}`);
     if (cost === null) {
       const stop = { outcome: "stopped early", reason: "time cap", regressions: [] };
       const empty = { hidden: { passed: [], failed: [] }, costUsd: null, minutes };
-      const ids = { task, repeat: 1, models: [], transcript: ran };
+      const ids = { task, repeat, models: [], transcript: ran };
       at.earlier(`${number}/results/${id}.json`, { ...about, ...ids, ...stop, ...empty });
       continue;
     }
     at.earlier(`${number}/results/${id}.json`, {
-      ...{ ...about, task, repeat: 1, models: models.runs, transcript: ran },
+      ...{ ...about, task, repeat, models: models.runs, transcript: ran },
       outcome: failed ? "failed" : "passed",
       hidden: { passed: names(passed), failed: names(failed) },
       regressions: names(regressions),
       ...{ check: "passed", costUsd: cost, minutes },
     });
     at.earlier(`${number}/reviews/${id}.json`, {
-      ...{ ...about, task, repeat: 1, models: models.reviews ?? models.runs },
+      ...{ ...about, task, repeat, models: models.reviews ?? models.runs },
       ...{ run: basename(ran), outcome: "reviewed", costUsd: reviewCost },
       transcript: at.transcript(`${number}/transcripts/${id}-review-${time}.jsonl`, reviewCost),
       bugs: bugs.map((confirmed, i) => ({ title: `bug ${i}`, confirmed })),
@@ -296,7 +304,11 @@ export async function requestScenarios(root, env) {
     const today = new Date();
     const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 15).getTime();
     byHand(at, 1, before, lastMonth, models.before, EARLIER);
-    byHand(at, 5, now, today.getTime(), models.now, LATER);
+    // `demo` passed before and fails now: in a comparison it was already run once more, and passed.
+    // Its transcripts are last month's, so the month's spend does not count them.
+    const again = { tasks: { demo: PASSED_AGAIN }, time: lastMonth + 1 };
+    const extra = name === "compare" ? again : undefined;
+    byHand(at, 5, now, today.getTime(), models.now, LATER, undefined, extra);
     // A session that was paid for and saved no result.
     at.transcript(`1/transcripts/demo-1-current-${today.getTime()}.jsonl`, 6);
     return { before, now, ran: await at.pass() };

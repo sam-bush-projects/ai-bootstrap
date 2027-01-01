@@ -75,7 +75,8 @@ export function tracked(out, run) {
   }
   // A leak repeats, and only the budget bounds it.
   const crash = outcome === "interrupted" && !LIMIT.test(reason);
-  failed(crashes + (crash ? 1 : 0), reason);
+  // It can reach the public issue: one line.
+  failed(crashes + (crash ? 1 : 0), firstLine(reason));
   return true;
 }
 

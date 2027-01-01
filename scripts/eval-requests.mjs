@@ -1,6 +1,7 @@
 // `pnpm eval:requests`: one pass over the `eval-request` issues (docs/specs/harness-eval-on-request.md).
 // Takes the request it had started, or else the oldest open `Eval: main`, runs and reviews each task
 // with the harness on `main`, comments the result next to the last one and closes the issue.
+// A task that passed in the last tested version and now fails is run once more, before the result.
 // A request that doesn't fit in the month's budget is closed. A test stops, and posts what it has,
 // when the budget runs out or after three crashes in a row; closing its issue stops it too.
 // Writes to eval-runs/ here.
@@ -16,13 +17,15 @@ import { git, must, repeated, saved, write } from "./eval-copy.mjs";
 import { harnessVersion } from "./eval-current.mjs";
 import { centsLeft, estimate, fits, monthSpend, perRun } from "./eval-money.mjs";
 import { lock, silence, tooManyCrashes, tracked, waitingUntil } from "./eval-progress.mjs";
-import { mergedBetween, resultText, sideOf } from "./eval-result.mjs";
+import { comparable, mergedBetween, resultText, sideOf } from "./eval-result.mjs";
 import { dollars } from "./eval-report.mjs";
 import { reviewRun, summary } from "./eval-review.mjs";
+import { suspects } from "./eval-verdict.mjs";
 import { firstLine, hiddenFrom, needsReview, readConfig, runOne, save } from "./harness-eval.mjs";
 
 /** @typedef {import("./harness-eval.mjs").Config & { harness: string, budgetUsd?: number }} Config */
-/** @typedef {{ task: string, repeat: number, arm: string, setup: "current", commit: string }} Run */
+/** @typedef {{ task: string, repeat: number, arm: string, setup: "current", commit: string,
+ *   extra?: boolean }} Run `extra` is the second run of a task that failed. */
 /** What a request froze when it started: `request.json`.
  * @typedef {{ setup: "current", commit: string, version: string, model: string, url: string,
  *   runs: Run[], done?: boolean, finished?: string, stopped?: string }} Request `url` is the
@@ -162,6 +165,20 @@ function test(issue, out, config, { commit, version, model, runs: list }) {
   return undefined;
 }
 
+/** The second runs that are still to be added: none once any was, or with nothing to compare.
+ * @type {(requests: string, issue: number, request: Request) => Run[]} */
+function secondRuns(requests, issue, request) {
+  const last = lastDone(requests, issue);
+  if (!last || request.runs.some((run) => run.extra)) return [];
+  const now = sideOf(join(requests, String(issue)), request);
+  const before = comparable(now, sideOf(last.out, last.request));
+  if (!before) return [];
+  const failing = suspects(now.rows, before.rows, before.extra);
+  return request.runs
+    .filter((run) => failing.includes(run.task))
+    .map((run) => ({ ...run, repeat: 2, extra: true }));
+}
+
 function main() {
   const runs = resolve("eval-runs");
   // Before any `gh` call, so that two passes never act on the same issue.
@@ -252,6 +269,13 @@ function main() {
   let halted;
   try {
     halted = test(issue.number, out, config, request);
+    const more = halted ? [] : secondRuns(requests, issue.number, request);
+    if (more.length) {
+      request = { ...request, runs: [...request.runs, ...more] };
+      // Before they start, so a later pass goes on with them.
+      freeze(request);
+      halted = test(issue.number, out, config, request);
+    }
   } catch (error) {
     // The third crash in a row stops the test now, and the error is still reported.
     const crashes = tooManyCrashes(out);

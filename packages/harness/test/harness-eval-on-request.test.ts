@@ -10,6 +10,7 @@ import { limitScenarios } from "./fixtures/harness-eval/limits.mjs";
 import * as task from "./fixtures/harness-eval/repo.mjs";
 import { MODEL, requestScenarios } from "./fixtures/harness-eval/requests.mjs";
 import * as template from "./fixtures/harness-eval/template.mjs";
+import { verdictScenarios } from "./fixtures/harness-eval/verdict.mjs";
 
 const fixtures = join(import.meta.dirname, "fixtures/harness-eval");
 const current = join(repoRoot, "scripts/eval-current.mjs");
@@ -24,16 +25,17 @@ let tiny: ReturnType<typeof template.makeTemplate>;
 let requests: Awaited<ReturnType<typeof requestScenarios>>;
 type Ran = (typeof requests)["none"];
 let limits: Awaited<ReturnType<typeof limitScenarios>>;
+let verdicts: Awaited<ReturnType<typeof verdictScenarios>>;
 
-/** Calls one export of `eval-current.mjs` once per argument list, in a child with a clean env. */
-function call(name: "makeCurrent" | "harnessVersion", calls: unknown[][]): string[] {
+/** Calls one export of a script once per argument list, in a child with a clean env. */
+function call<T = string>(name: string, calls: unknown[][], script = current): T[] {
   const code = `const m = await import(process.argv[1]);
     const calls = JSON.parse(process.argv[3]);
     console.log(JSON.stringify(calls.map((args) => m[process.argv[2]](...args))));`;
-  const args = ["--input-type=module", "-e", code, current, name, JSON.stringify(calls)];
+  const args = ["--input-type=module", "-e", code, script, name, JSON.stringify(calls)];
   const ran = spawnSync(process.execPath, args, { cwd: root, env, encoding: "utf8" });
   expect(ran.status, ran.stderr).toBe(0);
-  return JSON.parse(ran.stdout) as string[];
+  return JSON.parse(ran.stdout) as T[];
 }
 
 /** The bodies of the comments on an issue, and whether it is open. */
@@ -80,8 +82,18 @@ function incomplete(ran: Ran, why: RegExp) {
   expect(body).toMatch(/^\**Incomplete/);
   expect(body).toMatch(why);
   expect(stateOf(ran, 5)).toBe("closed");
+  expect(body).not.toMatch(VERDICT);
   return body;
 }
+const VERDICT = /Worse|No clear change/;
+/** How many table rows start with `name`. */
+const rowsOf = (body: string, name: string) =>
+  body.split("\n").filter((line) => new RegExp(`^\\|\\W*${name}\\b`).test(line)).length;
+/** A `Row` of a task that passed, with `more` changed. */
+const row = (task: string, more: object = {}) => ({
+  ...{ task, hidden: [2, 2], regressions: 0, bugs: 0, cost: 1, minutes: 1, stopped: null },
+  ...more,
+});
 
 beforeAll(async () => {
   root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "eval-current-")));
@@ -94,9 +106,10 @@ beforeAll(async () => {
   env = { ...cleanEnv(), HOME: root, GIT_CONFIG_NOSYSTEM: "1", PATH: path };
   source = task.makeCurrentTask(root, env);
   tiny = template.makeTemplate(root, env);
-  [requests, limits] = await Promise.all([
+  [requests, limits, verdicts] = await Promise.all([
     requestScenarios(join(root, "requests"), env),
     limitScenarios(join(root, "limits"), env),
+    verdictScenarios(join(root, "verdicts"), env),
   ]);
 }, 300_000);
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -311,6 +324,8 @@ describe("harness-eval-on-request", () => {
     const body = result(ran, 5);
     // Issue 1 finished after issue 2. It had no `again`; this test's `demo` hit the time cap.
     expect(body).toContain("2026-11-09");
+    // AC-8: a total alone is enough. `again` has no figure before.
+    expect(body).toMatch(/^\**Worse: total minutes \(only demo\) 180 against 12\.5/);
     expect(cells(body, "demo")).toEqual([
       ...["unknown (1/2)", "unknown (1)", "unknown (1)", "unknown ($2.50)", "180 (12.5)"],
     ]);
@@ -332,11 +347,15 @@ describe("harness-eval-on-request", () => {
     for (const name of ["demo", "again"]) {
       expect(cells(first, name), name).toEqual(["2/2", "0", "0", "$2.50", minutes]);
     }
+    expect(first).not.toMatch(VERDICT);
     expect(cells(first, "Total")).toEqual(["4/4", "0", "0", "$5.00", minutes]);
 
     const { ran } = requests.differ;
     exits(ran, 0);
     const body = result(ran, 5);
+    // `demo` fails, and passed before: with nothing to compare, it is not run again.
+    expect(ran.sessions).toEqual([]);
+    expect(body).not.toMatch(VERDICT);
     expect(body).toMatch(/models?\b.*(differ|compar)|(differ|compar).*\bmodels?/i);
     expect(cells(body, "demo")).toEqual(["1/2", "1", "1", "$2.50", "12.5"]);
     expect(cells(body, "again")).toEqual(["2/2", "0", "0", "$1.25", "7.25"]);
@@ -455,5 +474,101 @@ describe("harness-eval-on-request", () => {
     exits(ran, 0);
     expect(ran.sessions, ran.detail).toHaveLength(5);
     expect(result(ran, 5)).not.toContain("Incomplete");
+  });
+
+  it("AC-8: worse() names a task that fails twice, and a total more than 50% higher", () => {
+    const [ok, bad] = [row("demo"), row("demo", { hidden: [1, 2] })];
+    const regressed = row("demo", { regressions: 1 });
+    const cut = row("demo", { hidden: null, regressions: null, stopped: "time cap" });
+    const two = (key: string, a: number | null, b: number | null) => [
+      row("demo", { [key]: a }),
+      row("again", { [key]: b }),
+    ];
+    type Case = [string, object[], object[], object[], RegExp[], object[]?];
+    const totals = ["cost", "minutes"].flatMap((key): Case[] => {
+      const says = [new RegExp(key === "cost" ? "cost" : "minutes|time", "i")];
+      return [
+        [`${key} 50% higher`, two(key, 10, 5), two(key, 5, 5), [], []],
+        [`${key} a bit more`, two(key, 10.01, 5), two(key, 5, 5), [], says],
+        // 0.01 + 0.05 is 0.060000000000000005, and 1.5 times 0.01 + 0.03 is 0.06.
+        [`${key} in floating point`, two(key, 0.01, 0.05), two(key, 0.01, 0.03), [], []],
+        [`${key} unknown now`, two(key, 10, null), two(key, 5, 100), [], says],
+        [`${key} unknown before`, two(key, 5, 100), two(key, 5, null), [], []],
+      ];
+    });
+    const cases: Case[] = [
+      ...totals,
+      ["fails once", [bad], [ok], [], []],
+      ["fails twice", [bad], [ok], [bad], [/demo/]],
+      ["passes when run again", [bad], [ok], [row("demo", { cost: 99, minutes: 99 })], []],
+      ["failed before", [bad], [bad], [bad], []],
+      ["failed once before", [bad], [bad], [bad], [/demo/], [ok]],
+      ["failed twice before", [bad], [bad], [bad], [], [bad]],
+      ["stopped early twice", [cut], [ok], [cut], [/demo/]],
+      ["regressions", [regressed], [ok], [regressed], [/demo/]],
+      ["PR: both fail", [bad, bad], [ok, ok], [], [/demo/]],
+      ["PR: one passes", [bad, ok], [ok, ok], [], []],
+      ["PR: one failed before", [bad, bad], [ok, bad], [], []],
+    ];
+    const verdict = join(repoRoot, "scripts/eval-verdict.mjs");
+    const calls = cases.map(([, now, before, extra, , retried]) => [
+      now,
+      before,
+      extra,
+      retried ?? [],
+    ]);
+    const got = call<string[]>("worse", calls, verdict);
+    expect(got.map((reasons, i) => [cases[i]?.[0], reasons])).toEqual(
+      cases.map(([what, , , , says]) => [what, says.map((s): unknown => expect.stringMatching(s))]),
+    );
+  });
+
+  it("AC-8: a task that passed before and fails twice makes the result start with Worse", () => {
+    const ran = verdicts.worse;
+    exits(ran, 0);
+    expect(ran.sessions.map((s) => s.review)).toEqual([false, true, false, true, false, true]);
+    const runs = [ran.results(5), ran.reviews(5)].map((all) => all.map((r) => [r.task, r.repeat]));
+    const want = [["again", 1], ["demo", 1], ["demo", 2]]; // prettier-ignore
+    expect(runs[0]).toEqual(want);
+    // The wrong change is graded as failed both times, and each run is reviewed.
+    expect(runs[1]).toEqual(want);
+    const body = result(ran, 5);
+    expect(body).toMatch(/^\**Worse\b.*demo/);
+    expect([rowsOf(body, "demo"), rowsOf(body, "again")]).toEqual([1, 1]);
+    expect(cells(body, "demo")?.slice(0, 4)).toEqual(["0/2 (2/2)", "0 (0)", "0 (0)", "$2.50 ($3.50)"]); // prettier-ignore
+    expect(cells(body, "Total")?.[3]).toBe("$5.00 ($7.00)");
+    expect(stateOf(ran, 5)).toBe("closed");
+    // The first test has nothing to compare with: no extra run, and no verdict.
+    const { first } = verdicts;
+    exits(first, 0);
+    expect(first.sessions).toHaveLength(4);
+    expect(result(first, 5)).not.toMatch(VERDICT);
+  });
+
+  it("AC-8: a task that fails once and then passes is no change for the worse", () => {
+    const { ran, next } = verdicts.luck;
+    exits(ran, 0);
+    expect(ran.sessions).toHaveLength(6);
+    const body = result(ran, 5);
+    expect(body).toMatch(/^\**No clear change for the worse/);
+    expect(body).toMatch(/^(?=.*\bdemo\b)(?=.*fail)(?=.*pass).*$/im);
+    expect(cells(body, "demo")?.[0]).toBe("0/2 (2/2)");
+    // The next version compares with the first runs, not with the extra one.
+    exits(next, 0);
+    expect(next.sessions).toHaveLength(10);
+    const later = result(next, 6);
+    expect([rowsOf(later, "demo"), rowsOf(later, "again")]).toEqual([1, 1]);
+    expect(cells(later, "demo")?.[0]).toBe("2/2 (0/2)");
+    expect(cells(later, "Total")?.[3]).toBe("$5.00 ($5.00)");
+  });
+
+  it("AC-8: an interrupted extra run is the only one repeated", () => {
+    const { failed, ran } = verdicts.limited;
+    exits(failed, 1);
+    expect([failed.sessions.length, stateOf(failed, 5)], failed.detail).toEqual([5, "open"]);
+    expect(resultsOn(failed, 5)).toEqual([]);
+    exits(ran, 0);
+    expect(ran.sessions.map((s) => s.review).slice(4)).toEqual([false, false, true]);
+    expect(result(ran, 5)).toMatch(/^\**Worse\b.*demo/);
   });
 });
