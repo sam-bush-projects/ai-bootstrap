@@ -68,23 +68,15 @@ function collect(runs, tasks) {
 }
 
 /**
- * The paid sessions with no score: those unscored.jsonl lists, reviews of a run that has since
- * stopped early, and transcripts that nothing names (grading failed, or a result was set aside).
+ * The paid sessions the report does not score: those unscored.jsonl lists, and every other
+ * transcript (its grading failed, or its result was set aside or replaced).
  * @type {(runs: string, all: ReturnType<typeof collect>["all"]) => { id: string, outcome: string, reason: string, costUsd: number | null }[]}
  */
 function unscoredIn(runs, all) {
   const file = join(runs, "unscored.jsonl");
   const lines = existsSync(file) ? parse(readFileSync(file, "utf8")) : [];
-  const files = ["results", "reviews"].flatMap((folder) =>
-    namesIn(join(runs, folder)).map((name) => saved(runs, folder, name.replace(/\.json$/, ""))),
-  );
-  const named = new Set([...lines, ...files].map((s) => basename(s.transcript)));
-  const stale = all.flatMap(({ id, result }) => {
-    const old = result.outcome === "stopped early" ? saved(runs, "reviews", id) : undefined;
-    return old && !repeated(old.outcome)
-      ? [{ ...old, id: `${id} review`, reason: "of a replaced run" }]
-      : [];
-  });
+  const scored = all.flatMap(({ result, review }) => (review ? [result, review] : [result]));
+  const named = new Set([...lines, ...scored].map((s) => basename(s.transcript)));
   const transcripts = join(runs, "transcripts");
   const orphans = namesIn(transcripts)
     .filter((name) => name.endsWith(".jsonl") && !named.has(name))
@@ -92,14 +84,13 @@ function unscoredIn(runs, all) {
       const events = parse(readFileSync(join(transcripts, name), "utf8"));
       const costUsd = events.findLast((e) => e.type === "result")?.total_cost_usd ?? null;
       const id = name.replace(/(-review)?-\d+\.jsonl$/, (_, review) => (review ? " review" : ""));
-      return { id, outcome: "no saved result", reason: name, costUsd };
+      return { id, outcome: "not in the results", reason: name, costUsd };
     });
   return [
     ...lines.map((l) => ({
       ...l,
       id: `${l.task}-${l.repeat}-${l.setup}${l.review ? " review" : ""}`,
     })),
-    ...stale,
     ...orphans,
   ];
 }
@@ -115,14 +106,20 @@ function recommend(runs) {
   return "Go on: a graded run failed a hidden test, and no more than half the runs stopped early.";
 }
 
-/** @type {(all: ReturnType<typeof collect>["all"]) => { passed: string, regressions: number, bugs: number }} */
-const score = (all) => ({
-  passed: `${all.filter((r) => r.result.outcome === "passed").length}/${all.length}`,
-  regressions: sum(all.map((r) => r.result.regressions.length)),
-  bugs: sum(
-    all.map((r) => r.review?.bugs.filter((/** @type {any} */ b) => b.confirmed).length ?? 0),
-  ),
-});
+/** @type {(all: ReturnType<typeof collect>["all"]) => { passed: string, regressions: number, bugs: string, unconfirmed: number }} */
+function score(all) {
+  const reviews = all.flatMap(({ review }) => (review?.outcome === "reviewed" ? [review] : []));
+  const bugs = reviews.flatMap((r) => r.bugs);
+  const confirmed = bugs.filter((b) => b.confirmed).length;
+  // No review is not the same as no bugs.
+  const left = all.length - reviews.length;
+  return {
+    passed: `${all.filter((r) => r.result.outcome === "passed").length}/${all.length}`,
+    regressions: sum(all.map((r) => r.result.regressions.length)),
+    bugs: left ? `${confirmed} (${left} not reviewed)` : `${confirmed}`,
+    unconfirmed: bugs.length - confirmed,
+  };
+}
 
 /** Writes docs/evals/<date>-pilot.md here, or names what is missing and exits 1. @type {(runs: string, tasks: string[]) => void} */
 export function report(runs, tasks) {
@@ -150,12 +147,11 @@ export function report(runs, tasks) {
   );
   const totals = SETUPS.map((setup) => {
     const some = all.filter((r) => r.setup === setup);
-    const { passed, regressions, bugs } = score(some);
+    const { passed, regressions, bugs, unconfirmed } = score(some);
     const mine = some.map((r) => r.result);
-    const listed = some.flatMap((r) => r.review?.bugs ?? []);
     const checked = mine.filter((r) => r.check === "passed").length;
     return [
-      ...[setup, passed, regressions, bugs, listed.length - bugs, `${checked}/${mine.length}`],
+      ...[setup, passed, regressions, bugs, unconfirmed, `${checked}/${mine.length}`],
       known(
         mine.map((r) => r.costUsd),
         sum,
@@ -240,5 +236,5 @@ export function report(runs, tasks) {
   ];
   const path = `docs/evals/${date}-pilot.md`;
   write(resolve(path), `${parts.map((lines) => lines.join("\n")).join("\n\n")}\n`);
-  process.stdout.write(`wrote ${path}\n`);
+  process.stdout.write(`wrote ${path} (run pnpm format before you commit it)\n`);
 }

@@ -606,10 +606,10 @@ describe("harness-eval", () => {
     const rows = reportOf(ran.report.full).rows("Results");
     const minutes = rows.map((row) => row.with(6, String(Number.parseFloat(row[6] ?? ""))));
     expect(minutes.sort()).toEqual([
-      ["again", "harness", "2/3", "0", "0", without("3.00"), "12"],
-      ["again", "plain", "2/3", "0", "0", "$1.10", "4"],
+      ["again", "harness", "2/3", "0", "0 (1 not reviewed)", without("3.00"), "12"],
+      ["again", "plain", "2/3", "0", "0 (1 not reviewed)", "$1.10", "4"],
       ["demo", "harness", "2/3", "2", "3", "$4.00", "25"],
-      ["demo", "plain", "1/3", "1", "1", "$1.00", "5"],
+      ["demo", "plain", "1/3", "1", "1 (1 not reviewed)", "$1.00", "5"],
     ]);
   });
 
@@ -621,11 +621,11 @@ describe("harness-eval", () => {
         .with(8, String(Number.parseInt(row[8] ?? "", 10))),
     );
     expect(totals.sort()).toEqual([
-      ["harness", "4/6", "2", "3", "1", "4/6", without("21.00"), "277", "4"],
-      ["plain", "3/6", "1", "1", "3", "5/6", "$34.90", "70", "5"],
+      ["harness", "4/6", "2", "3 (1 not reviewed)", "1", "4/6", without("21.00"), "277", "4"],
+      ["plain", "3/6", "1", "1 (2 not reviewed)", "3", "5/6", "$34.90", "70", "5"],
     ]);
     const money = section("Cost").flatMap((l) => l.match(/\$\d+\.\d\d/)?.[0] ?? []);
-    expect(money).toEqual(["$55.90", "$8.10", "$1.43", "$65.43"]);
+    expect(money).toEqual(["$55.90", "$8.10", "$1.48", "$65.48"]);
   });
 
   it("AC-8: guesses right n of m, confirmed bug titles on one line and no unconfirmed ones", () => {
@@ -645,7 +645,7 @@ describe("harness-eval", () => {
 
   it("AC-8: lists every interrupted, leaked, stopped and unnamed session with its cost", () => {
     const listed = reportOf(ran.report.full).section("Interrupted and stopped");
-    expect(listed).toHaveLength(8);
+    expect(listed).toHaveLength(9);
     for (const line of [
       /^- demo-1-harness\b.*: interrupted, claude failed: usage limit second .*line, \$0\.11$/,
       /^- demo-2-plain\b.*: leaked, an answer from GitHub, \$0\.33$/,
@@ -655,6 +655,7 @@ describe("harness-eval", () => {
       /^- again-2-plain\b.*: stopped early, cost cap, \$5\.00$/,
       /^- again-2-harness\b.*\$0\.77$/,
       /^- again-3-plain\b(?!.*\$\d)/,
+      /^- demo-4-plain\b.*\$0\.05$/,
     ]) {
       expect(
         listed.filter((l) => line.test(l)),

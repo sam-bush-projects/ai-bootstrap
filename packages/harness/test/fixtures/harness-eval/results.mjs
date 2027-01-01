@@ -113,6 +113,8 @@ function fullSet(work) {
     ["again-3-plain", ["failed", 1.1, 6], [0.1, "plain", [], 1]],
   ];
   for (const [id, run, review] of runs) save(work, id, run, review);
+  // A fourth repeat is not part of the pilot, but it was paid for.
+  save(work, "demo-4-plain", ["passed", 0.05, 1]);
 
   const unscored = [
     ["demo-1-harness", "interrupted", "claude failed: usage limit\nsecond | line", 0.11],
