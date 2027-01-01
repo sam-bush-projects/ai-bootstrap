@@ -63,7 +63,7 @@ None open.
 - 2026-12-09 (implementation): TypeScript is pinned to 6.0.3, not 7.x, because typescript-eslint 8.75 supports `>=4.8.4 <6.1.0`.
 - 2026-12-09 (implementation): `docs/harness-bootstrap-prompt.md` is excluded from Prettier, so the original brief stays verbatim.
 - 2026-12-26: Node 26 replaces Node 22, to match job-alerts, Portfolio and chin-up. Node 26 is the active LTS until 2027-10-20; Node 22 support ends 2027-04-30 ([schedule](https://github.com/nodejs/Release)). No criterion changes. CI still gets pnpm through `corepack enable`, which Node 25 and later do not ship, so it relies on the runner image's own copy.
-- 2027-01-01: pnpm 12 replaces pnpm 10, with the other outdated pins (Sam, in the project thread). TypeScript stays at 6.0.3: typescript-eslint 8.79 still needs `<6.1.0`. pnpm 11 and later read only registry and auth settings from `.npmrc`, so `saveExact` and `engineStrict` move to `pnpm-workspace.yaml` and `.npmrc` goes. CI installs the `packageManager` version with `npm install -g`, in place of `corepack enable`. No criterion changes.
+- 2027-01-01: pnpm 12 replaces pnpm 10, with the other outdated pins: ESLint, typescript-eslint, Prettier, globals, and `actions/setup-node` v7 in every workflow (Sam, in the project thread). TypeScript stays at 6.0.3: typescript-eslint 8.79 still needs `<6.1.0`. pnpm 11 and later read only registry and auth settings from `.npmrc`, so `saveExact` and `engineStrict` move to `pnpm-workspace.yaml` and `.npmrc` goes. CI installs the `packageManager` version with `npm install -g`, in place of `corepack enable`. No criterion changes.
 
 ## Dependencies
 
