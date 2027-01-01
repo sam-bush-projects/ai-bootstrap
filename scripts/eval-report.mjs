@@ -15,13 +15,13 @@ const oneLine = (text) => String(text).replace(/\s+/g, " ").trim();
 const row = (cells) =>
   `| ${cells.map((c) => String(c).replaceAll("\\", "\\\\").replaceAll("|", "\\|")).join(" | ")} |`;
 /** @type {(heads: string[], rows: unknown[][]) => string[]} */
-const table = (heads, rows) => [row(heads), row(heads.map(() => "---")), ...rows.map(row)];
+export const table = (heads, rows) => [row(heads), row(heads.map(() => "---")), ...rows.map(row)];
 /** @type {(n: number) => string} */
-const dollars = (n) => `$${n.toFixed(2)}`;
+export const dollars = (n) => `$${n.toFixed(2)}`;
 /** @type {(n: number) => string} */
-const number = (n) => String(Number(n.toFixed(2)));
+export const number = (n) => String(Number(n.toFixed(2)));
 /** @type {(values: number[]) => number} */
-const sum = (values) => values.reduce((a, b) => a + b, 0);
+export const sum = (values) => values.reduce((a, b) => a + b, 0);
 /** @type {(values: number[]) => number} */
 const median = (values) => {
   const sorted = values.toSorted((a, b) => a - b);
@@ -30,9 +30,14 @@ const median = (values) => {
     (2 - (sorted.length % 2))
   );
 };
-/** `of` the known values, saying how many were left out. @type {(values: (number | null)[], of: (known: number[]) => number, format: (n: number) => string) => string} */
-function known(values, of, format) {
-  const some = values.filter((v) => v !== null);
+/** `of` the known values, saying how many were left out.
+ * @template T
+ * @param {(T | null)[]} values
+ * @param {(known: T[]) => T} of
+ * @param {(value: T) => string} format
+ */
+export function known(values, of, format) {
+  const some = /** @type {T[]} */ (values.filter((v) => v !== null));
   const left = values.length - some.length;
   const shown = some.length > 0 || left === 0 ? format(of(some)) : "none";
   return left ? `${shown} (${left} unknown)` : shown;

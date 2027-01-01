@@ -1,7 +1,8 @@
 // What requested eval runs cost (docs/specs/harness-eval-on-request.md). Node built-ins only.
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { repeated, saved } from "./eval-copy.mjs";
+import { parse } from "./eval-session.mjs";
 
 // Dollars per run until five runs of that kind are finished: the pilot's averages, review included.
 const START = { current: 4, plain: 2 };
@@ -41,4 +42,27 @@ export function estimate(requests, runs) {
   /** @type {{ current?: number, plain?: number }} */
   const each = {};
   return runs.reduce((sum, { setup }) => sum + (each[setup] ??= perRun(requests, setup)), 0);
+}
+
+/**
+ * What the sessions that started in `now`'s month cost, by the machine's time zone: every
+ * request's transcripts, also of runs that saved no result. `unknown` counts those with no figure.
+ * @type {(requests: string, now?: Date) => { usd: number, unknown: number }}
+ */
+export function monthSpend(requests, now = new Date()) {
+  const month = (/** @type {Date} */ d) => `${d.getFullYear()}-${d.getMonth()}`;
+  const spend = { usd: 0, unknown: 0 };
+  for (const folder of existsSync(requests) ? readdirSync(requests) : []) {
+    const dir = join(requests, folder, "transcripts");
+    for (const name of existsSync(dir) ? readdirSync(dir) : []) {
+      // Named by its start.
+      const time = /-(\d+)\.jsonl$/.exec(name)?.[1];
+      if (!time || month(new Date(Number(time))) !== month(now)) continue;
+      const events = parse(readFileSync(join(dir, name), "utf8"));
+      const usd = events.findLast((e) => e.type === "result")?.total_cost_usd;
+      if (typeof usd === "number") spend.usd += usd;
+      else spend.unknown++;
+    }
+  }
+  return spend;
 }

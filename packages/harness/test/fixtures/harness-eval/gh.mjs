@@ -5,7 +5,8 @@ import { join } from "node:path";
 /** @typedef {{ number: number, title: string, state: string, labels: { name: string }[],
  *   created_at: string, html_url: string, pull_request?: object }} Issue */
 /** @typedef {{ id: number, body: string, html_url: string, user: { login: string } }} Comment */
-/** @typedef {{ login: string, issues: Issue[], comments: Record<string, Comment[]> }} State */
+/** @typedef {{ login: string, issues: Issue[], comments: Record<string, Comment[]>,
+ *   failResult?: "before" | "after" }} State */
 
 const [dir = "", ...args] = process.argv.slice(2);
 appendFileSync(join(dir, "gh.jsonl"), `${JSON.stringify(args)}\n`);
@@ -74,7 +75,16 @@ else if (!issue && method === "GET") {
   const list = (state.comments[issue.number] ??= []);
   const id = issue.number * 100 + list.length;
   const html_url = `${issue.html_url}#issuecomment-${id}`;
-  list.push({ id, body: fields.body, html_url, user: { login: state.login } });
+  // Once: the POST of a result, which has a table, fails before or after GitHub keeps it.
+  const failing = /\|\s*:?-{3}/.test(fields.body) ? state.failResult : undefined;
+  if (failing) delete state.failResult;
+  if (failing !== "before") {
+    list.push({ id, body: fields.body, html_url, user: { login: state.login } });
+  }
+  if (failing) {
+    writeFileSync(file, JSON.stringify(state));
+    fail("gh: Bad Gateway (HTTP 502)");
+  }
   answer(list.at(-1));
 } else if (issue && !comments && method === "GET") answer(issue);
 else if (issue && !comments && method === "PATCH") {

@@ -1,7 +1,7 @@
 // Scenarios of `scripts/eval-requests.mjs`, run as a child with the fakes. See README.md.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { lines, project } from "./project.mjs";
 import { makeTaskFile } from "./repo.mjs";
 import { makeTemplateRepo } from "./template.mjs";
@@ -36,10 +36,10 @@ export const issue = (number, more = {}) => ({
 function scenario(root, env, task, name, issues, steps) {
   const template = makeTemplateRepo(join(root, name), "template", env);
   const first = template.commit("v1");
-  /** Commits a file on the template's `main`. @type {(path: string) => string} */
-  const move = (path) => {
-    template.write(path, "moved\n");
-    return template.commit("moved");
+  /** Commits a file on the template's `main`. @type {(path: string, message?: string) => string} */
+  const move = (path, message = "moved") => {
+    template.write(path, `${message}\n`);
+    return template.commit(message);
   };
   const tasks = [task, { ...task, name: "again" }];
   const file = join(root, name, "tasks.json");
@@ -66,10 +66,12 @@ function scenario(root, env, task, name, issues, steps) {
   const stateFile = join(fake, "state.json");
   writeFileSync(stateFile, JSON.stringify(start));
   const state = () => /** @type {State} */ (JSON.parse(readFileSync(stateFile, "utf8")));
-  const open = (/** @type {number} */ number) => {
+  const edit = (/** @type {(now: State) => void} */ change) => {
     const now = state();
-    writeFileSync(stateFile, JSON.stringify({ ...now, issues: [...now.issues, issue(number)] }));
+    change(now);
+    writeFileSync(stateFile, JSON.stringify(now));
   };
+  const open = (/** @type {number} */ number) => edit((now) => now.issues.push(issue(number)));
   const requests = join(work, "eval-runs/requests");
   /** @type {(folder: string) => Saved[]} */
   const saved = (folder) => {
@@ -82,6 +84,13 @@ function scenario(root, env, task, name, issues, steps) {
   const earlier = (path, data) => {
     mkdirSync(dirname(join(requests, path)), { recursive: true });
     writeFileSync(join(requests, path), `${JSON.stringify(data, null, 2)}\n`);
+  };
+  /** A transcript of an earlier session, with what it cost. @type {(path: string, usd: number | null) => string} */
+  const transcript = (path, usd) => {
+    mkdirSync(dirname(join(requests, path)), { recursive: true });
+    const result = { type: "result", subtype: "success", total_cost_usd: usd };
+    writeFileSync(join(requests, path), usd === null ? "" : `${JSON.stringify(result)}\n`);
+    return join(requests, path);
   };
   /** One `node scripts/eval-requests.mjs`, and what is there after it. */
   const pass = () => {
@@ -118,7 +127,69 @@ function scenario(root, env, task, name, issues, steps) {
       reviews: (number) => now.get(`${number}/reviews`) ?? [],
     };
   };
-  return { first, move, pass, open, setModel, earlier };
+  return { first, move, pass, open, edit, setModel, earlier, transcript };
+}
+
+/** What one task did: hidden tests passed and failed, regressions, each bug's `confirmed`, cost of
+ * the run and of its review, minutes. With no cost, the time cap stopped the run.
+ * @typedef {[number, number, number, boolean[], number | null, number, number]} Did */
+/** @type {Record<string, Did>} */
+const EARLIER = {
+  demo: [2, 0, 0, [], 3, 0.5, 10],
+  again: [0, 2, 2, [true], 1.5, 0.25, 8],
+};
+/** @type {Record<string, Did>} */
+const LATER = {
+  demo: [1, 1, 1, [true, false], 2.1, 0.4, 12.5],
+  again: [2, 0, 0, [], 1, 0.25, 7.25],
+};
+/** @typedef {{ before: { runs: string[], reviews: string[] }, now: { runs: string[], reviews?: string[] } }} Models */
+
+/**
+ * One request's folder as the pass saves it. Issue 5 is still unfinished, the others are done.
+ * @param {ReturnType<typeof scenario>} at
+ * @param {number} number
+ * @param {string} commit
+ * @param {number} time of its sessions
+ * @param {{ runs: string[], reviews?: string[] }} models
+ * @param {Record<string, Did>} tasks
+ * @param {string} [finished]
+ */
+function byHand(at, number, commit, time, models, tasks, finished) {
+  const about = { setup: "current", commit, version: commit, model: MODEL };
+  const runs = Object.keys(tasks).map((task) => ({
+    ...{ task, repeat: 1, arm: "current" },
+    ...{ setup: "current", commit },
+  }));
+  const done = number !== 5;
+  const url = `${issue(number).html_url}${done ? "#issuecomment-100" : ""}`;
+  at.earlier(`${number}/request.json`, { ...about, url, runs, done, finished });
+  for (const [task, did] of Object.entries(tasks)) {
+    const [passed, failed, regressions, bugs, cost, reviewCost, minutes] = did;
+    const id = `${task}-1-current`;
+    const ran = at.transcript(`${number}/transcripts/${id}-${time}.jsonl`, cost);
+    const names = (/** @type {number} */ n) => Array.from({ length: n }, (_, i) => `t${i}`);
+    if (cost === null) {
+      const stop = { outcome: "stopped early", reason: "time cap", regressions: [] };
+      const empty = { hidden: { passed: [], failed: [] }, costUsd: null, minutes };
+      const ids = { task, repeat: 1, models: [], transcript: ran };
+      at.earlier(`${number}/results/${id}.json`, { ...about, ...ids, ...stop, ...empty });
+      continue;
+    }
+    at.earlier(`${number}/results/${id}.json`, {
+      ...{ ...about, task, repeat: 1, models: models.runs, transcript: ran },
+      outcome: failed ? "failed" : "passed",
+      hidden: { passed: names(passed), failed: names(failed) },
+      regressions: names(regressions),
+      ...{ check: "passed", costUsd: cost, minutes },
+    });
+    at.earlier(`${number}/reviews/${id}.json`, {
+      ...{ ...about, task, repeat: 1, models: models.reviews ?? models.runs },
+      ...{ run: basename(ran), outcome: "reviewed", costUsd: reviewCost },
+      transcript: at.transcript(`${number}/transcripts/${id}-review-${time}.jsonl`, reviewCost),
+      bugs: bugs.map((confirmed, i) => ({ title: `bug ${i}`, confirmed })),
+    });
+  }
 }
 
 /**
@@ -190,12 +261,78 @@ export async function requestScenarios(root, env) {
     return at.pass();
   };
 
-  const [ran, moved, none, five, fewer] = await Promise.all([
+  /** Both sides of a comparison, by hand: the pass has no session left to start, only to post. */
+  const compare = async (/** @type {string} */ name, /** @type {Models} */ models) => {
+    const at = make(name, [issue(1, { state: "closed" }), issue(5)]);
+    const rule = ".claude/rules/a.md";
+    const before = at.move(rule, "feat: before (#10)");
+    at.move(rule, "feat: one (#12)");
+    const now = at.move(rule, "feat: two (#13)");
+    at.move(rule, "feat: after (#14)");
+    const today = new Date();
+    const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 15).getTime();
+    byHand(at, 1, before, lastMonth, models.before, EARLIER);
+    byHand(at, 5, now, today.getTime(), models.now, LATER);
+    // A session that was paid for and saved no result.
+    at.transcript(`1/transcripts/demo-1-current-${today.getTime()}.jsonl`, 6);
+    return { before, now, ran: await at.pass() };
+  };
+  /** Issue 1 finished after issue 2, and lacks a task. A run of issue 5 was stopped. */
+  const gaps = async () => {
+    const closed = { state: "closed" };
+    const at = make("gaps", [issue(1, closed), issue(2, closed), issue(5)]);
+    const commits = ["a", "b", "c"].map((name) => at.move(".claude/rules/a.md", name));
+    const [older = "", newer = "", now = ""] = commits;
+    const [time, models] = [Date.now(), { runs: ["claude-opus-5-6"] }];
+    const { demo, again } = LATER;
+    if (!demo || !again) throw new Error("two tasks");
+    byHand(at, 2, older, time, models, EARLIER, "2026-11-05T12:00:00.000Z");
+    byHand(at, 1, newer, time, models, { demo }, "2026-11-09T12:00:00.000Z");
+    byHand(at, 5, now, time, models, { demo: [0, 0, 0, [], null, 0, 180], again });
+    return at.pass();
+  };
+  /** The POST of the result fails once, before or after GitHub has the comment. */
+  const once = async () => {
+    const [after, before] = /** @type {const} */ (["after", "before"]).map((when) => {
+      const at = make(`once-${when}`, [issue(5)], four);
+      at.edit((state) => (state.failResult = when));
+      return at;
+    });
+    if (!after || !before) throw new Error("two scenarios");
+    const [failedAfter, failedBefore] = await Promise.all([after.pass(), before.pass()]);
+    // A stranger's copy of the result, with whatever marker it hides.
+    const body = failedAfter.state.comments[5]?.at(-1)?.body ?? "";
+    const user = { login: "stranger" };
+    before.edit((state) => {
+      (state.comments[5] ??= []).push({ id: 1, body, html_url: "", user });
+    });
+    const [ranAfter, ranBefore] = await Promise.all([after.pass(), before.pass()]);
+    after.open(6);
+    return {
+      after: { failed: failedAfter, ran: ranAfter, next: await after.pass() },
+      before: { failed: failedBefore, ran: ranBefore },
+    };
+  };
+
+  const [opus, sonnet] = ["claude-opus-5-6", "claude-sonnet-5-6"];
+  const haiku = "claude-haiku-4-5-20251001";
+  // Sonnet only before and Haiku only now: Opus, which both used, is the same.
+  const same = { before: { runs: [opus], reviews: [sonnet] }, now: { runs: [opus, haiku] } };
+  // Sonnet has another version, which only the earlier side's reviews show.
+  const other = {
+    before: { runs: [opus], reviews: ["claude-sonnet-5-5"] },
+    now: { runs: [opus, sonnet] },
+  };
+  const [ran, moved, none, five, fewer, compared, differ, posted, gappy] = await Promise.all([
     main(),
     moving(),
     idle(),
     estimate("five", "passed"),
     estimate("fewer", "interrupted"),
+    compare("compare", same),
+    compare("differ", other),
+    once(),
+    gaps(),
   ]);
-  return { main: ran, moved, none, five, fewer };
+  return { main: ran, moved, none, five, fewer, compared, differ, once: posted, gaps: gappy };
 }
