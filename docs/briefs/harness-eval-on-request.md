@@ -1,6 +1,6 @@
 ---
-status: draft # draft | agreed
-agreed-date:
+status: agreed # draft | agreed
+agreed-date: 2026-12-31
 ---
 
 # harness-eval-on-request: measure the current harness when the maintainer says so
@@ -43,15 +43,13 @@ Answered by the maintainer on 2026-12-31.
 
 - Tests run only when the maintainer says so, not on a schedule. This replaced an earlier answer, weekly.
 - Compare the new harness with the previous version, because that shows what the changes did. "No harness" is an occasional check.
-- Pay with the plan's monthly API credits, through an API key.
+- Pay with the monthly API credits of the maintainer's Max or Ultra plan, through an API key.
 - A bad result is reported and never blocks a merge, because a few runs can be unlucky.
 - Build it after the pilot's blind review and report (`harness-eval` slice 3).
 
 ## Assumptions
 
-Not confirmed by the person.
-
-- The plan is Max or Ultra, which have the monthly credits.
+None left.
 
 ## Specs to write
 
