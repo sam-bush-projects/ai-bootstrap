@@ -101,5 +101,6 @@ export function project(root, name, env, taskFile, steps = []) {
   const run = (repeat = 1, /** @type {number | undefined} */ random = undefined) =>
     cli(["run", "--task", "demo", "--repeat", String(repeat)], random);
   const review = () => cli(["review", "--task", "demo", "--repeat", "1"]);
-  return { work: String(work), fake: String(fake), cli, run, review, sessions, result, nth };
+  const paths = { work: String(work), fake: String(fake), bin: String(bin), env: childEnv };
+  return { ...paths, cli, run, review, sessions, result, nth };
 }

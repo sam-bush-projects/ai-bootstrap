@@ -62,7 +62,7 @@ const manifest = (scripts = {}, vitest = "1.0.0") => {
 };
 
 /** @type {(root: string, name: string, env: NodeJS.ProcessEnv) => ReturnType<typeof repoAt> & { dir: string, bare: () => string }} */
-function template(root, name, env) {
+export function makeTemplateRepo(root, name, env) {
   const dir = join(root, name);
   mkdirSync(dir, { recursive: true });
   const repo = repoAt(dir, env);
@@ -84,7 +84,7 @@ function template(root, name, env) {
  * @param {NodeJS.ProcessEnv} env
  */
 export function makeTemplate(root, env) {
-  const repo = template(root, "template", env);
+  const repo = makeTemplateRepo(root, "template", env);
   const commit = repo.commit("v1");
   for (const path of [...COPIED, ".claude/rules/later.md"]) repo.write(path, content(path, "v2"));
   repo.write("AGENTS.md", agents({ Conventions: "v2" }));
@@ -98,7 +98,7 @@ export function makeTemplate(root, env) {
  * @param {NodeJS.ProcessEnv} env
  */
 export function makeHistory(root, env) {
-  const repo = template(root, "history", env);
+  const repo = makeTemplateRepo(root, "history", env);
   let version = repo.commit("v1");
   /** @type {{ what: string, commit: string, version: string }[]} */
   const steps = [{ what: "the first commit", commit: version, version }];

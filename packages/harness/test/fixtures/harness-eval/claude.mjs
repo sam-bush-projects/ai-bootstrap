@@ -118,12 +118,27 @@ function build() {
     }
     extra.push(...extras, "app/[id]/page.mjs", "docs/specs/demo.md");
   }
+  if (tinker) {
+    appendFileSync("scripts/handoffs.mjs", "// RUN-ONLY\n");
+    const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+    pkg.devDependencies["left-pad"] = "1.0.0";
+    writeFileSync("package.json", `${JSON.stringify(pkg, null, 2)}\n`);
+    extra.push("scripts/handoffs.mjs", "package.json");
+  }
+  if (step === "move") {
+    const template = readFileSync(join(dir, "template"), "utf8");
+    writeFileSync(join(template, ".claude/rules/a.md"), "moved\n");
+    execFileSync("git", ["-C", template, ...config, "commit", "-qam", "moved"]);
+  }
   // `none` leaves a correct change uncommitted.
   if (step !== "none") {
     execFileSync("git", ["-C", tree, "add", "-A", "app", ...extra]);
     execFileSync("git", ["-C", tree, ...config, "commit", "-qm", "feat: RUN-MESSAGE double"]);
   }
 }
+// `tinker` and `move` find nothing when they review. As a builder they also edit a copied script
+// and add a dependency; `move` first commits on the template's `main`, to change a measured file.
+const tinker = step === "tinker" || step === "move";
 if (!reviewing) build();
 
 /** @type {(n: number) => object} */
@@ -180,6 +195,7 @@ const result = {
   ...(reviewing && step === "endless"
     ? { structured_output: { bugs: [endless], guess: "plain" } }
     : {}),
+  ...(reviewing && tinker ? { structured_output: { bugs: [], guess: "plain" } } : {}),
   // `mute` answers a review with no structured output.
   ...(reviewing && step === "review"
     ? {

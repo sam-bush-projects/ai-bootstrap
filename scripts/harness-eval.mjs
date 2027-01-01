@@ -13,6 +13,7 @@ import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { checkTask } from "./eval-check.mjs";
+import { makeCurrent, plainPatch } from "./eval-current.mjs";
 import { exec, git, killStrays, makeCopy, notFull, withTemp, write } from "./eval-copy.mjs";
 import { repeated, saved, SETUPS } from "./eval-copy.mjs";
 import { grade, patchOf, unscored } from "./eval-grade.mjs";
@@ -43,7 +44,7 @@ function hiddenFolders(entry) {
 }
 
 /** What no session may read: this repo and every run hold the answers. @type {(runs: string, hide: string[]) => string[]} */
-const hiddenFrom = (runs, hide) => [
+export const hiddenFrom = (runs, hide) => [
   resolve(import.meta.dirname, ".."),
   runs,
   ...hide.flatMap(hiddenFolders),
@@ -54,34 +55,45 @@ const hiddenFrom = (runs, hide) => [
  * gets a line in unscored.jsonl, which the report lists.
  * @type {(runs: string, folder: string, id: string, result: { outcome: string }, mark?: object) => void}
  */
-function save(runs, folder, id, result, mark) {
+export function save(runs, folder, id, result, mark) {
   write(join(runs, folder, `${id}.json`), `${JSON.stringify(result, null, 2)}\n`);
   if (!repeated(result.outcome)) return;
   appendFileSync(join(runs, "unscored.jsonl"), `${JSON.stringify({ ...result, ...mark })}\n`);
 }
 
 /**
- * One setup, built and, unless the session says why not, graded.
- * @type {(runs: string, config: Config, task: Task, run: { repeat: number, setup: string, first: string }) => string}
+ * One setup, built and, unless the session says why not, graded. `runs` is hidden from the session,
+ * `out` gets the result, `bare` holds the task's commits. `current` says which harness that setup has.
+ * @param {{ runs: string, out: string, bare: string }} at
+ * @param {Pick<Config, "model" | "caps" | "hide">} config
+ * @param {Task} task
+ * @param {{ repeat: number, setup: string, first?: string,
+ *   current?: { harness: string, commit: string, version: string } }} run
  */
-function runOne(runs, { model, caps, hide }, task, { repeat, setup, first }) {
+export function runOne({ runs, out, bare }, { model, caps, hide }, task, run) {
+  const { repeat, setup, first, current } = run;
   const id = `${task.name}-${repeat}-${setup}`;
-  const bare = join(runs, "repo.git");
   return withTemp((temp) => {
     const copy = join(temp, "work");
-    const base = makeCopy(bare, copy, task, setup);
+    const base = current
+      ? makeCurrent(bare, current.harness, copy, task, current.commit)
+      : makeCopy(bare, copy, task, setup);
     const prompt = `Build slice ${task.slice} of ${task.spec}. Commit your work on this branch. There is no remote, so don't push or open a PR. Nobody can answer questions: decide and go on.`;
     const args = claudeArgs(prompt, model, hiddenFrom(runs, hide), caps.usd);
     // Named by its start, so a repeat keeps the transcript of the run it replaces.
-    const transcript = join(runs, "transcripts", `${id}-${Date.now()}.jsonl`);
+    const transcript = join(out, "transcripts", `${id}-${Date.now()}.jsonl`);
     const { stop, ...usage } = runSession(copy, args, transcript, caps.minutes);
     killStrays(temp);
     const patch = patchOf(transcript);
+    const diff =
+      current &&
+      ((/** @type {string} */ head) => plainPatch({ bare, copy, task, ...current }, base, head));
     const graded = stop
       ? unscored(stop)
-      : grade({ bare, copy, dir: join(temp, "grade"), base, patch, task });
+      : grade({ bare, copy, dir: join(temp, "grade"), base, patch, task, diff });
     const about = { task: task.name, setup, repeat, first, model, transcript };
-    save(runs, "results", id, { ...about, ...graded, ...usage });
+    const harness = current && { commit: current.commit, version: current.version };
+    save(out, "results", id, { ...about, ...harness, ...graded, ...usage });
     process.stdout.write(`${id}: ${graded.outcome}\n`);
     return graded.outcome;
   });
@@ -99,12 +111,22 @@ function runTask(runs, config, task, repeats) {
     for (const setup of first === "harness" ? SETUPS : SETUPS.toReversed()) {
       const done = old[setup === "harness" ? 0 : 1]?.outcome;
       if (done && !repeated(done)) continue;
-      const outcome = runOne(runs, config, task, { repeat, setup, first });
+      const at = { runs, out: runs, bare: join(runs, "repo.git") };
+      const outcome = runOne(at, config, task, { repeat, setup, first });
       if (repeated(outcome)) process.exitCode = 1;
       if (outcome === "interrupted") return false;
     }
   }
   return true;
+}
+
+/** True if the run of `result` left a change that has no review yet. @type {(runs: string, id: string, result: { outcome: string, transcript: string } | undefined) => boolean} */
+export function needsReview(runs, id, result) {
+  // Only a graded run left a change to review.
+  if (result?.outcome !== "passed" && result?.outcome !== "failed") return false;
+  const old = saved(runs, "reviews", id);
+  // A run that was repeated has a new transcript, and needs a new review.
+  return old?.run !== basename(result.transcript) || repeated(old.outcome);
 }
 
 /**
@@ -117,11 +139,7 @@ function reviewTask(runs, { model, hide, caps }, task, repeats) {
       const id = `${task.name}-${repeat}-${setup}`;
       const result = saved(runs, "results", id);
       if (!result) process.stdout.write(`${id}: no finished run\n`);
-      // Only a graded run left a change to review.
-      if (result?.outcome !== "passed" && result?.outcome !== "failed") continue;
-      const old = saved(runs, "reviews", id);
-      // A run that was repeated has a new transcript, and needs a new review.
-      if (old?.run === basename(result.transcript) && !repeated(old.outcome)) continue;
+      if (!needsReview(runs, id, result)) continue;
       const hidden = hiddenFrom(runs, hide);
       const at = { runs, model, hidden, task, testMinutes: caps.testMinutes };
       const review = reviewRun(at, result);
@@ -134,8 +152,14 @@ function reviewTask(runs, { model, hide, caps }, task, repeats) {
   return true;
 }
 
+/** The task file: `HARNESS_EVAL_TASKS`, or the one next to this script. @type {() => any} */
+export function readConfig() {
+  const own = join(import.meta.dirname, "harness-eval-tasks.json");
+  return JSON.parse(readFileSync(process.env.HARNESS_EVAL_TASKS ?? own, "utf8"));
+}
+
 /** @type {(error: unknown) => string} */
-const firstLine = (error) =>
+export const firstLine = (error) =>
   String(error instanceof Error ? error.message : error).split("\n")[0] ?? "";
 
 function main() {
@@ -153,9 +177,8 @@ function main() {
       "usage: harness-eval check|run|review|report [--task <name>, not report] [--repeat <n>, run or review]",
     );
   }
-  const own = join(import.meta.dirname, "harness-eval-tasks.json");
   /** @type {Config} */
-  const config = JSON.parse(readFileSync(process.env.HARNESS_EVAL_TASKS ?? own, "utf8"));
+  const config = readConfig();
   const tasks = config.tasks.filter((t) => t.name === (values.task ?? t.name));
   if (tasks.length === 0) throw new Error(`unknown task ${JSON.stringify(values.task)}`);
 
@@ -187,9 +210,12 @@ function main() {
   }
 }
 
-try {
-  main();
-} catch (error) {
-  process.stderr.write(`harness-eval: ${firstLine(error)}\n`);
-  process.exitCode = 2;
+// `eval-requests.mjs` imports this file for `runOne`.
+if (import.meta.main) {
+  try {
+    main();
+  } catch (error) {
+    process.stderr.write(`harness-eval: ${firstLine(error)}\n`);
+    process.exitCode = 2;
+  }
 }

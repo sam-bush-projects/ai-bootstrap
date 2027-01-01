@@ -2,6 +2,7 @@
 // Node built-ins only.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { childEnv, exec, git, makeCopy, must, withTemp, write } from "./eval-copy.mjs";
 
 /** @typedef {import("./eval-copy.mjs").Task} Task */
@@ -16,6 +17,10 @@ const isHarness = (path) =>
 
 // `AGENTS.md` sections where the template describes only itself.
 const OWN = ["Product", "Status", "Commands", "Architecture map", "Golden slice"];
+
+/** The template's files at `commit` that a copy gets. @type {(harness: string, commit: string) => string[]} */
+const harnessFiles = (harness, commit) =>
+  git(harness, "ls-tree", "-r", "-z", "--name-only", commit).split("\0").filter(isHarness);
 
 /** A file at a commit, or "" if it has none. @type {(repo: string, rev: string, path: string) => string} */
 function show(repo, rev, path) {
@@ -69,8 +74,7 @@ function addHarness(
   /** @type {string} */ agents,
   /** @type {string} */ dir,
 ) {
-  const tree = git(harness, "ls-tree", "-r", "-z", "--name-only", commit);
-  const files = tree.split("\0").filter(isHarness);
+  const files = harnessFiles(harness, commit);
   // git keeps the executable bits. The throwaway index leaves the template repo as it was.
   withTemp((temp) => {
     const env = { ...childEnv(), GIT_INDEX_FILE: join(temp, "index") };
@@ -91,6 +95,61 @@ function addHarness(
 export function makeCurrent(bare, harness, dir, task, commit) {
   const agents = show(bare, `${task.merged}~1`, "AGENTS.md");
   return makeCopy(bare, dir, task, "plain", (at) => addHarness(harness, commit, agents, at));
+}
+
+/** `manifest` with the commands the harness added taken out again, as `original` had them. */
+function withoutCommands(
+  /** @type {string} */ manifest,
+  /** @type {string} */ original,
+  /** @type {string} */ template,
+) {
+  let pkg;
+  try {
+    pkg = JSON.parse(manifest);
+  } catch {
+    // The run broke it: the reviewer reads it as it is.
+    return manifest;
+  }
+  const before = JSON.parse(original);
+  for (const name of Object.keys(commands(template))) {
+    if (before.scripts?.[name] !== undefined && pkg.scripts) {
+      pkg.scripts[name] = before.scripts[name];
+    } else delete pkg.scripts?.[name];
+  }
+  // Unchanged apart from those: keep the original bytes, so the diff is empty.
+  return isDeepStrictEqual(pkg, before) ? original : `${JSON.stringify(pkg, null, 2)}\n`;
+}
+
+/**
+ * The run's change from `base` to `head` as a patch that applies to the `plain` copy, which the
+ * review builds: without the harness files, and `package.json` without the harness commands.
+ * @param {{ bare: string, copy: string, task: Task, harness: string, commit: string }} at
+ * @param {string} base
+ * @param {string} head
+ * @returns {Buffer}
+ */
+export function plainPatch({ bare, copy, task, harness, commit }, base, head) {
+  const original = show(bare, `${task.merged}~1`, "package.json");
+  const template = show(harness, commit, "package.json");
+  const left = harnessFiles(harness, commit);
+  // `rev` with another `package.json`, as a tree made in a throwaway index.
+  const treeWith = (/** @type {string} */ rev, /** @type {(text: string) => string} */ edit) =>
+    withTemp((temp) => {
+      const env = { ...childEnv(), GIT_INDEX_FILE: join(temp, "index") };
+      must(copy, "git", ["read-tree", rev], env);
+      const text = show(copy, rev, "package.json");
+      // The run may have removed it.
+      if (text) {
+        write(join(temp, "package.json"), edit(text));
+        const blob = git(copy, "hash-object", "-w", join(temp, "package.json"));
+        must(copy, "git", ["update-index", "--cacheinfo", `100644,${blob},package.json`], env);
+      }
+      return must(copy, "git", ["write-tree"], env).toString().trim();
+    });
+  const from = treeWith(base, () => original);
+  const to = treeWith(head, (text) => withoutCommands(text, original, template));
+  const paths = [".", ...left.map((path) => `:(exclude,literal)${path}`)];
+  return must(copy, "git", ["diff", "--binary", "--no-renames", from, to, "--", ...paths]);
 }
 
 /** True if what a copy takes from `path` differs between `commit` and its first parent. */

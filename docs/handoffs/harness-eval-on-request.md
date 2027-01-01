@@ -11,7 +11,10 @@ Reviewed 2027-01-01 by the main session. Tests go in `packages/harness/test/harn
 Slice 1 is about 1,120 core lines, so it ships in three parts, each its own PR:
 
 - **1a (AC-1, the version test of AC-2):** `scripts/eval-current.mjs` (new): which files are the harness, the `AGENTS.md` join, the commands, the format step and the harness version. `makeCopy` in `eval-copy.mjs` takes an optional step that adds files before `git add` and formats them after the install. Fixtures: a tiny template repo (`template.mjs`), a task start with an `AGENTS.md` and its own Prettier width, and `exec prettier` in the fake `pnpm`.
-- **1b (rest of AC-2):** `scripts/eval-requests.mjs` (new): pick the request, freeze it, post the start comment, run and review each task, close. `scripts/eval-money.mjs` (new): the estimate. `harness-eval.mjs`: guard `main()` with `import.meta.main`, export `runOne` and `hiddenFrom`, take the bare repo apart from the results folder. `eval-review.mjs`: leave files the harness added out of the patch, or `git apply` fails on a run that edited one. `harness-eval-tasks.json`: a full model name and the harness repo. `package.json` and `AGENTS.md`: `eval:requests`; `AGENTS.md` has 24 bytes left. Fixtures: a fake `gh` with a state file.
+- **1b (rest of AC-2):** `scripts/eval-requests.mjs` (new): pick the request, freeze it, post the start comment, run and review each task, close. `scripts/eval-money.mjs` (new): the estimate. `harness-eval.mjs`: guard `main()` with `import.meta.main`, export `runOne` and `hiddenFrom`, take the bare repo apart from the results folder. `eval-review.mjs`: leave files the harness added out of the patch, or `git apply` fails on a run that edited one. `harness-eval-tasks.json`: a full model name and the harness repo. `package.json` and `AGENTS.md`: `eval:requests`; `AGENTS.md` is full (200 lines, 18,000 bytes). Fixtures: a fake `gh` with a state file.
+  - **The pass:** `node scripts/eval-requests.mjs`, no flags, in a folder with `eval-runs/`. It keeps `eval-runs/repo.git` (tasks) and `eval-runs/harness.git` (the `harness` URL of the task file) and fetches both. It reads issues with `gh api repos/{owner}/{repo}/issues?labels=eval-request&state=open&per_page=100`, comments with `-X POST …/issues/<n>/comments -f body=…` and closes with `-X PATCH …/issues/<n> -f state=closed`. An interrupted or leaked run or review ends the pass with exit 1, and the next pass goes on from it.
+  - **Results** carry `setup: "current"`, `commit`, `version` and the model. `request.json` has the same plus the run list, and `done` once finished.
+  - **The reviewer's patch** must apply to `plain`. Leave out every harness file, and take the harness commands out of a changed `package.json` before the diff. Otherwise `git apply` fails on a run that was already paid for.
 - **1c (AC-3):** `scripts/eval-result.mjs` (new): the comment. `eval-money.mjs`: the month's spend. `eval-requests.mjs`: post once, save `done`, find the last tested version. No `Worse` line yet: that is AC-8.
 
 Design, for every slice:
@@ -61,15 +64,15 @@ States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/harness-eval-on-request.md` (part 1b), in a new session from latest main.
+Start line: `Build slice 1 of docs/specs/harness-eval-on-request.md` (part 1c), in a new session from latest main.
 
-Now: branch `claude/project-thread-f5z6qz`, part 1a built and in review, uncommitted none, last `pnpm check` passed, next action build part 1b from latest main once 1a is merged.
+Now: branch `claude/project-thread-f5z6qz`, part 1a merged (#158), part 1b built and in review, uncommitted none, last `pnpm check` passed, next action build part 1c from latest main once 1b is merged.
 
 Read: the spec, `docs/specs/harness-eval.md` and `docs/evals/2027-01-01-pilot.md`.
 
 Trial of part 1a, 2027-01-01: `makeCurrent` with the harness of `d4f5401` on all five tasks. On each, job-alerts' own `pnpm check`, `slice:size`, `review:verdicts` and `handoffs` exited 0 and the tree was clean. No session ran.
 
-Lessons: `docs/specs/README.md` is a copied file, so each spec index edit on `main` makes a new harness version; a test of it costs the same. `harnessVersion` needs full history, not a shallow clone. Slice 1 is estimated at the target, so let the planner split it if its own count is higher. The VM's new terminals start on Node 22 (nvm), and its `/tmp` is small and in memory: a full `/tmp` spoiled five pilot runs. So the service needs the full Node 26 path and `TMPDIR=/var/tmp`. From the spec's review, for the planner:
+Lessons: an already tested version links the earlier issue; part 1c changes that to its result comment. `request.json` has no kind yet: slice 3 adds it, so `lastDone` skips PR and `plain` requests. `docs/specs/README.md` is a copied file, so each spec index edit on `main` makes a new harness version; a test of it costs the same. `harnessVersion` needs full history, not a shallow clone. Slice 1 is estimated at the target, so let the planner split it if its own count is higher. The VM's new terminals start on Node 22 (nvm), and its `/tmp` is small and in memory: a full `/tmp` spoiled five pilot runs. So the service needs the full Node 26 path and `TMPDIR=/var/tmp`. From the spec's review, for the planner:
 
 - Average harness and plain runs separately, the blind review's cost included.
 - Until slice 4 adds the key check, don't run `pnpm eval:requests` by hand without a key: it would use the signed-in plan.

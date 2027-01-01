@@ -81,7 +81,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
 - `docs/specs/evidence-based-recommendations.md` → `test/evidence.test.ts` (checker: `src/specs.ts`; file: `docs/evidence.md`; skills: `write-spec`, `implement-spec`; agents: `planner`, `reviewer`)
 - `docs/specs/harness-eval.md` → `test/harness-eval.test.ts` (scripts: `scripts/harness-eval.mjs`, `scripts/eval-*.mjs`; tasks: `scripts/harness-eval-tasks.json`)
-- `docs/specs/harness-eval-on-request.md` → `test/harness-eval-on-request.test.ts` (script: `scripts/eval-current.mjs`)
+- `docs/specs/harness-eval-on-request.md` → `test/harness-eval-on-request.test.ts` (scripts: `scripts/eval-requests.mjs`, `eval-money.mjs`, `eval-current.mjs`)
 
 ## Gotchas
 
