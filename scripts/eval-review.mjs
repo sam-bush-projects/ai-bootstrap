@@ -11,7 +11,7 @@ import { claudeArgs, runSession } from "./eval-session.mjs";
 /** @typedef {Bug & { code: string, confirmed: boolean, why?: string }} Checked */
 
 // Not in the task file: the maintainer's checkout has a local edit there.
-const CAPS = { usd: 5, minutes: 45 };
+export const REVIEW_CAPS = { usd: 5, minutes: 45 };
 
 const text = { type: "string" };
 const SCHEMA = {
@@ -129,7 +129,7 @@ export function reviewRun(
     const tracked = git(copy, "ls-files", "-z");
     const inHead = git(copy, "ls-tree", "-r", "-z", "--name-only", "HEAD");
     const taken = new Set(`${tracked}\0${inHead}`.split("\0"));
-    const args = claudeArgs(prompt(task), model, hidden, CAPS.usd);
+    const args = claudeArgs(prompt(task), model, hidden, REVIEW_CAPS.usd);
     args.push("--json-schema", JSON.stringify(SCHEMA));
     const id = `${task.name}-${repeat}-${setup}`;
     const transcript = join(runs, "transcripts", `${id}-review-${Date.now()}.jsonl`);
@@ -137,7 +137,7 @@ export function reviewRun(
     for (const path of [".claude", ".mcp.json"]) {
       rmSync(join(copy, path), { recursive: true, force: true });
     }
-    const { stop, output, ...usage } = runSession(copy, args, transcript, CAPS.minutes);
+    const { stop, output, ...usage } = runSession(copy, args, transcript, REVIEW_CAPS.minutes);
     killStrays(temp);
     const answer = /** @type {{ bugs: Bug[], guess: string } | undefined} */ (output);
     const missing = { outcome: "interrupted", reason: "the reviewer gave no answer" };

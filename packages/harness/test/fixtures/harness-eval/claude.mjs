@@ -1,6 +1,13 @@
 // Fake `claude`. See README.md.
 import { execFileSync, spawn } from "node:child_process";
-import { appendFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, join } from "node:path";
 
 const argv = process.argv.slice(2);
@@ -37,6 +44,22 @@ cpSync(process.cwd(), join(dir, `snap-${index}`), {
   recursive: true,
   filter: (source) => basename(source) !== "node_modules",
 });
+
+if (step === "wait") {
+  // Holds the session until the scenario writes `go`, and gives up by itself.
+  writeFileSync(join(dir, "waiting"), String(process.pid));
+  const end = Date.now() + 30_000;
+  while (!existsSync(join(dir, "go")) && Date.now() < end) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+if (step === "close") {
+  // The maintainer closes the issues by hand while the session runs.
+  const file = join(dir, "state.json");
+  const state = JSON.parse(readFileSync(file, "utf8"));
+  for (const issue of state.issues) issue.state = "closed";
+  writeFileSync(file, JSON.stringify(state));
+}
 
 const right = readFileSync(join(import.meta.dirname, "merged/app/math.mjs"), "utf8");
 /** `double` is wrong below zero, which no hidden test tries: only a review's test finds it. */
@@ -138,7 +161,7 @@ function build() {
 }
 // `tinker` and `move` find nothing when they review. As a builder they also edit a copied script
 // and add a dependency; `move` first commits on the template's `main`, to change a measured file.
-const tinker = step === "tinker" || step === "move";
+const tinker = ["tinker", "move", "wait", "close", "dear", "whole"].includes(String(step));
 if (!reviewing) build();
 
 /** @type {(n: number) => object} */
@@ -189,7 +212,7 @@ const result = {
   subtype: capped ? "error_max_budget_usd" : "success",
   is_error: capped || error !== undefined,
   result: error,
-  total_cost_usd: 1.25,
+  total_cost_usd: { dear: 3, whole: 8 }[String(step)] ?? 1.25,
   modelUsage: { "main-model": usage(100), "agent-model": usage(7) },
   permission_denials: [{ tool_name: "WebFetch", tool_input: {} }],
   ...(reviewing && step === "endless"
