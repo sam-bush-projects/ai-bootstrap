@@ -38,9 +38,9 @@ The maintainer asks in a project thread, or opens the issue themselves. An agent
 | ------------- | ----------------------------------------------------------------------------------------------------------- | -------------- |
 | `Eval: main`  | Each task once with the harness on `main`, compared with the last tested version.                           | $20            |
 | `Eval: #<pr>` | Each task twice with the harness just before that merged PR, and twice with it. A coin flip sets the order. | $80            |
-| `Eval: plain` | Each task once with no harness, compared with the last tested version.                                      | $5             |
+| `Eval: plain` | Each task once with no harness, compared with the last tested version.                                      | $10            |
 
-The estimate is the number of runs times the cost of one run. That starts at $4 with a harness and $1 without, just above the pilot's highest so far, and becomes the average of the finished runs once there are five. The pilot's report may raise the starting values, because blind reviews count too and their cost isn't known yet.
+The estimate is the number of runs times the cost of one run. That starts at $4 with a harness and $2 without, because the pilot's average, blind review included, was $3.84 and $1.52, and becomes the average of the finished runs once there are five.
 
 Only people with write access can add a label, so a stranger can't start a test. An issue without the label is ignored. Closing the issue stops the test before its next run.
 

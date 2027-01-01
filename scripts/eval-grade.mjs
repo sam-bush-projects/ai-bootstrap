@@ -140,17 +140,18 @@ export const unscored = (stop) => {
 
 /**
  * `copy` is where the session worked, `base` its one commit, `dir` where to make the fresh copy.
+ * `diff` makes the change the review reads, when it is not all of `base..head`.
  * @param {{ bare: string, copy: string, dir: string, base: string, patch: string,
- *   task: import("./eval-copy.mjs").Task }} run
+ *   task: import("./eval-copy.mjs").Task, diff?: (head: string) => Buffer }} run
  */
-export function grade({ bare, copy, dir, base, patch, task }) {
+export function grade({ bare, copy, dir, base, patch, task, diff }) {
   const own = git(copy, "rev-parse", "HEAD");
   // job-alerts tells agents to work in a worktree, so the commit can be on another branch.
   const head = own === base ? git(copy, "rev-list", "-1", "--topo-order", "--branches") : own;
   if (head === base) {
     return unscored({ outcome: "stopped early", reason: "no commit" });
   }
-  write(patch, must(copy, "git", ["diff", "--binary", "--no-renames", base, head]));
+  write(patch, diff?.(head) ?? must(copy, "git", ["diff", "--binary", "--no-renames", base, head]));
   layOut(copy, dir, head, task.spec);
 
   // The starting commit's own tests.

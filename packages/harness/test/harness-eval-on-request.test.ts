@@ -7,6 +7,7 @@ import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { repoRoot } from "../src/repo.js";
 import * as task from "./fixtures/harness-eval/repo.mjs";
+import { MODEL, requestScenarios } from "./fixtures/harness-eval/requests.mjs";
 import * as template from "./fixtures/harness-eval/template.mjs";
 
 const fixtures = join(import.meta.dirname, "fixtures/harness-eval");
@@ -19,6 +20,8 @@ let root: string;
 let env: NodeJS.ProcessEnv;
 let source: ReturnType<typeof task.makeCurrentTask>;
 let tiny: ReturnType<typeof template.makeTemplate>;
+let requests: Awaited<ReturnType<typeof requestScenarios>>;
+type Ran = (typeof requests)["none"];
 
 /** Calls one export of `eval-current.mjs` once per argument list, in a child with a clean env. */
 function call(name: "makeCurrent" | "harnessVersion", calls: unknown[][]): string[] {
@@ -31,7 +34,13 @@ function call(name: "makeCurrent" | "harnessVersion", calls: unknown[][]): strin
   return JSON.parse(ran.stdout) as string[];
 }
 
-beforeAll(() => {
+/** The bodies of the comments on an issue, and whether it is open. */
+const comments = (ran: Ran, issue: number) => (ran.state.comments[issue] ?? []).map((c) => c.body);
+const stateOf = (ran: Ran, issue: number) =>
+  ran.state.issues.find((i) => i.number === issue)?.state;
+const exits = (ran: Ran, status: number) => expect(ran.status, ran.detail).toBe(status);
+
+beforeAll(async () => {
   root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "eval-current-")));
   const bin = join(root, "bin");
   fs.mkdirSync(bin);
@@ -42,7 +51,8 @@ beforeAll(() => {
   env = { ...cleanEnv(), HOME: root, GIT_CONFIG_NOSYSTEM: "1", PATH: path };
   source = task.makeCurrentTask(root, env);
   tiny = template.makeTemplate(root, env);
-});
+  requests = await requestScenarios(join(root, "requests"), env);
+}, 180_000);
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
 describe("harness-eval-on-request", () => {
@@ -126,5 +136,101 @@ describe("harness-eval-on-request", () => {
     );
     const named = (ids: string[]) => ids.map((id, i) => `${steps[i]?.what}: ${id}`);
     expect(named(got)).toEqual(named(steps.map((step) => step.version)));
+  });
+
+  it("AC-2: Eval: main grades and reviews each task once, names version and models, and closes the issue", () => {
+    const { ran, commit, version } = requests.main;
+    exits(ran, 0);
+    const [results, reviews] = [ran.results(5), ran.reviews(5)];
+    const about = { setup: "current", model: MODEL, models: ["main-model", "agent-model"] };
+    expect(results).toMatchObject(
+      ["again", "demo"].map((name) => ({
+        ...about,
+        task: name,
+        commit,
+        version,
+        outcome: "passed",
+      })),
+    );
+    expect(reviews).toMatchObject(
+      ["again", "demo"].map((name) => ({ ...about, task: name, outcome: "reviewed" })),
+    );
+    const [start, ...more] = comments(ran, 5);
+    expect(more).toEqual([]);
+    expect(start).toContain(commit.slice(0, 7));
+    expect(start).toMatch(/\b(2|two) runs\b/i);
+    expect(start).toMatch(/\$8(\.00)?(?!\.?\d)/);
+    expect(stateOf(ran, 5)).toBe("closed");
+    // The pull request, the unlabelled issue and the newer request are left alone.
+    for (const other of [3, 4, 9]) {
+      expect([comments(ran, other), stateOf(ran, other)], `#${other}`).toEqual([[], "open"]);
+    }
+    expect(ran.sessions.map((s) => s.review).sort()).toEqual([false, false, true, true]);
+    for (const { review, dir } of ran.sessions) {
+      const has = (path: string) => fs.existsSync(join(dir, path));
+      const files = ["CLAUDE.md", ".claude/settings.json", "scripts/handoffs.mjs"];
+      expect(files.map(has), dir).toEqual(files.map(() => !review));
+      if (!review) continue;
+      const manifest = fs.readFileSync(join(dir, "package.json"), "utf8");
+      expect(manifest).toContain("left-pad");
+      expect(manifest).not.toContain("node scripts/");
+    }
+  });
+
+  it("AC-2: a main that moves during the test changes no result's commit", () => {
+    const { first, stopped, ran } = requests.moved;
+    exits(stopped, 1);
+    expect(stateOf(stopped, 5)).toBe("open");
+    exits(ran, 0);
+    const results = ran.results(5);
+    expect(results).toMatchObject(
+      ["again", "demo"].map((task) => ({ task, commit: first, version: first })),
+    );
+    // Two runs and two reviews, and the one that was interrupted.
+    expect(ran.sessions).toHaveLength(5);
+    for (const { review, dir } of ran.sessions) {
+      if (review) continue;
+      expect(fs.readFileSync(join(dir, ".claude/rules/a.md"), "utf8")).toContain("v1");
+    }
+    expect(comments(ran, 5)).toHaveLength(1);
+    expect(stateOf(ran, 5)).toBe("closed");
+  });
+
+  it("AC-2: a version already tested with the same model starts no session and links that result", () => {
+    const { again, unmeasured, otherModel } = requests.main;
+    for (const [ran, issue] of [[again, 9] as const, [unmeasured, 10] as const]) {
+      exits(ran, 0);
+      expect(ran.sessions, `#${issue}`).toHaveLength(4);
+      expect(comments(ran, issue).join("\n")).toMatch(/\/issues\/5\b/);
+      expect(stateOf(ran, issue)).toBe("closed");
+    }
+    // Another model: sessions do start. The first one hits a usage limit.
+    exits(otherModel, 1);
+    expect(otherModel.sessions).toHaveLength(5);
+  });
+
+  it("AC-2: no labelled request, also after a harness merge, prints no request and exits 0", () => {
+    const ran = requests.none;
+    exits(ran, 0);
+    expect(ran.stdout).toBe("eval-requests: no request\n");
+    expect(ran.sessions).toEqual([]);
+    expect(ran.state.comments).toEqual({});
+  });
+
+  it("AC-2: the estimate is the average of the finished runs once there are five", () => {
+    // Five runs and their reviews average $6; with four finished the start value of $4 holds.
+    expect(comments(requests.five, 5).join("\n"), requests.five.detail).toMatch(
+      /\$12(\.00)?(?!\.?\d)/,
+    );
+    expect(comments(requests.fewer, 5).join("\n"), requests.fewer.detail).toMatch(
+      /\$8(\.00)?(?!\.?\d)/,
+    );
+  });
+
+  it("AC-2: the task file names a full model and the harness repo", () => {
+    const path = join(repoRoot, "scripts/harness-eval-tasks.json");
+    const config = JSON.parse(fs.readFileSync(path, "utf8")) as Record<string, unknown>;
+    expect(config.model).toMatch(/^claude-/);
+    expect(config.harness).toMatch(/ai-bootstrap(\.git)?$/);
   });
 });

@@ -31,14 +31,16 @@ export function repoAt(repo, env) {
  * @param {string[]} paths files of the starting commit, each holding `start: <path>`
  * @param {NodeJS.ProcessEnv} env
  * @param {string[]} hidden titles of the hidden tests
+ * @param {Record<string, string>} [files] more files of the starting commit
  */
-export function makeTaskFile(root, paths, env, hidden) {
+export function makeTaskFile(root, paths, env, hidden, files = {}) {
   const repo = join(root, "repo");
   const spec = "docs/specs/demo.md";
   const { write, git, commit } = repoAt(repo, env);
 
   cpSync(join(import.meta.dirname, "start"), repo, { recursive: true });
   for (const path of paths) write(path, `start: ${path}\n`);
+  for (const [path, text] of Object.entries(files)) write(path, text);
   write(".gitignore", "node_modules\n");
   write(spec, "---\nstatus: approved\n---\n\n# demo\n");
   git("init", "-q", "-b", "main");

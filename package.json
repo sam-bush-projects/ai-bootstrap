@@ -17,6 +17,7 @@
     "test:e2e": "pnpm -r --if-present run test:e2e",
     "conflict:autofix": "node scripts/conflict-autofix.mjs",
     "eval:harness": "node scripts/harness-eval.mjs",
+    "eval:requests": "node scripts/eval-requests.mjs",
     "handoffs": "node scripts/handoffs.mjs",
     "pr:conflicts": "node scripts/pr-conflicts.mjs",
     "pr:queue": "node scripts/pr-queue.mjs",

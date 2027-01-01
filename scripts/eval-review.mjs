@@ -114,15 +114,14 @@ function confirm({ bare, temp, copy, task, patch, taken, minutes }, bugs) {
 
 /**
  * Reviews the run that `result` names. `hidden` lists the folders the reviewer must not read.
- * @param {{ runs: string, model: string, hidden: string[], task: Task,
- *   testMinutes?: number }} config
+ * @param {{ runs: string, bare?: string, model: string, hidden: string[], task: Task,
+ *   testMinutes?: number }} config `runs` gets the transcript, `bare` holds the task's commits
  * @param {{ repeat: number, setup: string, transcript: string }} result
  */
 export function reviewRun(
-  { runs, model, hidden, task, testMinutes },
+  { runs, bare = join(runs, "repo.git"), model, hidden, task, testMinutes },
   { repeat, setup, transcript: ran },
 ) {
-  const bare = join(runs, "repo.git");
   const patch = patchOf(ran);
   return withTemp((temp) => {
     const copy = join(temp, "work");
