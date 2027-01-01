@@ -12,6 +12,7 @@ import { makeTemplateRepo } from "./template.mjs";
 const fakes = import.meta.dirname;
 const script = join(fakes, "../../../../../scripts/eval-requests.mjs");
 export const MODEL = "claude-test-1";
+export const MIN = 60_000;
 
 /** An issue of the fake GitHub. A higher number is a newer one. @param {number} number */
 export const issue = (number, more = {}) => ({
@@ -43,28 +44,28 @@ function scenario(root, env, task, name, issues, steps) {
   };
   const tasks = [task, { ...task, name: "again" }];
   const file = join(root, name, "tasks.json");
-  const setModel = (/** @type {string} */ model) => {
-    const caps = { usd: 7, minutes: 5, testMinutes: 5 };
-    const config = {
-      repo: join(root, "repo"),
-      harness: template.dir,
-      model,
-      caps,
-      hide: [],
-      tasks,
-    };
-    writeFileSync(file, JSON.stringify(config));
+  const config = {
+    repo: join(root, "repo"),
+    harness: template.dir,
+    model: MODEL,
+    caps: { usd: 7, minutes: 5, testMinutes: 5 },
+    budgetUsd: 90,
+    hide: [],
+    tasks,
   };
-  setModel(MODEL);
+  /** Rewrites the task file with `changes`. An `undefined` value drops the key. */
+  const set = (/** @type {Record<string, unknown>} */ changes = {}) =>
+    writeFileSync(file, JSON.stringify(Object.assign(config, changes)));
+  set();
   const made = project(root, name, env, file, steps);
   const { work, fake, bin } = made;
   writeFileSync(join(fake, "template"), template.dir);
   const shim = `#!/bin/sh\nexec '${process.execPath}' '${fakes}/gh.mjs' '${fake}' "$@"\n`;
   writeFileSync(join(bin, "gh"), shim, { mode: 0o755 });
   /** @type {State} */
-  const start = { login: "maintainer", issues, comments: {} };
+  const empty = { login: "maintainer", issues, comments: {} };
   const stateFile = join(fake, "state.json");
-  writeFileSync(stateFile, JSON.stringify(start));
+  writeFileSync(stateFile, JSON.stringify(empty));
   const state = () => /** @type {State} */ (JSON.parse(readFileSync(stateFile, "utf8")));
   const edit = (/** @type {(now: State) => void} */ change) => {
     const now = state();
@@ -92,16 +93,29 @@ function scenario(root, env, task, name, issues, steps) {
     writeFileSync(join(requests, path), usd === null ? "" : `${JSON.stringify(result)}\n`);
     return join(requests, path);
   };
-  /** One `node scripts/eval-requests.mjs`, and what is there after it. */
-  const pass = () => {
-    const child = spawn(process.execPath, [script], { cwd: work, env: made.env });
+  /**
+   * Starts one `node scripts/eval-requests.mjs`, its clock `later` milliseconds ahead. `done` has
+   * what is there after it.
+   */
+  const start = (later = 0) => {
+    const clock = `const D = Date;
+      globalThis.Date = class extends D {
+        constructor(...a) { super(...(a.length ? a : [D.now() + ${later}])); }
+        static now() { return D.now() + ${later}; }
+      };`;
+    const preload = ["--import", `data:text/javascript,${encodeURIComponent(clock)}`];
+    const args = [...(later ? preload : []), script];
+    const child = spawn(process.execPath, args, { cwd: work, env: made.env });
     let [stdout, stderr] = ["", ""];
     child.stdout.on("data", (data) => (stdout += data));
     child.stderr.on("data", (data) => (stderr += data));
-    return new Promise((/** @type {(ran: ReturnType<typeof after>) => void} */ resolve) => {
+    /** @type {Promise<ReturnType<typeof after>>} */
+    const done = new Promise((resolve) => {
       child.on("close", (status) => resolve(after(status, stdout, stderr)));
     });
+    return { child, done };
   };
+  const pass = (later = 0) => start(later).done;
   /** @type {(status: number | null, stdout: string, stderr: string) => { status: number | null,
    *   stdout: string, detail: string, sessions: { review: boolean, dir: string }[], state: State,
    *   results: (issue: number) => Saved[], reviews: (issue: number) => Saved[] }} */
@@ -127,7 +141,8 @@ function scenario(root, env, task, name, issues, steps) {
       reviews: (number) => now.get(`${number}/reviews`) ?? [],
     };
   };
-  return { first, move, pass, open, edit, setModel, earlier, transcript };
+  const paths = { fake, env: made.env };
+  return { ...paths, first, move, start, pass, open, edit, set, earlier, transcript };
 }
 
 /** What one task did: hidden tests passed and failed, regressions, each bug's `confirmed`, cost of
@@ -155,7 +170,7 @@ const LATER = {
  * @param {Record<string, Did>} tasks
  * @param {string} [finished]
  */
-function byHand(at, number, commit, time, models, tasks, finished) {
+export function byHand(at, number, commit, time, models, tasks, finished) {
   const about = { setup: "current", commit, version: commit, model: MODEL };
   const runs = Object.keys(tasks).map((task) => ({
     ...{ task, repeat: 1, arm: "current" },
@@ -193,11 +208,11 @@ function byHand(at, number, commit, time, models, tasks, finished) {
 }
 
 /**
- * Every scenario, run side by side. It never throws for a failing script: the tests judge.
+ * The task repo that every scenario in `root` shares, and what makes one scenario.
  * @param {string} root
  * @param {NodeJS.ProcessEnv} env
  */
-export async function requestScenarios(root, env) {
+export function maker(root, env) {
   mkdirSync(root, { recursive: true });
   // The harness commands sit next to the dependencies, so a patch of one has them as context.
   const manifest = {
@@ -209,11 +224,20 @@ export async function requestScenarios(root, env) {
   const hidden = ["AC-2: doubles a number", "AC-2: doubles every saved case"];
   const made = makeTaskFile(root, [], env, hidden, files);
   const [task] = JSON.parse(readFileSync(made.one, "utf8")).tasks;
-  const make = (
+  return (
     /** @type {string} */ name,
     /** @type {ReturnType<typeof issue>[]} */ issues,
     /** @type {string[]} */ steps = [],
   ) => scenario(root, env, task, name, issues, steps);
+}
+
+/**
+ * Every scenario, run side by side. It never throws for a failing script: the tests judge.
+ * @param {string} root
+ * @param {NodeJS.ProcessEnv} env
+ */
+export async function requestScenarios(root, env) {
+  const make = maker(root, env);
 
   // Two tasks: a run and a review each.
   const four = ["tinker", "tinker", "tinker", "tinker"];
@@ -228,7 +252,7 @@ export async function requestScenarios(root, env) {
     at.move("docs/retros/a.md");
     at.open(10);
     const unmeasured = await at.pass();
-    at.setModel("claude-test-2");
+    at.set({ model: "claude-test-2" });
     at.open(11);
     const otherModel = await at.pass();
     return { version: at.first, commit, ran, again, unmeasured, otherModel };
@@ -236,7 +260,7 @@ export async function requestScenarios(root, env) {
   const moving = async () => {
     const at = make("moving", [issue(5)], ["move", "limit", "tinker", "tinker", "tinker"]);
     const stopped = await at.pass();
-    return { first: at.first, stopped, ran: await at.pass() };
+    return { first: at.first, stopped, ran: await at.pass(31 * MIN) };
   };
   const idle = async () => {
     const closed = issue(6, { state: "closed" });

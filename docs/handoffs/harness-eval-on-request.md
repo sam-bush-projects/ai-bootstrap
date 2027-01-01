@@ -32,7 +32,18 @@ Design, for every slice:
 
 Later slices:
 
-- **2, in two parts:** 2a AC-6 and AC-7 (`budgetUsd`, a lock that checks its process still runs, the 30-minute wait, the crash count, the 24-hour notice, an open-issue check before each session); 2b AC-8 (a pure verdict function and the extra run). A failed grading must count as a crash, or a full disk pays for the same session every 5 minutes.
+- **2, in two parts,** each its own PR.
+  - **2a (AC-6, AC-7):** `eval-money.mjs`: what a session with no cost figure counts as, and what is left of the month. `scripts/eval-progress.mjs` (new): the wait, the crash count and the notice. `eval-requests.mjs`: the lock, the refusal, the checks before each session, the stop. `eval-result.mjs`: an incomplete result. `harness-eval-tasks.json`: `budgetUsd: 90`. Fixtures: `budgetUsd` in the task file, a pass at a shifted clock (`--import`, as `project.mjs` does for `Math.random`), and a pass that runs while another is in a session.
+    - **Lock first, before any `gh` call:** an exclusive SQLite lock (`node:sqlite`) on `eval-runs/requests.lock`. Linux frees it when the process dies. A file with a process ID can name another process after a reboot, and the sandbox blocks Unix sockets, so `pnpm check` would fail there.
+    - **No cost figure** (no result event in the transcript): the record that names the transcript, in `results/`, `reviews/` or `unscored.jsonl`, says why. `interrupted` or no record: the cost of one run of that setup. Any other outcome is the time cap: `caps.usd`, or the review's own cap. The result's spend line says how many sessions were counted that way, and the budget.
+    - **Start:** already tested comes first, because it is free. Then the estimate must fit in what is left, in cents; a missing `budgetUsd` refuses. A refusal comments once, closes, and writes no `request.json`.
+    - **Before each session,** in this order: the issue is still open, or the pass ends with exit 0 and the request stays as it is; fewer than three crashes; the money. A run needs the expected cost of one run with its review, a review needs more than $0 left.
+    - **`progress.json`** next to `request.json`: `since` (the start of the test or the last finished session), `crashes`, `failedAt`, `error`. Written _before_ each session as one more crash, and corrected after it. So a pass that is killed, or a grading that throws, counts without more code. A missing file is a fresh start.
+    - **A crash** is every interruption except one whose reason names a usage limit, credit or login: unknown errors must lead to a stop, not to paying for more. A limit neither counts nor resets the row; a finished run or review resets it. A leak repeats, and only the budget bounds it.
+    - **The wait:** less than 30 minutes after `failedAt`, the pass prints `eval-requests: waiting until <time>` and exits 0. A failed comment is not a session, so the next pass posts at once.
+    - **The 24-hour notice** is posted when a pass ends waiting or interrupted, never before a session that may still finish.
+    - **A stop** saves `stopped: <why>` in `request.json` before it posts, so a pass in the next month posts the result and starts nothing. The comment starts with `Incomplete` and why. A stopped request is `done` but never the last tested version, so the same version can be tested again.
+  - **2b (AC-8):** a pure verdict function and the extra run.
 - **3:** titles, run lists, the coin flip and the refusals in `eval-requests.mjs`; two runs per side in `eval-result.mjs`. "Before" is the merge commit's first parent; "changed no harness file" means both have the same version.
 - **4:** `scripts/eval-listener.mjs` (new), the key check, `docs/testing.md`, `docs/setup.md`. The service also needs `PATH`, with Node 26's folder first. Make the key file optional in the unit, so a missing key reaches the pass, which comments and closes. Hide the key in `claudeArgs`, because `plain` has no `.claude/settings.json`; hooks may run outside the sandbox.
 
@@ -57,12 +68,12 @@ What the trial of 2026-12-31 did to put the harness of `121b870` on each of the 
 
 ## Slices
 
-| #   | State       | Branch                         | PR  |
-| --- | ----------- | ------------------------------ | --- |
-| 1   | in review   | `claude/project-thread-f5z6qz` |     |
-| 2   | not started |                                |     |
-| 3   | not started |                                |     |
-| 4   | not started |                                |     |
+| #   | State       | Branch                         | PR               |
+| --- | ----------- | ------------------------------ | ---------------- |
+| 1   | merged      | `claude/project-thread-f5z6qz` | #158, #159, #161 |
+| 2   | in review   | `claude/project-thread-6yhu32` |                  |
+| 3   | not started |                                |                  |
+| 4   | not started |                                |                  |
 
 States: `not started`, `in progress`, `in review`, `merged`.
 
@@ -70,7 +81,7 @@ States: `not started`, `in progress`, `in review`, `merged`.
 
 Start line: `Build slice 2 of docs/specs/harness-eval-on-request.md`, in a new session from latest main.
 
-Now: branch `claude/project-thread-f5z6qz`, parts 1a (#158) and 1b (#159) merged, part 1c in review, uncommitted none, last `pnpm check` passed, next action build slice 2 from latest main once 1c is merged.
+Now: branch `claude/project-thread-6yhu32`, slice 2 part 2a (AC-6, AC-7) in review, uncommitted none, last `pnpm check` passed, next action part 2b (AC-8) from latest main once 2a is merged.
 
 Read: the spec, `docs/specs/harness-eval.md` and `docs/evals/2027-01-01-pilot.md`.
 
@@ -89,6 +100,11 @@ From the security review of slice 1, older gaps for slice 4, which brings the AP
 - Grading runs the session's code (`pnpm install`, `check`, tests) outside the sandbox as the maintainer's user, so it could read the key from a file or from `/proc`. A separate user or a container would close it. Tell the maintainer before the key exists.
 - In `plain` and review sessions the key is visible to sandboxed commands: put the rule that hides it in `claudeArgs`.
 - `~/.config/gh` is not in the task file's `hide` list.
+
+From the review of part 2a, for slice 4, which starts a pass every 5 minutes:
+
+- If fetching a repo keeps failing while `gh` works, each pass exits 2 before the 24-hour notice, so the issue stays silent.
+- A run that leaks every time repeats until the month's budget is gone.
 
 From the pilot (`docs/evals/2027-01-01-pilot.md`), open follow-ups for this spec's `review` and `report`:
 

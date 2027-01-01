@@ -2,6 +2,7 @@
   "repo": "https://github.com/sam-bush-projects/job-alerts.git",
   "harness": "https://github.com/sam-bush-projects/ai-bootstrap.git",
   "model": "claude-opus-5-6",
+  "budgetUsd": 90,
   "caps": {
     "usd": 30,
     "minutes": 180

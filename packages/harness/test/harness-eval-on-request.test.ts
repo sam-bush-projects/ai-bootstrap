@@ -6,6 +6,7 @@ import { delimiter, dirname, join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { repoRoot } from "../src/repo.js";
+import { limitScenarios } from "./fixtures/harness-eval/limits.mjs";
 import * as task from "./fixtures/harness-eval/repo.mjs";
 import { MODEL, requestScenarios } from "./fixtures/harness-eval/requests.mjs";
 import * as template from "./fixtures/harness-eval/template.mjs";
@@ -22,6 +23,7 @@ let source: ReturnType<typeof task.makeCurrentTask>;
 let tiny: ReturnType<typeof template.makeTemplate>;
 let requests: Awaited<ReturnType<typeof requestScenarios>>;
 type Ran = (typeof requests)["none"];
+let limits: Awaited<ReturnType<typeof limitScenarios>>;
 
 /** Calls one export of `eval-current.mjs` once per argument list, in a child with a clean env. */
 function call(name: "makeCurrent" | "harnessVersion", calls: unknown[][]): string[] {
@@ -61,6 +63,25 @@ function cells(body: string, name: string) {
   return rows.find((row) => row[0]?.replace(/s$/, "") === name.replace(/s$/, ""))?.slice(1);
 }
 const ONE_RUN = "One run per task: only big changes show.";
+/** The pass at `i` of several. */
+const at = (passes: Ran[], i: number) => passes[i] as Ran;
+/** No session, one comment that matches each of `says`, and a closed issue. */
+function refused(passes: Ran[], says: RegExp[]) {
+  const ran = at(passes, 0);
+  exits(ran, 0);
+  expect(at(passes, 1).sessions, ran.detail).toEqual([]);
+  expect(comments(at(passes, 1), 5), ran.detail).toHaveLength(1);
+  for (const text of says) expect(comments(ran, 5)[0]).toMatch(text);
+  expect(stateOf(ran, 5)).toBe("closed");
+}
+/** One result that starts with `Incomplete` and matches `why`, on a closed issue. */
+function incomplete(ran: Ran, why: RegExp) {
+  const body = result(ran, 5);
+  expect(body).toMatch(/^\**Incomplete/);
+  expect(body).toMatch(why);
+  expect(stateOf(ran, 5)).toBe("closed");
+  return body;
+}
 
 beforeAll(async () => {
   root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "eval-current-")));
@@ -73,8 +94,11 @@ beforeAll(async () => {
   env = { ...cleanEnv(), HOME: root, GIT_CONFIG_NOSYSTEM: "1", PATH: path };
   source = task.makeCurrentTask(root, env);
   tiny = template.makeTemplate(root, env);
-  requests = await requestScenarios(join(root, "requests"), env);
-}, 180_000);
+  [requests, limits] = await Promise.all([
+    requestScenarios(join(root, "requests"), env),
+    limitScenarios(join(root, "limits"), env),
+  ]);
+}, 300_000);
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
 describe("harness-eval-on-request", () => {
@@ -294,7 +318,11 @@ describe("harness-eval-on-request", () => {
       ...["2/2 (unknown)", "0 (unknown)", "0 (unknown)", "$1.25 (unknown)", "7.25 (unknown)"],
     ]);
     expect(cells(body, "Total")?.[3]).toBe("$1.25 (1 unknown) ($2.50 (1 unknown))");
-    expect(body).toMatch(/month: \$9\.00 \(not counted, cost unknown: 1\)/);
+    // $9.00 with a figure, and the $7 time cap for the run that has none.
+    const spent = body.split("\n").find((line) => /month/i.test(line)) ?? "";
+    expect(spent).toMatch(/\$16\.00/);
+    expect(spent).toMatch(/\$90\.00/);
+    expect(spent).toMatch(/\b(1|one) session|(unknown|figure): (1|one)\b/i);
   });
 
   it("AC-3: a first test, or different models, says so and compares nothing", () => {
@@ -332,5 +360,100 @@ describe("harness-eval-on-request", () => {
     // The comment that was found, not posted again, is the one a later request links.
     const url = resultsOn(after.ran, 5)[0]?.html_url ?? "no result comment";
     expect(comments(after.next, 6).join("\n"), after.next.detail).toContain(url);
+  });
+
+  it("AC-6: an estimate over what is left of the month refuses, and one that fits exactly starts", () => {
+    refused(limits.short, [/budget/i, /\$8\.00/, /\$(7\.99|1\.21)/]);
+    refused(limits.unset, [/budget/i]);
+    const ran = at(limits.exact, 0);
+    exits(ran, 1);
+    expect([ran.sessions.length, stateOf(ran, 5)], ran.detail).toEqual([1, "open"]);
+  });
+
+  it("AC-6: a budget that runs out stops the test, and the next month only posts it", () => {
+    const { failed, ran, again } = limits.out;
+    expect([failed.status === 0, failed.sessions.length], failed.detail).toEqual([false, 2]);
+    expect([resultsOn(failed, 5), stateOf(failed, 5)]).toEqual([[], "open"]);
+    exits(ran, 0);
+    expect(ran.sessions).toHaveLength(2);
+    const body = incomplete(ran, /budget/i);
+    expect(cells(body, "demo")?.slice(0, 4)).toEqual(["2/2", "0", "0", "$6.00"]);
+    expect(cells(body, "again")?.[0]).toBe("unknown");
+    // The same version again: an incomplete result is no tested version.
+    expect([again.sessions.length, stateOf(again, 6)], again.detail).toEqual([3, "open"]);
+  });
+
+  it("AC-6: a run that uses up the budget gets no review", () => {
+    const ran = limits.noReview;
+    exits(ran, 0);
+    expect(
+      ran.sessions.map((s) => s.review),
+      ran.detail,
+    ).toEqual([false]);
+    incomplete(ran, /budget/i);
+  });
+
+  it("AC-6: the task file allows $90 a month", () => {
+    const path = join(repoRoot, "scripts/harness-eval-tasks.json");
+    expect(JSON.parse(fs.readFileSync(path, "utf8"))).toMatchObject({ budgetUsd: 90 });
+  });
+
+  it("AC-6: a session with no cost figure counts as its cap, or as the cost of one run", () => {
+    const ran = limits.noFigure;
+    exits(ran, 0);
+    // $3.75 with a figure, $7 and $5 for the time caps, $4 for each of the other two.
+    expect(result(ran, 5)).toMatch(/month.*\$23\.75|\$23\.75.*month/i);
+  });
+
+  it("AC-7: an interrupted run waits 30 minutes, then only that run is repeated", () => {
+    const [first, early, late] = [0, 1, 2].map((i) => at(limits.wait, i)) as [Ran, Ran, Ran];
+    exits(first, 1);
+    exits(early, 0);
+    expect(early.stdout).toMatch(/^eval-requests: waiting until/m);
+    expect(early.sessions).toHaveLength(3);
+    exits(late, 0);
+    expect(late.sessions.map((s) => s.review)).toEqual([false, true, false, false, true]);
+    expect(stateOf(late, 5)).toBe("closed");
+    expect(result(late, 5)).not.toContain("Incomplete");
+  });
+
+  it("AC-7: three crashes in a row stop the test; a limit, a login error or a finished session in between does not add up", () => {
+    for (const passes of [limits.crashes, limits.full]) {
+      const ran = at(passes, 4);
+      expect(ran.sessions, ran.detail).toHaveLength(3);
+      incomplete(ran, /crash|interrupt|fail|ENOSPC/i);
+    }
+    const ran = at(limits.mixed, 6);
+    exits(ran, 0);
+    expect(ran.sessions).toHaveLength(10);
+    expect(result(ran, 5)).not.toContain("Incomplete");
+    expect(stateOf(ran, 5)).toBe("closed");
+  });
+
+  it("AC-7: 24 hours without a finished run adds one comment with the last error", () => {
+    const counts = limits.silent.map((ran) => comments(ran, 5).length);
+    expect(counts, at(limits.silent, 3).detail).toEqual([1, 1, 2, 2]);
+    expect(comments(at(limits.silent, 3), 5)[1]).toMatch(/usage limit/i);
+    expect(stateOf(at(limits.silent, 3), 5)).toBe("open");
+  });
+
+  it("AC-7: an issue closed by hand while a session runs gets no further session", () => {
+    const [ran, later] = [at(limits.closed, 0), at(limits.closed, 1)];
+    exits(ran, 0);
+    exits(later, 0);
+    expect(later.sessions, ran.detail).toHaveLength(1);
+    expect(resultsOn(later, 5)).toEqual([]);
+  });
+
+  it("AC-7: a second pass does nothing while one runs, and a killed pass blocks no later one", () => {
+    const { second, asked, first } = limits.busy;
+    exits(second, 0);
+    expect(second.stdout).toBe("eval-requests: already running\n");
+    expect([second.sessions.length, asked], second.detail).toEqual([1, 0]);
+    exits(first, 0);
+    const ran = limits.killed;
+    exits(ran, 0);
+    expect(ran.sessions, ran.detail).toHaveLength(5);
+    expect(result(ran, 5)).not.toContain("Incomplete");
   });
 });

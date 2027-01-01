@@ -100,10 +100,11 @@ function compare(now, before) {
 
 /**
  * The comment. `before` is the last tested version, if any, and `prs` what was merged since.
- * @param {{ now: Side, before?: Side, prs: number[] | null,
- *   spend: { usd: number, unknown: number } }} data
+ * `stopped` says why the test did not finish.
+ * @param {{ now: Side, before?: Side, prs: number[] | null, stopped?: string,
+ *   spend: { usd: number, unknown: number }, budget?: number }} data
  */
-export function resultText({ now, before, prs, spend }) {
+export function resultText({ now, before, prs, stopped, spend, budget }) {
   const short = (/** @type {Side} */ s) =>
     `${s.version.slice(0, 7)} (commit ${s.commit.slice(0, 7)})`;
   const other = before && differ(before.models, now.models);
@@ -117,14 +118,18 @@ export function resultText({ now, before, prs, spend }) {
   }
   const merged = prs?.length ? prs.map((n) => `#${n}`).join(", ") : prs ? "none" : "unknown";
   const models = (/** @type {string[]} */ list) => list.join(", ") || "unknown";
-  const left = spend.unknown ? ` (not counted, cost unknown: ${spend.unknown})` : "";
+  const limit = budget !== undefined && Number.isFinite(budget) ? dollars(budget) : "unknown";
+  const guessed = spend.unknown
+    ? ` No cost figure for ${spend.unknown} ${spend.unknown === 1 ? "session" : "sessions"}: counted as the time cap, or as the cost of one run.`
+    : "";
   return [
+    ...(stopped ? [`**Incomplete: ${stopped}**`] : []),
     `**Harness version ${short(now)}**`,
     against,
     compare(now.rows, old?.rows).join("\n"),
     "One run per task: only big changes show.",
     ...(old ? [`Merged PRs in between: ${merged}.`] : []),
     `Models now: ${models(now.models)}.${before ? ` Before: ${models(before.models)}.` : ""}`,
-    `Spent on eval requests this month: ${dollars(spend.usd)}${left}.`,
+    `Spent on eval requests this month: ${dollars(spend.usd)} of the ${limit} budget.${guessed}`,
   ].join("\n\n");
 }
