@@ -1,25 +1,31 @@
 // The result comment of a request (docs/specs/harness-eval-on-request.md). Node built-ins only.
 import { exec, saved } from "./eval-copy.mjs";
 import { dollars, known, number, sum, table } from "./eval-report.mjs";
+import { passed, worse } from "./eval-verdict.mjs";
+import { firstLine } from "./harness-eval.mjs";
 
 /** What one task did. `null` is what no session told us. `hidden` is [passed, total].
+ * `stopped` is why a run stopped early.
  * @typedef {{ task: string, hidden: number[] | null, regressions: number | null,
- *   bugs: number | null, cost: number | null, minutes: number | null }} Row */
-/** @typedef {{ version: string, commit: string, finished?: string, models: string[], rows: Row[] }} Side */
+ *   bugs: number | null, cost: number | null, minutes: number | null, stopped: string | null }} Row */
+/** `extra` has the second runs of tasks that failed: only the verdict reads them.
+ * @typedef {{ version: string, commit: string, finished?: string, models: string[], rows: Row[],
+ *   extra: Row[] }} Side */
 
 /** One request's side of a comparison, from what its folder `out` holds.
  * @type {(out: string, request: { version: string, commit: string, finished?: string,
- *   runs: { task: string, repeat: number, setup: string }[] }) => Side} */
+ *   runs: { task: string, repeat: number, setup: string, extra?: boolean }[] }) => Side} */
 export function sideOf(out, { version, commit, finished, runs }) {
   /** @type {Set<string>} */
   const models = new Set();
-  const rows = runs.map(({ task, repeat, setup }) => {
+  const rowOf = (/** @type {(typeof runs)[number]} */ { task, repeat, setup, extra }) => {
     const id = `${task}-${repeat}-${setup}`;
     const run = saved(out, "results", id);
     // Only a graded run has hidden tests and a review.
     const graded = run?.outcome === "passed" || run?.outcome === "failed";
     const review = graded ? saved(out, "reviews", id) : undefined;
-    for (const model of [...(run?.models ?? []), ...(review?.models ?? [])]) models.add(model);
+    const used = extra ? [] : [...(run?.models ?? []), ...(review?.models ?? [])];
+    for (const model of used) models.add(model);
     const { passed = [], failed = [] } = run?.hidden ?? {};
     const costs = [run?.costUsd ?? null, ...(graded ? [review?.costUsd ?? null] : [])];
     const reviewed = review?.outcome === "reviewed";
@@ -30,9 +36,12 @@ export function sideOf(out, { version, commit, finished, runs }) {
       bugs: reviewed ? review.bugs.filter((/** @type {any} */ b) => b.confirmed).length : null,
       cost: costs.includes(null) ? null : sum(costs),
       minutes: run?.minutes ?? null,
+      stopped: run?.outcome === "stopped early" ? firstLine(run.reason) : null,
     };
-  });
-  return { version, commit, finished, models: [...models].sort(), rows };
+  };
+  const rows = runs.filter((r) => !r.extra).map(rowOf);
+  const extra = runs.filter((r) => r.extra).map(rowOf);
+  return { version, commit, finished, models: [...models].sort(), rows, extra };
 }
 
 /** The PRs merged after `from` up to `to`, from `(#n)` at the end of each first-parent subject.
@@ -52,6 +61,11 @@ const differ = (a, b) =>
     const [x = "", y = ""] = [a, b].map((m) => m.filter((id) => id.includes(family)).join());
     return x !== "" && y !== "" && x !== y;
   });
+
+/** `before`, unless it has other models: then nothing is compared.
+ * @type {(now: Side, before?: Side) => Side | undefined} */
+export const comparable = (now, before) =>
+  before && !differ(before.models, now.models) ? before : undefined;
 
 /** @type {(pairs: number[][]) => number[]} */
 const sumPairs = (pairs) => [0, 1].map((i) => sum(pairs.map((p) => p[i] ?? 0)));
@@ -107,10 +121,9 @@ function compare(now, before) {
 export function resultText({ now, before, prs, stopped, spend, budget }) {
   const short = (/** @type {Side} */ s) =>
     `${s.version.slice(0, 7)} (commit ${s.commit.slice(0, 7)})`;
-  const other = before && differ(before.models, now.models);
-  const old = other ? undefined : before;
+  const old = comparable(now, before);
   let against = "First test: there is no earlier version to compare with.";
-  if (other) against = "The models differ from the last test's, so nothing is compared.";
+  if (before && !old) against = "The models differ from the last test's, so nothing is compared.";
   if (old) {
     // The machine's date, as in `report`.
     const date = old.finished && new Intl.DateTimeFormat("en-CA").format(new Date(old.finished));
@@ -122,11 +135,21 @@ export function resultText({ now, before, prs, stopped, spend, budget }) {
   const guessed = spend.unknown
     ? ` No cost figure for ${spend.unknown} ${spend.unknown === 1 ? "session" : "sessions"}: counted as the time cap, or as the cost of one run.`
     : "";
+  // An incomplete test gets no verdict.
+  const reasons = old && !stopped ? worse(now.rows, old.rows, now.extra, old.extra) : undefined;
+  const verdict = reasons?.length
+    ? `Worse: ${reasons.join("; ")}`
+    : "No clear change for the worse";
+  const lucky = now.extra
+    .filter(passed)
+    .map(({ task }) => `${task} failed once and passed when run again.`);
   return [
+    ...(reasons ? [`**${verdict}**`] : []),
     ...(stopped ? [`**Incomplete: ${stopped}**`] : []),
     `**Harness version ${short(now)}**`,
     against,
     compare(now.rows, old?.rows).join("\n"),
+    ...lucky,
     "One run per task: only big changes show.",
     ...(old ? [`Merged PRs in between: ${merged}.`] : []),
     `Models now: ${models(now.models)}.${before ? ` Before: ${models(before.models)}.` : ""}`,

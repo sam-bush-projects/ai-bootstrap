@@ -43,8 +43,14 @@ Later slices:
     - **The wait:** less than 30 minutes after `failedAt`, the pass prints `eval-requests: waiting until <time>` and exits 0. A failed comment is not a session, so the next pass posts at once.
     - **The 24-hour notice** is posted when a pass ends waiting or interrupted, never before a session that may still finish.
     - **A stop** saves `stopped: <why>` in `request.json` before it posts, so a pass in the next month posts the result and starts nothing. The comment starts with `Incomplete` and why. A stopped request is `done` but never the last tested version, so the same version can be tested again.
-  - **2b (AC-8):** a pure verdict function and the extra run.
-- **3:** titles, run lists, the coin flip and the refusals in `eval-requests.mjs`; two runs per side in `eval-result.mjs`. "Before" is the merge commit's first parent; "changed no harness file" means both have the same version.
+  - **2b (AC-8):** `scripts/eval-verdict.mjs` (new), pure: `worse(now, before, extra = [], retried = [])` takes `Row[]`s and returns the reasons, an empty list for none. `eval-result.mjs`: the first line, and a row knows why its run was stopped. `eval-requests.mjs`: the extra run.
+    - **One rule for both kinds of request:** a task is worse when every `before` row of it passed, and its `now` and `extra` rows are at least two and all fail. `Eval: main` has one row per side and gets an extra run; `Eval: #<pr>` will have two per side and none.
+    - **Passed:** graded, every hidden test passed, no regression. **Fails:** graded and not that, or stopped early: a harness that leaves no commit must not read as "no clear change".
+    - **Totals** are `now` against `before`, never `extra`, over the tasks whose figures are known on both sides. Worse is more than 50% higher, with a tiny margin for floating point, so that exactly 50% is not.
+    - **The extra run:** once all runs are reviewed, a task that passed in the last tested version and fails now gets one more, `repeat: 2, extra: true`, saved in `request.json` before it starts, so a later pass goes on with it. It goes through the same checks, and is reviewed like every run. None when nothing is compared (first test, other models). Rows, totals and models come from the first runs only, also when this version is the earlier one later. There, a task that passed only when run again still counts as passed (`retried`), or one unlucky run would hide the next version's real failure.
+    - **The comment** starts with `Worse: <reasons>` or `No clear change for the worse`. With nothing to compare, or `Incomplete`, it has neither. A task that failed once and then passed gets a line that says so.
+    - **Error texts** reach a public issue: one line, through `firstLine`, also for a `reason` that a session returned.
+- **3:** titles, run lists, the coin flip and the refusals in `eval-requests.mjs`; two runs per side in `eval-result.mjs` (`worse` already takes them). A request for a PR must not become the last tested version: `lastDone` has to skip it, as it skips a stopped one. "Before" is the merge commit's first parent; "changed no harness file" means both have the same version.
 - **4:** `scripts/eval-listener.mjs` (new), the key check, `docs/testing.md`, `docs/setup.md`. The service also needs `PATH`, with Node 26's folder first. Make the key file optional in the unit, so a missing key reaches the pass, which comments and closes. Hide the key in `claudeArgs`, because `plain` has no `.claude/settings.json`; hooks may run outside the sandbox.
 
 Answers to the plan's questions:
@@ -71,7 +77,7 @@ What the trial of 2026-12-31 did to put the harness of `121b870` on each of the 
 | #   | State       | Branch                         | PR               |
 | --- | ----------- | ------------------------------ | ---------------- |
 | 1   | merged      | `claude/project-thread-f5z6qz` | #158, #159, #161 |
-| 2   | in review   | `claude/project-thread-6yhu32` |                  |
+| 2   | in review   | `claude/project-thread-6yhu32` | #162 (2a)        |
 | 3   | not started |                                |                  |
 | 4   | not started |                                |                  |
 
@@ -79,9 +85,9 @@ States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/harness-eval-on-request.md`, in a new session from latest main.
+Start line: `Build slice 3 of docs/specs/harness-eval-on-request.md`, in a new session from latest main.
 
-Now: branch `claude/project-thread-6yhu32`, slice 2 part 2a (AC-6, AC-7) in review, uncommitted none, last `pnpm check` passed, next action part 2b (AC-8) from latest main once 2a is merged.
+Now: branch `claude/project-thread-6yhu32`, slice 2 part 2a (#162) done, part 2b (AC-8) in review, uncommitted none, last `pnpm check` passed, next action build slice 3 from latest main once 2b is merged; before slice 4, settle the security gaps under Lessons.
 
 Read: the spec, `docs/specs/harness-eval.md` and `docs/evals/2027-01-01-pilot.md`.
 
