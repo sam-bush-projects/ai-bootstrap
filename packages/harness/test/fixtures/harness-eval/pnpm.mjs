@@ -69,6 +69,11 @@ if (argv[0] === "install" && has(process.cwd(), "INSTALL-ERROR")) {
     stdio: "inherit",
   });
   process.exitCode = run.status ?? 1;
+} else if (argv[0] === "exec" && argv[1] === "prettier") {
+  const prettier = dirname(createRequire(import.meta.url).resolve("prettier/package.json"));
+  const bin = join(prettier, "bin/prettier.cjs");
+  const run = spawnSync(process.execPath, [bin, ...argv.slice(2)], { stdio: "inherit" });
+  process.exitCode = run.status ?? 1;
 } else {
   console.error(`fake pnpm: unknown command ${argv.join(" ")}`);
   process.exitCode = 2;

@@ -123,9 +123,10 @@ export function install(dir, hooks) {
 
 /**
  * The starting commit as a new one-commit repo in `dir`, with the merged spec. Returns its ID.
- * @type {(bare: string, dir: string, task: Task, setup: string) => string}
+ * `add` puts more files in `dir` and returns their paths, to format once Prettier is installed.
+ * @type {(bare: string, dir: string, task: Task, setup: string, add?: (dir: string) => string[]) => string}
  */
-export function makeCopy(bare, dir, task, setup) {
+export function makeCopy(bare, dir, task, setup, add) {
   const format = git(bare, "rev-parse", "--show-object-format");
   git(bare, "clone", "-q", "--no-checkout", bare, dir);
   git(dir, "checkout", "-q", `${task.merged}~1`);
@@ -139,9 +140,11 @@ export function makeCopy(bare, dir, task, setup) {
   git(dir, "config", "user.name", "eval");
   git(dir, "config", "user.email", "eval@example.invalid");
   git(dir, "config", "commit.gpgsign", "false");
+  const added = add?.(dir);
   // Before the install, so tracked files that .gitignore matches are kept and nothing new is.
   git(dir, "add", "-A", "-f");
   install(dir, setup === "harness");
+  if (added) must(dir, "pnpm", ["exec", "prettier", "--write", "--ignore-unknown", ...added]);
   git(dir, "add", "-A");
   git(dir, "-c", "core.hooksPath=/dev/null", "commit", "-qm", "chore: start");
   git(dir, "update-ref", "refs/remotes/origin/main", "HEAD");

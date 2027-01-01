@@ -6,7 +6,37 @@ spec: docs/specs/harness-eval-on-request.md
 
 ## Plan
 
-Not planned yet: the `planner` runs in the session that builds slice 1. This reuses the `review` and `report` of `harness-eval`, which are merged.
+Reviewed 2027-01-01 by the main session. Tests go in `packages/harness/test/harness-eval-on-request.test.ts`: temp git repos and fakes, as in `harness-eval.test.ts`. Tests and docs count as core lines, `test/fixtures/` doesn't: keep scenario builders and fakes there.
+
+Slice 1 is about 1,120 core lines, so it ships in three parts, each its own PR:
+
+- **1a (AC-1, the version test of AC-2):** `scripts/eval-current.mjs` (new): which files are the harness, the `AGENTS.md` join, the commands, the format step and the harness version. `makeCopy` in `eval-copy.mjs` takes an optional step that adds files before `git add` and formats them after the install. Fixtures: a tiny template repo (`template.mjs`), a task start with an `AGENTS.md` and its own Prettier width, and `exec prettier` in the fake `pnpm`.
+- **1b (rest of AC-2):** `scripts/eval-requests.mjs` (new): pick the request, freeze it, post the start comment, run and review each task, close. `scripts/eval-money.mjs` (new): the estimate. `harness-eval.mjs`: guard `main()` with `import.meta.main`, export `runOne` and `hiddenFrom`, take the bare repo apart from the results folder. `eval-review.mjs`: leave files the harness added out of the patch, or `git apply` fails on a run that edited one. `harness-eval-tasks.json`: a full model name and the harness repo. `package.json` and `AGENTS.md`: `eval:requests`; `AGENTS.md` has 24 bytes left. Fixtures: a fake `gh` with a state file.
+- **1c (AC-3):** `scripts/eval-result.mjs` (new): the comment. `eval-money.mjs`: the month's spend. `eval-requests.mjs`: post once, save `done`, find the last tested version. No `Worse` line yet: that is AC-8.
+
+Design, for every slice:
+
+- **Version by content:** walk `main`'s first parents and compare the measured content with the parent's: blob IDs, `AGENTS.md` without the five sections, the copied commands. A dependency bump then doesn't count.
+- **Copy with git**, not `write()`, which drops the executable bit of `.claude/hooks/run.sh`.
+- **One folder per request**, `eval-runs/requests/<issue>/`, with `request.json`, `results/`, `reviews/` and `transcripts/`, so the pilot's `report` never sees these runs. `request.json` freezes commit, version, model and the run list `[{ task, repeat, arm, setup, commit }]`, so slice 3 only makes other lists.
+- **Finish order:** post the result, save `done` with the comment's URL, close the issue. A hidden marker in the comment, counted only on comments by the signed-in `gh` user, keeps a crash from posting twice.
+- **Spend** is read from the transcripts (time in the name, cost in the result event), so it includes sessions whose grading failed.
+- `gh` gets the full environment, because `childEnv()` drops its token.
+
+Later slices:
+
+- **2, in two parts:** 2a AC-6 and AC-7 (`budgetUsd`, a lock that checks its process still runs, the 30-minute wait, the crash count, the 24-hour notice, an open-issue check before each session); 2b AC-8 (a pure verdict function and the extra run). A failed grading must count as a crash, or a full disk pays for the same session every 5 minutes.
+- **3:** titles, run lists, the coin flip and the refusals in `eval-requests.mjs`; two runs per side in `eval-result.mjs`. "Before" is the merge commit's first parent; "changed no harness file" means both have the same version.
+- **4:** `scripts/eval-listener.mjs` (new), the key check, `docs/testing.md`, `docs/setup.md`. The service also needs `PATH`, with Node 26's folder first. Make the key file optional in the unit, so a missing key reaches the pass, which comments and closes. Hide the key in `claudeArgs`, because `plain` has no `.claude/settings.json`; hooks may run outside the sandbox.
+
+Answers to the plan's questions:
+
+- **Different models:** proposed: a family that both versions used (Opus, Sonnet, Haiku) has another version. Comparing whole lists, as AC-3 reads, would never let `Eval: plain` compare, because `plain` starts no Sonnet agents. This narrows AC-3, so the maintainer decides before part 1c, with a dated line under the spec's Decisions.
+- **Starting costs:** $4 with a harness, $2 without. With its review, a pilot run cost $3.84 and $1.52, and the spec lets the pilot raise them. Part 1b updates the spec's estimate of `Eval: plain` to $10.
+- **Budget run out during a test:** when the next run's expected cost no longer fits.
+- **Model:** `claude-opus-5-6`, what the alias `opus` meant in the pilot.
+
+Not measured, as the spec says: the template's commit hooks, because `current` has no `simple-git-hooks` setup.
 
 What the trial of 2026-12-31 did to put the harness of `121b870` on each of the five tasks:
 
@@ -20,24 +50,26 @@ What the trial of 2026-12-31 did to put the harness of `121b870` on each of the 
 
 ## Slices
 
-| #   | State       | Branch | PR  |
-| --- | ----------- | ------ | --- |
-| 1   | not started |        |     |
-| 2   | not started |        |     |
-| 3   | not started |        |     |
-| 4   | not started |        |     |
+| #   | State       | Branch                         | PR  |
+| --- | ----------- | ------------------------------ | --- |
+| 1   | in progress | `claude/project-thread-f5z6qz` |     |
+| 2   | not started |                                |     |
+| 3   | not started |                                |     |
+| 4   | not started |                                |     |
 
 States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/harness-eval-on-request.md`, in a new session from latest main.
+Start line: `Build slice 1 of docs/specs/harness-eval-on-request.md` (part 1b), in a new session from latest main.
 
-Now: branch none, uncommitted none, last `pnpm check` passed, next action run the `planner`.
+Now: branch `claude/project-thread-f5z6qz`, part 1a built and in review, uncommitted none, last `pnpm check` passed, next action build part 1b from latest main once 1a is merged.
 
 Read: the spec, `docs/specs/harness-eval.md` and `docs/evals/2027-01-01-pilot.md`.
 
-Lessons: slice 1 is estimated at the target, so let the planner split it if its own count is higher. The VM's new terminals start on Node 22 (nvm), and its `/tmp` is small and in memory: a full `/tmp` spoiled five pilot runs. So the service needs the full Node 26 path and `TMPDIR=/var/tmp`. From the spec's review, for the planner:
+Trial of part 1a, 2027-01-01: `makeCurrent` with the harness of `d4f5401` on all five tasks. On each, job-alerts' own `pnpm check`, `slice:size`, `review:verdicts` and `handoffs` exited 0 and the tree was clean. No session ran.
+
+Lessons: `docs/specs/README.md` is a copied file, so each spec index edit on `main` makes a new harness version; a test of it costs the same. `harnessVersion` needs full history, not a shallow clone. Slice 1 is estimated at the target, so let the planner split it if its own count is higher. The VM's new terminals start on Node 22 (nvm), and its `/tmp` is small and in memory: a full `/tmp` spoiled five pilot runs. So the service needs the full Node 26 path and `TMPDIR=/var/tmp`. From the spec's review, for the planner:
 
 - Average harness and plain runs separately, the blind review's cost included.
 - Until slice 4 adds the key check, don't run `pnpm eval:requests` by hand without a key: it would use the signed-in plan.
