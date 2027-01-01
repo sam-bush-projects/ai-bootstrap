@@ -4,15 +4,11 @@ import { cpSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 /**
- * A repo with the starting commit, then the merged one, and the task files naming them.
- * @param {string} root
- * @param {string[]} paths files of the starting commit, each holding `start: <path>`
+ * `write`, `git` and `commit` for the repo in `repo`. `commit` returns the new commit's ID.
+ * @param {string} repo
  * @param {NodeJS.ProcessEnv} env
- * @param {string[]} hidden titles of the hidden tests
  */
-export function makeTaskFile(root, paths, env, hidden) {
-  const repo = join(root, "repo");
-  const spec = "docs/specs/demo.md";
+export function repoAt(repo, env) {
   /** @type {(path: string, text: string) => void} */
   const write = (path, text) => {
     mkdirSync(dirname(join(repo, path)), { recursive: true });
@@ -24,7 +20,22 @@ export function makeTaskFile(root, paths, env, hidden) {
     git("add", "-A");
     const id = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"];
     git(...id, "-c", "commit.gpgsign=false", "commit", "-qm", message);
+    return git("rev-parse", "HEAD");
   };
+  return { write, git, commit };
+}
+
+/**
+ * A repo with the starting commit, then the merged one, and the task files naming them.
+ * @param {string} root
+ * @param {string[]} paths files of the starting commit, each holding `start: <path>`
+ * @param {NodeJS.ProcessEnv} env
+ * @param {string[]} hidden titles of the hidden tests
+ */
+export function makeTaskFile(root, paths, env, hidden) {
+  const repo = join(root, "repo");
+  const spec = "docs/specs/demo.md";
+  const { write, git, commit } = repoAt(repo, env);
 
   cpSync(join(import.meta.dirname, "start"), repo, { recursive: true });
   for (const path of paths) write(path, `start: ${path}\n`);
@@ -91,4 +102,51 @@ export function makeTaskFile(root, paths, env, hidden) {
     two: file("two.json", [task, { ...task, name: "again" }]),
     bad: file("bad.json", [...bad, task]),
   };
+}
+
+/** The text above the first heading of `makeCurrentTask`'s `AGENTS.md`. */
+export const PRODUCT = "Job-board: people save searches and get alerts about new postings.";
+
+/** Its own harness files, which a `current` copy must not keep. */
+export const TASK_HARNESS = [
+  ...[".claude/rules/task.md", ".husky/pre-commit", ".github/workflows/task.yml", ".mcp.json"],
+  ...["docs/task.md", "app/AGENTS.md", "packages/harness/task.mjs", "packages/retro/task.mjs"],
+];
+
+/** Its scripts. `check` and `handoffs` clash with the template's. */
+export const TASK_SCRIPTS = {
+  check: "prettier --check .",
+  handoffs: "echo task",
+  test: "vitest run",
+};
+
+/**
+ * A bare task repo for the `current` setup, with its own `AGENTS.md` and Prettier width.
+ * @param {string} root
+ * @param {NodeJS.ProcessEnv} env
+ */
+export function makeCurrentTask(root, env) {
+  const repo = join(root, "task");
+  mkdirSync(repo, { recursive: true });
+  const { write, git, commit } = repoAt(repo, env);
+  const spec = "docs/specs/demo.md";
+  const sections = ["Status", "Commands", "Architecture map", "Golden slice", "Conventions"];
+  const agents = sections.map((name) => `## ${name}\n\ntask ${name}\n`).join("\n");
+  write("AGENTS.md", `# AGENTS.md\n\n${PRODUCT}\n\n${agents}`);
+  const pkg = { name: "task", private: true, type: "module", scripts: TASK_SCRIPTS };
+  const deps = { devDependencies: { zod: "1.0.0" } };
+  write("package.json", `${JSON.stringify({ ...pkg, ...deps }, null, 2)}\n`);
+  write(".prettierrc.json", '{ "printWidth": 60 }\n');
+  write(".gitignore", "node_modules\n");
+  write("app/math.mjs", "export const one = 1;\n");
+  for (const path of TASK_HARNESS) write(path, path.endsWith(".json") ? "{}\n" : "// task\n");
+  write(spec, "---\nstatus: approved\n---\n\n# demo\n");
+  git("init", "-q", "-b", "main");
+  commit("start");
+  write(spec, "---\nstatus: implemented\n---\n\n# demo\n\nAs merged.\n");
+  const merged = commit("merged");
+  const bare = join(root, "task.git");
+  git("clone", "-q", "--bare", repo, bare);
+  const task = { name: "demo", merged, spec, slice: 1, hidden: {}, fixtures: [] };
+  return { bare, task };
 }
