@@ -1,6 +1,6 @@
 // The blind review of one run, and the proof of each bug it lists (docs/specs/harness-eval.md).
 // Node built-ins only.
-import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { lstatSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { git, install, isStripped, killStrays, makeCopy, withTemp, write } from "./eval-copy.mjs";
 import { brokenInstall, layOut, patchOf, runTests } from "./eval-grade.mjs";
@@ -67,11 +67,11 @@ function isNewTest(copy, file, taken) {
 /**
  * A bug is confirmed if its test fails on the run and passes on the merged code.
  * @param {{ bare: string, temp: string, copy: string, task: Task, patch: string,
- *   taken: Set<string> }} at `copy` is the reviewer's folder, `taken` the files it started with
+ *   taken: Set<string>, minutes?: number }} at `copy` is the reviewer's folder, `taken` the files it started with
  * @param {Bug[]} bugs
  * @returns {Checked[]}
  */
-function confirm({ bare, temp, copy, task, patch, taken }, bugs) {
+function confirm({ bare, temp, copy, task, patch, taken, minutes }, bugs) {
   const used = new Set();
   const found = bugs.map(({ title, detail, test }) => {
     const file = relative(copy, resolve(copy, test));
@@ -82,25 +82,29 @@ function confirm({ bare, temp, copy, task, patch, taken }, bugs) {
     const code = why ? "" : readFileSync(join(copy, file), "utf8");
     return { file, why, bug: { title, detail, test, code } };
   });
-  const usable = found.filter((f) => !f.why);
-  if (usable.length > 0) {
+  const usable = () => found.filter((f) => !f.why);
+  /** One file at a time, so a test that never ends takes no other with it. @type {(dir: string, one: (typeof found)[number]) => ReturnType<typeof runTests>} */
+  const test = (dir, { file, bug }) => {
+    write(join(dir, file), bug.code);
+    return runTests(dir, [file], minutes);
+  };
+  if (usable().length > 0) {
     const run = join(temp, "run");
     build(bare, run, task, patch);
+    for (const one of usable()) {
+      const tests = test(run, one);
+      // Listed as failed, but a test that never ran shows no bug.
+      if (tests.some((t) => t.title === "(did not run)"))
+        one.why = "the test did not run on the run";
+      else if (!tests.some((t) => t.status === "failed")) one.why = "the test passes on the run";
+    }
+  }
+  if (usable().length > 0) {
     const merged = layOut(bare, join(temp, "merged"), task.merged, task.spec);
     install(merged, false);
-    const [onRun, onMerged] = [run, merged].map((dir) => {
-      for (const { file, bug } of usable) write(join(dir, file), bug.code);
-      return runTests(
-        dir,
-        usable.map((f) => f.file),
-      );
-    });
-    for (const one of usable) {
-      const statuses = (/** @type {typeof onRun} */ tests) =>
-        (tests ?? []).filter((t) => t.file === one.file).map((t) => t.status);
-      const [before, after] = [statuses(onRun), statuses(onMerged)];
-      if (!before.includes("failed")) one.why = "the test passes on the run";
-      else if (after.includes("failed") || !after.includes("passed")) {
+    for (const one of usable()) {
+      const statuses = test(merged, one).map((t) => t.status);
+      if (statuses.includes("failed") || !statuses.includes("passed")) {
         one.why = "the test does not pass on the merged code";
       }
     }
@@ -110,10 +114,14 @@ function confirm({ bare, temp, copy, task, patch, taken }, bugs) {
 
 /**
  * Reviews the run that `result` names. `hidden` lists the folders the reviewer must not read.
- * @param {{ runs: string, model: string, hidden: string[], task: Task }} config
+ * @param {{ runs: string, model: string, hidden: string[], task: Task,
+ *   testMinutes?: number }} config
  * @param {{ repeat: number, setup: string, transcript: string }} result
  */
-export function reviewRun({ runs, model, hidden, task }, { repeat, setup, transcript: ran }) {
+export function reviewRun(
+  { runs, model, hidden, task, testMinutes },
+  { repeat, setup, transcript: ran },
+) {
   const bare = join(runs, "repo.git");
   const patch = patchOf(ran);
   return withTemp((temp) => {
@@ -126,13 +134,17 @@ export function reviewRun({ runs, model, hidden, task }, { repeat, setup, transc
     args.push("--json-schema", JSON.stringify(SCHEMA));
     const id = `${task.name}-${repeat}-${setup}`;
     const transcript = join(runs, "transcripts", `${id}-review-${Date.now()}.jsonl`);
+    // A script of the run's can put them back during the install.
+    for (const path of [".claude", ".mcp.json"]) {
+      rmSync(join(copy, path), { recursive: true, force: true });
+    }
     const { stop, output, ...usage } = runSession(copy, args, transcript, CAPS.minutes);
     killStrays(temp);
     const answer = /** @type {{ bugs: Bug[], guess: string } | undefined} */ (output);
     const missing = { outcome: "interrupted", reason: "the reviewer gave no answer" };
     const ended = stop ?? (answer ? { outcome: "reviewed" } : missing);
     const done = stop ? undefined : answer;
-    const at = { bare, temp, copy, task, patch, taken };
+    const at = { bare, temp, copy, task, patch, taken, minutes: testMinutes };
     const bugs = done ? confirm(at, done.bugs) : [];
     const about = { task: task.name, repeat, setup, run: basename(ran), model, transcript };
     return { ...about, ...ended, bugs, guess: done?.guess ?? null, ...usage };

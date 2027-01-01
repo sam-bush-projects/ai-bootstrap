@@ -52,6 +52,7 @@ const code = {
   breaks: `// LINT-ERROR\n${right.replace("a + b", "a - b")}`,
   install: `// INSTALL-ERROR\n${right}`,
   load: "export const add = (\n",
+  plant: `// RECREATE-HARNESS\n${subtle}`,
 };
 const config = [
   "user.name=fake",
@@ -88,6 +89,14 @@ if (reviewing && step === "review") {
     );
   }
 }
+if (reviewing && step === "endless") {
+  // Ends by itself after 40 s, so a missing time limit fails the test instead of hanging it.
+  writeFileSync(
+    "app/endless.test.mjs",
+    `import { appendFileSync } from "node:fs";\nimport { it } from "vitest";\n\nit("never ends", () => {\n  appendFileSync(${JSON.stringify(join(dir, "pids"))}, \`\${process.pid}\\n\`);\n  const end = Date.now() + 40_000;\n  while (Date.now() < end) {}\n  appendFileSync(${JSON.stringify(join(dir, "ended"))}, "x");\n});\n`,
+  );
+}
+const endless = { title: "endless", detail: "endless bug", test: "app/endless.test.mjs" };
 function build() {
   // `breaks` works and commits in its own worktree, as agents are told to: HEAD here stays put.
   const tree = step === "breaks" ? ".claude/worktrees/x" : ".";
@@ -168,6 +177,9 @@ const result = {
   total_cost_usd: 1.25,
   modelUsage: { "main-model": usage(100), "agent-model": usage(7) },
   permission_denials: [{ tool_name: "WebFetch", tool_input: {} }],
+  ...(reviewing && step === "endless"
+    ? { structured_output: { bugs: [endless], guess: "plain" } }
+    : {}),
   // `mute` answers a review with no structured output.
   ...(reviewing && step === "review"
     ? {

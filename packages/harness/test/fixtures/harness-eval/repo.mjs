@@ -66,9 +66,14 @@ export function makeTaskFile(root, paths, env, hidden) {
     hidden: { "app/math.test.mjs": titles },
   });
   for (const name of ["one", "two"]) mkdirSync(join(root, "old", name), { recursive: true });
-  const file = (/** @type {string} */ name, /** @type {object[]} */ tasks, minutes = 5) => {
+  const file = (
+    /** @type {string} */ name,
+    /** @type {object[]} */ tasks,
+    minutes = 5,
+    testMinutes = 5,
+  ) => {
     const path = join(root, name);
-    const caps = { usd: 7, minutes };
+    const caps = { usd: 7, minutes, testMinutes };
     const hide = ["~/job-alerts", "~/.claude/projects", join(root, "old/*")];
     writeFileSync(path, JSON.stringify({ repo, model: "test-model", caps, hide, tasks }));
     return path;
@@ -82,6 +87,7 @@ export function makeTaskFile(root, paths, env, hidden) {
   return {
     one: file("tasks.json", [task]),
     timed: file("timed.json", [task], 0.15),
+    endless: file("endless.json", [task], 5, 0.2),
     two: file("two.json", [task, { ...task, name: "again" }]),
     bad: file("bad.json", [...bad, task]),
   };

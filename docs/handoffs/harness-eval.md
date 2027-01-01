@@ -64,6 +64,8 @@ Reviewed 2026-12-27 by the main session. Tests: unit tier, all in `packages/harn
 - Writes `docs/evals/<local date>-pilot.md` with the parts under Report in the spec. A median leaves out `null` costs (time cap) and says how many; the totals do too. Confirmed bugs are listed by title; the unconfirmed are only counted. Reviews have their own cost line.
 - **Interrupted and stopped:** every line of `unscored.jsonl`, every `stopped early` result or review, and every transcript in `eval-runs/transcripts/` that no result, review or `unscored.jsonl` line names: its grading failed or its result was set aside. Its cost comes from its result event. So no paid session is left out of the total.
 - **Recommendation**, in this order. Stop: more than half the runs stopped early. Change the tasks: no graded run failed a hidden test, so the tasks are too easy for hidden tests to tell the setups apart. Otherwise go on.
+- **Layout**, in this order: `# Pilot: the harness against no harness, <date>`; the line `Pilot: <n> tasks. This does not show whether the harness helps.`; `## Recommendation`; `## Results`, one row per task and setup (`Task | Setup | Passed | Regressions | Bugs | Median cost | Median minutes`, `Passed` as `2/3`) ; `## Totals`, one row per setup (`Setup | Passed | Regressions | Bugs | Unconfirmed bugs | pnpm check passed | Cost | Minutes | Denied requests`); `## Cost`, one line each for scored runs, reviews, sessions without a score and everything; `## Blind review`, the line `The reviewer guessed the setup right in <n> of <m> reviews. Half is what guessing blind gives.` and the confirmed bugs as `- <id>: <title>`; `## Interrupted and stopped`, one `- <id>: <outcome>, <reason>, $<cost>` line each, or `None.`. Dollars have two decimals. Text from a session goes on one line, and `\\` then `|` are escaped in a table cell.
+- **Also, from the review of part 1** (before the first paid review): `runTests()` stops Vitest after 15 minutes, its children too, and what has no report then counts as `(did not run)`; `caps.testMinutes` in a task file changes the limit for `review`, for the tests. A bug whose test did not run on the run is unconfirmed (`why`). `.claude` and `.mcp.json` are removed from the reviewer's folder after the install, which a run's own script could use to put them back.
 - What is true only of this pilot (the full `/tmp`, slow minutes, why the one run had no commit) is written into the report by hand after AC-9.
 
 Task commits in job-alerts (each task starts from the commit's parent): `ipv6-limit` fa899ea, `watch-flood` c096f30, `watch-status` 1d1d29f, `lever-feed` dbe165f, `job-links` 0c0c17b.
@@ -74,13 +76,13 @@ Task commits in job-alerts (each task starts from the commit's parent): `ipv6-li
 | --- | --------- | ---------------------------- | -------- |
 | 1   | merged    | claude/project-thread-l23bxe | 132      |
 | 2   | merged    | claude/project-thread-t9i16r | 134, 136 |
-| 3   | in review | claude/project-thread-njn64w |          |
+| 3   | in review | claude/project-thread-njn64w | 154      |
 
 ## Next session
 
 Start line: `Build slice 3 of docs/specs/harness-eval.md`, in a new session from latest main. It goes on with part 2.
 
-Now: branch claude/project-thread-njn64w, uncommitted none, last `pnpm check` passed, next action merge part 1 of slice 3, then build part 2 (`report`), then AC-9 on the maintainer's machine: `review` first on one pair, to estimate its cost.
+Now: branch claude/project-thread-njn64w, uncommitted none, last `pnpm check` passed, next action merge part 2 of slice 3, then AC-9 on the maintainer's machine: check the saved patches for renames, run `review` on one pair, give the maintainer a cost estimate for the rest, then `report`.
 
 Read: the spec, and `docs/testing.md`.
 
