@@ -8,7 +8,7 @@ import { delimiter, join } from "node:path";
  *   hidden: { passed: string[], failed: string[] } }} Result */
 /** @typedef {{ argv: string[], cwd: string, env: Record<string, string> }} Session */
 /** @typedef {{ status: number | null, stdout: string, detail: string, sessions: number,
- *   files: Record<string, string> }} Ran */
+ *   files: Record<string, string>, reviews: Record<string, string> }} Ran */
 
 const fakes = import.meta.dirname;
 const script = join(fakes, "../../../../../scripts/harness-eval.mjs");
@@ -49,6 +49,7 @@ export function project(root, name, env, taskFile, steps = []) {
     HARNESS_EVAL_TASKS: taskFile,
     // The one variable for the fake claude that a session is allowed to get.
     CLAUDE_CONFIG_DIR: fake,
+    CLAUDE_CODE_TMPDIR: join(String(fake), "tmp"),
     EVAL_TEST_SECRET: "unused",
     ANTHROPIC_API_KEY: "login",
     GH_TOKEN: "unused",
@@ -84,16 +85,21 @@ export function project(root, name, env, taskFile, steps = []) {
     child.stderr.on("data", (data) => (stderr += data));
     return new Promise((resolve) => {
       child.on("close", (status) => {
-        const names = existsSync(results) ? readdirSync(results) : [];
-        const files = Object.fromEntries(
-          names.map((file) => [file, readFileSync(join(results, file), "utf8")]),
-        );
+        const texts = (/** @type {string} */ dir) =>
+          Object.fromEntries(
+            (existsSync(dir) ? readdirSync(dir) : []).map((file) => [
+              file,
+              readFileSync(join(dir, file), "utf8"),
+            ]),
+          );
+        const [files, reviews] = [texts(results), texts(join(results, "../reviews"))];
         const detail = `status ${status}\n${stdout}${stderr}`;
-        resolve({ status, stdout, detail, sessions: sessions().length, files });
+        resolve({ status, stdout, detail, sessions: sessions().length, files, reviews });
       });
     });
   };
   const run = (repeat = 1, /** @type {number | undefined} */ random = undefined) =>
     cli(["run", "--task", "demo", "--repeat", String(repeat)], random);
-  return { work: String(work), fake: String(fake), cli, run, sessions, result, nth };
+  const review = () => cli(["review", "--task", "demo", "--repeat", "1"]);
+  return { work: String(work), fake: String(fake), cli, run, review, sessions, result, nth };
 }

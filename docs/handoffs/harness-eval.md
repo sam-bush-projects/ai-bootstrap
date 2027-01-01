@@ -43,24 +43,45 @@ Reviewed 2026-12-27 by the main session. Tests: unit tier, all in `packages/harn
 - **Slice 1 findings:** a commit that breaks the install is scored as failed, with every hidden test failed, only if the registry answers (`pnpm view`, run outside the copy) and a second install fails too; otherwise it is an error. A commit that breaks Vitest's start gets every file as `(did not run)`. Children get a short list of variables; the session also gets Claude's login variables.
 - Starting tests on each merged commit: all pass (36 to 39 files each), so none is left out.
 
-**Slice 3** (est. 380 to 450): AC-7, AC-8. `scripts/eval-review.mjs` and `scripts/eval-report.mjs`, reusing `strip()` and `runTests()`. Keep the review's cost out of each setup's cost.
+**Slice 3**: AC-7, AC-8, then AC-9 live. Planned and reviewed 2027-01-01. Tests count as core lines, so it ships as two PRs, each tested alone:
+
+- Part 1: AC-7 (`review`), the small fixes below and the trial pair's results.
+- Part 2: AC-8 (`report`).
+
+**Part 1, `pnpm eval:harness review [--task <name>] [--repeat <n>]`** (`scripts/eval-review.mjs`; `harness-eval.mjs` keeps the loop over tasks, repeats and setups):
+
+- It reviews each run whose outcome is `passed` or `failed`. It skips a run with no result (one `<id>: no finished run` line) and one that is `interrupted`, `leaked` or `stopped early`, which has no change to review.
+- **Reviewer's folder:** `makeCopy()` in the `plain` layout for both setups. Then the run's `change.patch` is applied with `git apply --index --allow-empty --whitespace=nowarn`, without each path that `HARNESS` matches, each other Markdown file (a run told to keep docs current gives its setup away; the task's own spec too, which a run may have marked implemented) and without `pnpm-lock.yaml`, which the install makes again. Paths come from `git apply --numstat -z`, and go to `--exclude` with glob characters escaped (`[id]` is a real folder name). Then install; an install that the run broke is no reason to stop. So the change is staged on one neutral commit, with no message of the run's.
+- **Session:** `runSession()` with the flags of `claudeArgs()`, plus `--json-schema`. The answer is the result event's `structured_output`: `{ bugs: [{ title, detail, test }], guess: "harness" | "plain" }`, where `test` is the path of a new test file the reviewer wrote. A result event without it is `interrupted`. The prompt is the same for both setups. Caps: $5 and 45 minutes, constants in `eval-review.mjs`, because the maintainer's checkout has a local edit in the task file.
+- **Confirming:** `test` must be a new `*.test.*` file inside the folder (no `..`, no link out, not in the run's change or the starting code, not used by another bug). It is copied into a fresh copy of the run, built the same way, and into the merged commit in the `plain` layout. Confirmed: it fails on the run, and on the merged code at least one test ran and all passed. Otherwise `confirmed: false` with `why`. The copies are only made when a bug has a usable test.
+- **Saved** in `eval-runs/reviews/<task>-<repeat>-<setup>.json`: `{ task, repeat, setup, run, model, transcript, outcome, reason?, bugs: [{ title, detail, test, code, confirmed, why? }], guess, models, tokens, costUsd, denied, minutes }`. `run` is the file name of the reviewed run's transcript, so a run that was repeated is reviewed again. `outcome` is `reviewed`, `interrupted`, `leaked` or `stopped early` (a cap). `interrupted` and `leaked` are repeated by the next `review`, and are also a line in `unscored.jsonl` with `review: true`. Transcript: `<id>-review-<start>.jsonl`.
+- **Prints** `<id>: reviewed, 1 bug confirmed, 2 unconfirmed, $0.84`, or `<id>: <outcome>`. Exit 0: every finished run has its review. Exit 1: one was interrupted (stops at once) or leaked. Exit 2: an error.
+- **Small fixes:** a command that fails with `ENOSPC`, `EDQUOT`, `no space left on device` or `disk quota exceeded`, or a Vitest report that has one, is an error (exit 2, no result file), not a failed run. `CLAUDE_CODE_TMPDIR` reaches the session. After the time cap `denied` is `null`. `leaked()` also sees `/usr/bin/gh pr diff 1`, `bash -c "gh pr diff 1"`, `if gh pr diff 1; then` and an answer that follows a `curl: (22)` line; a `curl: (22)` line alone, or one on a saved download, is not an answer.
+
+**Part 2, `pnpm eval:harness report`** (`scripts/eval-report.mjs`), no options:
+
+- Needs, for each task, 3 repeats and both setups, a result that isn't `interrupted` or `leaked`, and for each `passed` or `failed` one a review of that same run that isn't either. Otherwise it prints one `missing: <id>` or `missing review: <id>` line each, writes nothing and exits 1.
+- Writes `docs/evals/<local date>-pilot.md` with the parts under Report in the spec. A median leaves out `null` costs (time cap) and says how many; the totals do too. Confirmed bugs are listed by title; the unconfirmed are only counted. Reviews have their own cost line.
+- **Interrupted and stopped:** every line of `unscored.jsonl`, every `stopped early` result or review, and every transcript in `eval-runs/transcripts/` that no result, review or `unscored.jsonl` line names: its grading failed or its result was set aside. Its cost comes from its result event. So no paid session is left out of the total.
+- **Recommendation**, in this order. Stop: more than half the runs stopped early. Change the tasks: no graded run failed a hidden test, so the tasks are too easy for hidden tests to tell the setups apart. Otherwise go on.
+- What is true only of this pilot (the full `/tmp`, slow minutes, why the one run had no commit) is written into the report by hand after AC-9.
 
 Task commits in job-alerts (each task starts from the commit's parent): `ipv6-limit` fa899ea, `watch-flood` c096f30, `watch-status` 1d1d29f, `lever-feed` dbe165f, `job-links` 0c0c17b.
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | merged      | claude/project-thread-l23bxe | 132 |
-| 2   | in review   | claude/project-thread-t9i16r | 134 |
-| 3   | not started |                              |     |
+| #   | State     | Branch                       | PR       |
+| --- | --------- | ---------------------------- | -------- |
+| 1   | merged    | claude/project-thread-l23bxe | 132      |
+| 2   | merged    | claude/project-thread-t9i16r | 134, 136 |
+| 3   | in review | claude/project-thread-njn64w |          |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/harness-eval.md`, in a new session from latest main.
+Start line: `Build slice 3 of docs/specs/harness-eval.md`, in a new session from latest main. It goes on with part 2.
 
-Now: branch claude/project-thread-t9i16r, uncommitted none, last `pnpm check` passed, next action merge part 2 of slice 2, then AC-6 on the maintainer's machine. Slice 3 can be built before AC-6; its full pilot can't start before the maintainer's go.
+Now: branch claude/project-thread-njn64w, uncommitted none, last `pnpm check` passed, next action merge part 1 of slice 3, then build part 2 (`report`), then AC-9 on the maintainer's machine: `review` first on one pair, to estimate its cost.
 
 Read: the spec, and `docs/testing.md`.
 
-Lessons: after the time cap a result has `costUsd` and `tokens` `null`: the report has to handle that. If grading itself fails (exit 2, for example no registry), the session is not kept and the next `run` pays for it again. `check` printed 5 `ok` lines on the real job-alerts code on 2026-12-27. A checkout of job-alerts outside `~/job-alerts` must be added to `hide` before AC-6. `claude` isn't signed in inside a cloud container, so tests use a fake `claude` and the live procedures (AC-6, AC-9) run on the maintainer's machine. To replay a task, install with Node 26 on the starting commit. On 2026-12-27 `run --task ipv6-limit` graded both setups as passed on the real job-alerts code, with a stand-in `claude` that committed the merged change. Only the `harness` copy installs husky's hooks.
+Lessons: `--json-schema` has only run against the fake `claude`; the first real `review` proves it. `change.patch` has no renames from slice 3 on; the pilot's patches may. After the time cap a result has `costUsd` and `tokens` `null`: the report has to handle that. If grading itself fails (exit 2, for example no registry), the session is not kept and the next `run` pays for it again. `check` printed 5 `ok` lines on the real job-alerts code on 2026-12-27. A checkout of job-alerts outside `~/job-alerts` must be added to `hide` before AC-6. `claude` isn't signed in inside a cloud container, so tests use a fake `claude` and the live procedures (AC-6, AC-9) run on the maintainer's machine. To replay a task, install with Node 26 on the starting commit. On 2026-12-27 `run --task ipv6-limit` graded both setups as passed on the real job-alerts code, with a stand-in `claude` that committed the merged change. Only the `harness` copy installs husky's hooks.

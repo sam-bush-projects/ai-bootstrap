@@ -162,3 +162,17 @@ Product-owner decisions, dated.
 Filled in after merge for any live-procedure criterion: date, command, result, link.
 
 - **Before the build, 2026-12-27:** the counts in the Tasks table were measured with Vitest on each starting commit and each merged commit.
+- **AC-6, 2026-12-29:** on the maintainer's VM (8 cores, 3 GB of memory, Claude Code 2.1.358) with `main` at 06de3c9, `check` printed 5 `ok` lines and `run --task ipv6-limit --repeat 1` graded both setups. Estimate for the pilot: $2.94 times 15, about $44. The maintainer then started the other 28 runs.
+
+  | ipv6-limit, repeat 1 | `plain` (first) | `harness` |
+  | -------------------- | --------------- | --------- |
+  | Outcome              | passed          | passed    |
+  | Regressions          | none            | none      |
+  | Cost                 | $0.59           | $2.35     |
+  | Minutes              | 1.63            | 26.15     |
+  | Tokens               | 441,520         | 2,215,000 |
+  | Denied requests      | 1               | 10        |
+
+  The `harness` transcript shows the `planner`, `test-writer`, `implementer` and `reviewer`. A text search of both transcripts found no request to GitHub and no read of the merged code. About 14 of the 26 minutes went on one command that ran every check at once and hit a time limit, so minutes depend on the machine.
+
+- **AC-9, runs only, 2027-01-01:** all 30 runs are graded. `plain` passed 15 of 15, `harness` 14 of 15, with no regressions. The one failure is `lever-feed` 3, `stopped early: no commit`: the sandbox left an empty folder in the test fixtures, and the commit check failed on it. Averages: `plain` $1.02 and 3.5 minutes, `harness` $3.35 and 18.7 minutes. `review` and `report` are still to run.

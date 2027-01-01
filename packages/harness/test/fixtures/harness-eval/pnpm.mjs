@@ -48,6 +48,9 @@ if (argv[0] === "install" && has(process.cwd(), "INSTALL-ERROR")) {
     console.error("fake pnpm: ENOTFOUND registry.npmjs.org");
     process.exitCode = 1;
   } else console.log("1.0.0");
+} else if (argv.includes("check") && has(process.cwd(), "DISK-FULL")) {
+  console.error("fake pnpm: EDQUOT: disk quota exceeded, write");
+  process.exitCode = 1;
 } else if (argv.includes("check")) {
   const needy = has(process.cwd(), "NEEDS-HARNESS") && !existsSync(".claude");
   if (needy || has(process.cwd(), "LINT-ERROR")) {

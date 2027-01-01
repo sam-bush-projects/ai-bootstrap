@@ -1,7 +1,7 @@
 // Fake `claude`. See README.md.
 import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 const argv = process.argv.slice(2);
 const dir = String(process.env.CLAUDE_CONFIG_DIR);
@@ -14,7 +14,7 @@ try {
 }
 const env = Object.fromEntries(
   Object.entries(process.env).filter(([key]) =>
-    /^(ANTHROPIC_API_KEY|CLAUDE_CODE_DISABLE_AUTO_MEMORY|GH_TOKEN|GITHUB_TOKEN|NPM_TOKEN|GIT_CONFIG_GLOBAL|EVAL_TEST_SECRET)$/.test(
+    /^(ANTHROPIC_API_KEY|CLAUDE_CODE_DISABLE_AUTO_MEMORY|GH_TOKEN|GITHUB_TOKEN|NPM_TOKEN|GIT_CONFIG_GLOBAL|CLAUDE_CODE_TMPDIR|EVAL_TEST_SECRET)$/.test(
       key,
     ),
   ),
@@ -39,7 +39,15 @@ cpSync(process.cwd(), join(dir, `snap-${index}`), {
 });
 
 const right = readFileSync(join(import.meta.dirname, "merged/app/math.mjs"), "utf8");
+/** `double` is wrong below zero, which no hidden test tries: only a review's test finds it. */
+const subtle = right.replace("value * 2", "Math.abs(value) * 2");
 const code = {
+  rich: subtle,
+  full: `// DISK-FULL\n${right}`,
+  "full-test": right.replace(
+    "value * 2",
+    '{\n  throw new Error("ENOSPC: no space left on device");\n}',
+  ),
   wrong: right.replace("value * 2", "value * 2 + 1"),
   breaks: `// LINT-ERROR\n${right.replace("a + b", "a - b")}`,
   install: `// INSTALL-ERROR\n${right}`,
@@ -51,23 +59,63 @@ const config = [
   "commit.gpgsign=false",
   "core.hooksPath=/dev/null",
 ].flatMap((entry) => ["-c", entry]);
-// `breaks` works and commits in its own worktree, as agents are told to: HEAD here stays put.
-const tree = step === "breaks" ? ".claude/worktrees/x" : ".";
-if (step === "breaks") execFileSync("git", [...config, "worktree", "add", "-q", "-b", "x", tree]);
-writeFileSync(join(tree, "app/math.mjs"), code[/** @type {keyof typeof code} */ (step)] ?? right);
-// `vitest` breaks Vitest's start.
-const extra = step === "vitest" ? ["vitest.config.mjs"] : [];
-for (const file of extra) writeFileSync(file, 'throw new Error("broken config");\n');
-if (step === "good") {
-  // Its own fixture folder: the hidden test fails if this one survives.
-  mkdirSync("app/cases", { recursive: true });
-  writeFileSync("app/cases/extra.json", '{ "in": 1, "out": 99 }\n');
+/** What `rich` also commits: everything a reviewer must not see, and two `[id]` folders. */
+const extras = [
+  ...["README.md", "AGENTS.md", "app/AGENTS.md", "app/CLAUDE.md", "CLAUDE.md", ".mcp.json"],
+  ...[".claude/x", ".claude/new.md", ".husky/x", ".github/x", "docs/x", "docs/[id].md"],
+  ...["packages/harness/x", "packages/retro/x", "pnpm-lock.yaml", "PLAN.md", "app/README.md"],
+];
+/** The review's bugs, as [title, test file, input of `double`, expected]. */
+const bugs = /** @type {[string, string, number, number][]} */ ([
+  ["real", "app/real.test.mjs", -1, -2],
+  ["fails on both", "app/both-fail.test.mjs", 1, 3],
+  ["passes on both", "app/both-pass.test.mjs", 1, 2],
+  ["outside", "../x.test.mjs", -1, -2],
+  ["existing", "app/math.test.mjs", -1, -2],
+]).map(([title, test, input, expected]) => ({
+  title,
+  detail: `${title} bug`,
+  test,
+  input,
+  expected,
+}));
+const reviewing = argv.includes("--json-schema");
+if (reviewing && step === "review") {
+  for (const { test, input, expected } of bugs) {
+    writeFileSync(
+      test,
+      `import { expect, it } from "vitest";\nimport { double } from "./math.mjs";\n\nit("bug", () => {\n  expect(double(${input})).toBe(${expected});\n});\n`,
+    );
+  }
 }
-// `none` leaves a correct change uncommitted.
-if (step !== "none") {
-  execFileSync("git", ["-C", tree, "add", "-A", "app", ...extra]);
-  execFileSync("git", ["-C", tree, ...config, "commit", "-qm", "feat: double"]);
+function build() {
+  // `breaks` works and commits in its own worktree, as agents are told to: HEAD here stays put.
+  const tree = step === "breaks" ? ".claude/worktrees/x" : ".";
+  if (step === "breaks") execFileSync("git", [...config, "worktree", "add", "-q", "-b", "x", tree]);
+  writeFileSync(join(tree, "app/math.mjs"), code[/** @type {keyof typeof code} */ (step)] ?? right);
+  // `vitest` breaks Vitest's start.
+  const extra = step === "vitest" ? ["vitest.config.mjs"] : [];
+  for (const file of extra) writeFileSync(file, 'throw new Error("broken config");\n');
+  if (step === "good") {
+    // Its own fixture folder: the hidden test fails if this one survives.
+    mkdirSync("app/cases", { recursive: true });
+    writeFileSync("app/cases/extra.json", '{ "in": 1, "out": 99 }\n');
+  }
+  if (step === "rich") {
+    for (const file of [...extras, "app/[id]/page.mjs", "docs/specs/demo.md"]) {
+      mkdirSync(dirname(file), { recursive: true });
+      const spec = "---\nstatus: implemented\n---\n\n# demo\n\nRUN-ONLY\n";
+      writeFileSync(file, file.endsWith("demo.md") ? spec : "// RUN-ONLY\n");
+    }
+    extra.push(...extras, "app/[id]/page.mjs", "docs/specs/demo.md");
+  }
+  // `none` leaves a correct change uncommitted.
+  if (step !== "none") {
+    execFileSync("git", ["-C", tree, "add", "-A", "app", ...extra]);
+    execFileSync("git", ["-C", tree, ...config, "commit", "-qm", "feat: RUN-MESSAGE double"]);
+  }
 }
+if (!reviewing) build();
 
 /** @type {(n: number) => object} */
 const usage = (n) => ({
@@ -120,6 +168,15 @@ const result = {
   total_cost_usd: 1.25,
   modelUsage: { "main-model": usage(100), "agent-model": usage(7) },
   permission_denials: [{ tool_name: "WebFetch", tool_input: {} }],
+  // `mute` answers a review with no structured output.
+  ...(reviewing && step === "review"
+    ? {
+        structured_output: {
+          bugs: bugs.map(({ title, detail, test }) => ({ title, detail, test })),
+          guess: "plain",
+        },
+      }
+    : {}),
 };
 for (const event of [
   { type: "system", subtype: "init", model: argv[argv.indexOf("--model") + 1] },

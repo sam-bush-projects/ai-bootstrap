@@ -15,4 +15,6 @@ The test files are `*.test.mjs`, so this package's own Vitest skips them.
 
 The `breaks` step commits on a new branch in a worktree, `.claude/worktrees/x`, and leaves the copy's `HEAD` at the starting commit. Grading must still find that commit.
 
-Steps of the fake `claude`: `good`, `wrong`, `none`, `breaks`, `install`, `vitest`, `load` (bad commits), `limit`, `login`, `crash` (interrupted), `hang`, `cost` (caps), `leak`, `blocked` (GitHub in the transcript).
+Steps of the fake `claude`: `good`, `wrong`, `none`, `breaks`, `install`, `vitest`, `load` (bad commits), `limit`, `login`, `crash` (interrupted), `hang`, `cost` (caps), `leak`, `blocked` (GitHub in the transcript), `full`, `full-test` (disk full while grading: in `pnpm check`, or only in Vitest's report).
+
+`rich` commits a change that is wrong only below zero, plus every kind of file a reviewer must not see. In a review (`--json-schema`), `review` writes five bug tests and answers with them, `mute` answers with no structured output, and `limit` is a usage limit.

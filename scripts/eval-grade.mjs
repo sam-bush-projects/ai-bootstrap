@@ -1,21 +1,30 @@
 // Grades the commit a session left, in a fresh copy in the `plain` layout. Node built-ins only.
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { exec, git, install, isStripped, must, strip, write } from "./eval-copy.mjs";
+import { exec, git, install, isStripped, must, notFull, strip, write } from "./eval-copy.mjs";
+
+/** Where grading saves a run's change, and the review reads it. @type {(transcript: string) => string} */
+export const patchOf = (transcript) => transcript.replace(/jsonl$/, "change.patch");
 
 /** Runs test files; a file that did not load or run counts as a failed test. @type {(dir: string, files: string[]) => { file: string, title: string, status: string }[]} */
-function runTests(dir, files) {
+export function runTests(dir, files) {
   if (files.length === 0) return [];
   const report = `${dir}-report.json`;
   rmSync(report, { force: true });
   const json = ["--reporter=json", `--outputFile=${report}`];
   exec(dir, "pnpm", ["exec", "vitest", "run", ...files, ...json]);
   // No report: the commit stops Vitest from starting, so no file ran.
-  /** @type {{ testResults: { name: string, status: string,
-   *   assertionResults: { title: string, status: string }[] }[] }} */
+  /** @type {{ testResults: { name: string, status: string, message?: string,
+   *   assertionResults: { title: string, status: string, failureMessages?: string[] }[] }[] }} */
   const { testResults } = existsSync(report)
     ? JSON.parse(readFileSync(report, "utf8"))
     : { testResults: [] };
+  // Only what failed: a test may well be about a full disk, and name it in its title.
+  const errors = testResults.flatMap((s) => [
+    s.message,
+    ...s.assertionResults.flatMap((a) => a.failureMessages ?? []),
+  ]);
+  notFull(errors.join("\n"));
   return files.flatMap((file) => {
     const suites = testResults.filter((s) => relative(dir, s.name) === file);
     if (suites.length === 0) return [{ file, title: "(did not run)", status: "failed" }];
@@ -83,7 +92,7 @@ export function hiddenTests(bare, dir, task) {
  * try fails too; then this returns why. Otherwise it throws.
  * @type {(dir: string) => string | undefined}
  */
-function brokenInstall(dir) {
+export function brokenInstall(dir) {
   try {
     return void install(dir, false);
   } catch {
@@ -93,6 +102,7 @@ function brokenInstall(dir) {
   try {
     return void install(dir, false);
   } catch (error) {
+    notFull(String(error));
     return `install failed: ${String(error).replace(/^.*?pnpm install failed: /, "")}`;
   }
 }
@@ -116,7 +126,7 @@ export function grade({ bare, copy, dir, base, patch, task }) {
   if (head === base) {
     return unscored({ outcome: "stopped early", reason: "no commit" });
   }
-  write(patch, must(copy, "git", ["diff", "--binary", base, head]));
+  write(patch, must(copy, "git", ["diff", "--binary", "--no-renames", base, head]));
   layOut(copy, dir, head, task.spec);
 
   // The starting commit's own tests.
