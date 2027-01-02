@@ -106,6 +106,7 @@ Product-owner decisions, dated.
   3. Local `main` is never listed, and `resume` asks before it removes a worktree: a worktree with no commits yet also counts as merged.
   4. A handoff is deleted once its spec is `implemented` or `superseded`; git history keeps it. `docs/specs/session-per-slice.md`, which kept it, is updated to match in its own PR.
 - 2026-12-26: Sam chose "Keep the safe delete" on a decision card, over letting `resume` force-delete after a yes. `resume` keeps `git branch -d`, and gives the human the `git branch -D` command for a branch it refuses.
+- 2027-01-02: `docs/specs/usage-warning.md` adds a sentence to the warning (name the usage limit in the last reply), and makes the first stop after a warning the handoff stop in `stop-check`.
 
 ## Dependencies
 

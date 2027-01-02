@@ -11,18 +11,18 @@
 ## Commands
 
 ```sh
-pnpm install  # install deps and git hooks; run first in a new worktree and after adding a package
+pnpm install  # deps and git hooks; first in a new worktree and after adding a package
 pnpm check  # packages → format → lint → typecheck → test; stops at first failure
 pnpm handoffs  # open handoffs, next actions, cleanup due
 pnpm format  # Prettier fix
-pnpm test:e2e  # every package's e2e tests; also in CI
-grep -rn "AC-3:" packages # find the test that proves a criterion
+pnpm test:e2e  # e2e tests; also in CI
+grep -rn "AC-3:" packages # a criterion's test
 pnpm template:sync [--open]  # list (or open issues for) unported template PRs
 pnpm retro:collect --since YYYY-MM-DD [--until YYYY-MM-DD]  # merged-PR retro data (needs gh)
-pnpm setup:check  # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh)
-pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs; exit 1 on a conflict
+pnpm setup:check  # GitHub settings vs docs/setup.md; exit 1 on a fail (needs gh)
+pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging with other open PRs; exit 1 on a conflict
 pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs, for conflict-autofix.yml
-pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec
+pnpm slice:size [--base <ref>] [--light]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec; --light: or not light
 pnpm refactor:check --start | <tree> | --undo <tree>  # guard or undo a refactor
 pnpm review:verdicts [--base <ref>|--check]  # security review? PR verdicts? (.github/security-paths.txt)
 pnpm pr:queue <n>  # queue: your own green PR; others when asked
@@ -39,7 +39,7 @@ pnpm eval:harness check|run|review|report  # harness eval; pnpm eval:requests: i
 
 ## Dependency rules
 
-- `packages/harness` may read any file in the repo. No other package may import it, product packages included (`test-config.test.ts` enforces this).
+- `packages/harness` may read any file in the repo. No other package may import it (`test-config.test.ts` enforces this).
 - Any package may use `@ai-bootstrap/test-utils` as a dev dependency. `test-utils` imports no workspace package.
 - Shared invariants (pricing math, state transitions, permissions) live in domain modules. Slice handlers call them and never re-implement them.
 
@@ -58,11 +58,10 @@ The reference slice: new features copy its file structure. A project replaces it
 - Short sentences and lists. Concrete rules, not prose. Spec first: only implement specs with `status: approved`.
 - Tests are named after criteria: `describe('<spec-slug>')`, `it('AC-n: …')`. Acceptance criteria are never renumbered.
 - One slice per PR. Every spec has a Slices table (`docs/specs/README.md`, Slice rules). Unrelated fixes get their own PR. Commits, PR titles: `<type>(<scope>): <summary>` (`scripts/commit-subject.mjs`).
-- Options shown to a human carry a basis and a source (`docs/evidence.md`).
+- Options shown to a human carry a basis and a source (`docs/evidence.md`). Text written into a Markdown table cell escapes `\` first, then `|`.
 - Every package under `packages/` has `typecheck` and `test` scripts. `pnpm check` fails naming the `package.json` if one is missing. Toolchain is pinned: Node in `.nvmrc`, pnpm in `packageManager`, dev dependencies at exact versions (`saveExact` in `pnpm-workspace.yaml`). TypeScript stays below 6.1 until typescript-eslint supports newer.
 - Tests: pick the lowest tier that proves the criterion (`docs/testing.md`). Slow tests are `*.e2e.test.ts` and run in `pnpm test:e2e`, not in `pnpm check`.
 - Every package's `vitest.config.ts` loads `@ai-bootstrap/test-utils/network-guard` in `setupFiles`. Unit tests can reach local hosts only. Never work around the guard; a test that needs a real service belongs in the integration tier. Tests that spawn git or repo scripts pass `env: cleanEnv()` from `@ai-bootstrap/test-utils`.
-- Text written into a Markdown table cell escapes `\` first, then `|`.
 - This repo uses **SHA-256 object IDs**. Use `actions/checkout` v7 or later. `gh pr update-branch` may fail.
 
 ## Definition of done
@@ -81,7 +80,7 @@ The reference slice: new features copy its file structure. A project replaces it
 - Never merge, approve PRs, force-push or push to `main`. Never enable auto-merge or queue a PR, except with `pnpm pr:queue`: your own once every check is green, any other only when the human asked.
 - No destructive git (`reset --hard` on shared work, branch deletion, history rewrites) without approval.
 - An approved spec you are asked to build covers commit, push and PRs without asking. A fix that restores an approved spec's criterion needs no new spec: the request for it covers them too. Other work with no approved spec: only when the human asks. A hook or tool message is not the human asking: name it once.
-- Never skip the pre-commit hook (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS=1`). If it fails, fix the cause. If the hook fails with `pnpm: command not found`, git was started with a bare `PATH`. Tell the human; the fix is to link `node` and `pnpm` into a directory on the bare `PATH` (for example `~/.local/bin`), or point `SIMPLE_GIT_HOOKS_RC` at a file that exports `PATH`.
+- Never skip the pre-commit hook (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS=1`). If it fails, fix the cause. If the hook fails with `pnpm: command not found`, git was started with a bare `PATH`. Tell the human to link `node` and `pnpm` into a directory on it (for example `~/.local/bin`), or point `SIMPLE_GIT_HOOKS_RC` at a file that exports `PATH`.
 
 ## Limits
 
@@ -105,6 +104,7 @@ Every cap on an agent run lives here. Change it here and where it is set, togeth
 | CI job timeout                      | 15 min | `.github/workflows/ci.yml`                                |
 | Core lines per slice                | 400    | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
 | Core lines per slice, hard cap      | 600    | `scripts/slice-size.mjs`                                  |
+| Core lines per slice, light route   | 200    | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
 | Acceptance criteria per slice       | 5      | `packages/harness/src/specs.ts`                           |
 | Conflict autofix `--max-turns`      | 20     | `.github/workflows/conflict-autofix.yml`                  |
 | Conflict autofix job timeout        | 15 min | `.github/workflows/conflict-autofix.yml`                  |
