@@ -40,12 +40,12 @@ It is needed when the slice changes what a person or another program sees when t
 
 Always a local copy, with made-up data and no real accounts:
 
-| Kind            | What the agent does                                                                           | Repos today                                                                                   |
-| --------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Web app         | Opens the changed page in a browser at phone size and uses it.                                | chin-up, travel-map, outfit-picker, food-truck-app, and the pages of job-alerts and Portfolio |
-| Server or email | Sends a real request to the local server. Outside services, email and AI included, are faked. | job-alerts, Portfolio, car-negotiator, get-me-a-person                                        |
-| Phone app       | Runs the server as above and builds the app bundle. The maintainer checks the app on a phone. | anime-notify                                                                                  |
-| No app to open  | Runs the changed command, script or hook the way its user does, in a temp repo if it writes.  | ai-bootstrap, infrastructure                                                                  |
+| Kind            | What the agent does                                                                           | Repos today                                                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Web app         | Opens the changed page in a browser at phone size and uses it.                                | chin-up, travel-map, outfit-picker, food-truck-app, and the pages of job-alerts, Portfolio, car-negotiator and get-me-a-person |
+| Server or email | Sends a real request to the local server. Outside services, email and AI included, are faked. | job-alerts, Portfolio, car-negotiator, get-me-a-person                                                                         |
+| Phone app       | Runs the server as above and builds the app bundle. The maintainer checks the app on a phone. | anime-notify                                                                                                                   |
+| No app to open  | Runs the changed command, script or hook the way its user does, in a temp repo if it writes.  | ai-bootstrap, infrastructure                                                                                                   |
 
 In `infrastructure` it never runs anything that reaches a home machine. Such a change is `not run`.
 
@@ -99,10 +99,10 @@ Test files: `packages/harness/test/running-app-check.test.ts` for the texts, `pa
 
 ## Slices
 
-| #   | ACs                    | What ships                                                                                                      | Est. core lines |
-| --- | ---------------------- | --------------------------------------------------------------------------------------------------------------- | --------------- |
-| 1   | AC-1, AC-2, AC-3, AC-7 | Walking skeleton: the rules and recipe, the step in `implement-spec`, and the `App check:` line in the PR.      | 260             |
-| 2   | AC-4, AC-5, AC-6, AC-8 | A PR without the line is red and can't be queued by an agent. New copies and packages are told to add a recipe. | 250             |
+| #   | ACs                    | What ships                                                                                                                                                                                     | Est. core lines |
+| --- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 1   | AC-1, AC-2, AC-3, AC-7 | Walking skeleton: the rules and recipe, the step in `implement-spec`, and the `App check:` line in the PR.                                                                                     | 260             |
+| 2   | AC-4, AC-5, AC-6, AC-8 | A PR without the line is red and can't be queued by an agent. New copies and packages are told to add a recipe, in the same slice because the red check is what makes a missing recipe matter. | 250             |
 
 Slice 1 is useful alone: the step runs and the PR shows it, but nothing notices a missing line. Slice 2 changes `scripts/`, so it needs a security review.
 
@@ -143,7 +143,7 @@ Product-owner decisions, dated. The first six come from the brief.
 
 - 2027-01-01: Run it only when a slice changes what the running app does, to keep the cost down elsewhere.
 - 2027-01-01: What counts as running depends on the kind of repo, always on a local copy with made-up data.
-- 2027-01-01: Evidence is one or two lines in the PR, plus a screenshot in the thread when the change is visual.
+- 2027-01-01: Evidence is one `App check:` line in the PR, at most two lines long, plus a screenshot in the thread when the change is visual.
 - 2027-01-01: When the app can't be run, say why and go on, because some things can only be checked on a phone.
 - 2027-01-01: A missing line turns `review-verdicts` red, because optional steps get forgotten.
 - 2027-01-01: The maintainer agreed to the brief.
