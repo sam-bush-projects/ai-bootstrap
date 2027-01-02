@@ -13,55 +13,62 @@ const hourAhead = () => Math.floor(Date.now() / 1000) + 3600;
 const window = (used_percentage: number, resets_at = FUTURE) => ({ used_percentage, resets_at });
 const output = (r: HookResult) => `status ${r.status}\nstdout: ${r.stdout}\nstderr: ${r.stderr}`;
 
-describe("usage-handoff", () => {
-  const tmpDirs: string[] = [];
-  afterEach(() => {
-    for (const dir of tmpDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-  });
+/** The whole warning for `five_hour` at 87, resetting at FUTURE. */
+const WARNING =
+  "usage-watch: 5-hour limit at 87% (resets 2099-01-05 22:00 UTC). Finish the current step, " +
+  "update the handoff (docs/handoffs/<slug>.md, Now: line), tell the human, and end the " +
+  "session. Name the usage limit in your last reply, even with nothing to hand off. " +
+  "Commit and push only as AGENTS.md Boundaries allow.";
 
-  /** A temp project; `threshold: null` leaves the Limits row out. */
-  function project(threshold: number | null = 85) {
-    const dir = mkdtempSync(join(tmpdir(), "usage-"));
-    tmpDirs.push(dir);
-    mkdirSync(join(dir, ".claude"));
-    const row = threshold === null ? "" : `| Usage handoff threshold | ${threshold} | x |\n`;
-    writeFileSync(
-      join(dir, "AGENTS.md"),
-      `## Limits\n\n| Limit | Value | Set in |\n| --- | --- | --- |\n| Other | 1 | x |\n${row}`,
-    );
-    const file = join(dir, ".claude/usage.json");
-    // Always this project, never the real checkout: cleanEnv() keeps an inherited value.
-    const env: NodeJS.ProcessEnv = { ...cleanEnv(), CLAUDE_PROJECT_DIR: dir };
-    delete env.AI_BOOTSTRAP_HOOKS;
-    const run = (hook: "statusline" | "usage-watch", stdin: unknown) =>
-      runHook(hook, stdin, { env, cwd: dir });
-    return {
-      file,
-      env,
-      run,
-      usage: (windows: object) => writeFileSync(file, JSON.stringify({ at: 1, ...windows })),
-      watch: (session_id = "a", hook_event_name = "PostToolUse", extra: object = {}) =>
-        run("usage-watch", { session_id, cwd: dir, hook_event_name, ...extra }),
-    };
-  }
+const tmpDirs: string[] = [];
+afterEach(() => {
+  for (const dir of tmpDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
 
-  const status = (rate_limits?: object) => ({
-    model: { id: "claude-test", display_name: "Test Model" },
-    ...(rate_limits && { rate_limits }),
-  });
-
-  /** The `usage-watch:` lines a run added to the context. */
-  function warnings(r: HookResult): string[] {
-    expect(r.status, output(r)).toBe(0);
-    const hook = stdoutJson(r)?.hookSpecificOutput as { additionalContext?: string } | undefined;
-    expect(hook?.additionalContext, output(r)).toBeTypeOf("string");
-    return hook!.additionalContext!.split("\n").filter((l) => l.startsWith("usage-watch:"));
-  }
-  const silent = (r: HookResult) => {
-    expect(r.status, output(r)).toBe(0);
-    expect(r.stdout, output(r)).toBe("");
+/** A temp project; `threshold: null` leaves the Limits row out. */
+function project(threshold: number | null = 85) {
+  const dir = mkdtempSync(join(tmpdir(), "usage-"));
+  tmpDirs.push(dir);
+  mkdirSync(join(dir, ".claude"));
+  const row = threshold === null ? "" : `| Usage handoff threshold | ${threshold} | x |\n`;
+  writeFileSync(
+    join(dir, "AGENTS.md"),
+    `## Limits\n\n| Limit | Value | Set in |\n| --- | --- | --- |\n| Other | 1 | x |\n${row}`,
+  );
+  const file = join(dir, ".claude/usage.json");
+  // Always this project, never the real checkout: cleanEnv() keeps an inherited value.
+  const env: NodeJS.ProcessEnv = { ...cleanEnv(), CLAUDE_PROJECT_DIR: dir };
+  delete env.AI_BOOTSTRAP_HOOKS;
+  const run = (hook: "statusline" | "usage-watch", stdin: unknown) =>
+    runHook(hook, stdin, { env, cwd: dir });
+  return {
+    file,
+    env,
+    run,
+    usage: (windows: object) => writeFileSync(file, JSON.stringify({ at: 1, ...windows })),
+    watch: (session_id = "a", hook_event_name = "PostToolUse", extra: object = {}) =>
+      run("usage-watch", { session_id, cwd: dir, hook_event_name, ...extra }),
   };
+}
 
+const status = (rate_limits?: object) => ({
+  model: { id: "claude-test", display_name: "Test Model" },
+  ...(rate_limits && { rate_limits }),
+});
+
+/** The `usage-watch:` lines a run added to the context. */
+function warnings(r: HookResult): string[] {
+  expect(r.status, output(r)).toBe(0);
+  const hook = stdoutJson(r)?.hookSpecificOutput as { additionalContext?: string } | undefined;
+  expect(hook?.additionalContext, output(r)).toBeTypeOf("string");
+  return hook!.additionalContext!.split("\n").filter((l) => l.startsWith("usage-watch:"));
+}
+const silent = (r: HookResult) => {
+  expect(r.status, output(r)).toBe(0);
+  expect(r.stdout, output(r)).toBe("");
+};
+
+describe("usage-handoff", () => {
   it("AC-1: statusline saves the windows it is given to .claude/usage.json and prints them", () => {
     const p = project();
     const one = p.run("statusline", status({ five_hour: window(23.5) }));
@@ -116,10 +123,7 @@ describe("usage-handoff", () => {
       expect(result.status, output(result)).toBe(0);
       expect(stdoutJson(result)?.hookSpecificOutput).toEqual({
         hookEventName: event,
-        additionalContext:
-          "usage-watch: 5-hour limit at 87% (resets 2099-01-05 22:00 UTC). Finish the current step, " +
-          "update the handoff (docs/handoffs/<slug>.md, Now: line), tell the human, and end the " +
-          "session. Commit and push only as AGENTS.md Boundaries allow.",
+        additionalContext: WARNING,
       });
     }
   });
@@ -226,5 +230,13 @@ describe("usage-handoff", () => {
     for (const part of [/\bbranch\b/i, /\buncommitted\b/i, /\bcheck\b/i, /\bnext action\b/i]) {
       expect.soft(now[0], "the Now: line").toMatch(part);
     }
+  });
+});
+
+describe("usage-warning", () => {
+  it("AC-1: the warning asks Claude to name the limit in its last reply, and is else unchanged", () => {
+    const p = project();
+    p.usage({ five_hour: window(87) });
+    expect(warnings(p.watch())).toEqual([WARNING]);
   });
 });
