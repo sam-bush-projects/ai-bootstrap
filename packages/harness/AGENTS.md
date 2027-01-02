@@ -83,6 +83,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
 - `docs/specs/evidence-based-recommendations.md` → `test/evidence.test.ts` (checker: `src/specs.ts`; file: `docs/evidence.md`; skills: `write-spec`, `implement-spec`; agents: `planner`, `reviewer`)
 - `docs/specs/harness-eval.md` → `test/harness-eval.test.ts` (scripts: `scripts/harness-eval.mjs`, `scripts/eval-*.mjs`; tasks: `scripts/harness-eval-tasks.json`)
+- `docs/specs/running-app-check.md` → `test/running-app-check.test.ts`, `test/guardrails.test.ts` (file: `docs/running-the-app.md`; skills: `implement-spec`, `open-pr`)
 - `docs/specs/light-route.md` → `test/light-route.test.ts` (checker: `src/specs.ts`; scripts: `scripts/slice-size.mjs`, `scripts/security-paths.mjs`; skills: `implement-spec`, `resume`, `write-spec`, `open-pr`; agent: `reviewer`)
 - `docs/specs/harness-eval-on-request.md` → `test/harness-eval-on-request.test.ts` (scripts: `scripts/eval-requests.mjs`, `eval-kinds.mjs`, `eval-money.mjs`, `eval-progress.mjs`, `eval-result.mjs`, `eval-verdict.mjs`, `eval-current.mjs`)
 
