@@ -21,6 +21,8 @@ Slice: <n> of <m>
 - Refactor: <!-- "<n> changes", "nothing to change", "undone (<reason>)", "skipped (no source changed)" or "skipped (light route)"; leave this line out if `implement-spec` was not used -->
 - Reviewer (in session): <!-- pass, round <n> of 2. Only if every changed file is Markdown under docs/: not run: <reason> -->
 - Security review: <!-- pass, not needed, or accepted by <name>: <finding> -->
+- Cause: <!-- bug fixes only, else leave this line out: <cause>, confirmed by <how> -->
+- Bug test: <!-- bug fixes only, else leave this line out: <test name>, failed before the fix, passes after; or none, <reason> -->
 - <!-- any other command run to verify, with its result -->
 
 ## Migrations

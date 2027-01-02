@@ -11,6 +11,8 @@ const REVIEWER = ".claude/agents/reviewer.md";
 const SPECS_README = "docs/specs/README.md";
 const DATED_LINE = /Bug fix, no criterion changed/;
 const LIMIT = "Failed bug fixes before asking a human";
+const OPEN_PR = ".claude/skills/open-pr/SKILL.md";
+const PR_TEMPLATE = ".github/pull_request_template.md";
 
 /** A repo file's text, or "" when the file does not exist. */
 function read(path: string): string {
@@ -35,16 +37,35 @@ function sentenceWith(text: string, ...patterns: RegExp[]): boolean {
   return sentences(text).some((s) => patterns.every((p) => p.test(s)));
 }
 
-/** The numbered items of the skill's Steps, in file order. */
-function steps(): string[] {
-  return sectionText(skill(), "Steps")
+/** The numbered items of a skill's Steps (this skill's by default), in file order. */
+function steps(text = skill()): string[] {
+  return sectionText(text, "Steps")
     .split(/^(?=\d+\. )/m)
     .filter((s) => /^\d+\. /.test(s));
 }
 
-/** Step `n` of the skill, or "" when there is none. */
-function step(n: number): string {
-  return steps().find((s) => s.startsWith(`${n}. `)) ?? "";
+/** Step `n` of a skill (this skill by default), or "" when there is none. */
+function step(n: number, text = skill()): string {
+  return steps(text).find((s) => s.startsWith(`${n}. `)) ?? "";
+}
+
+/** The `Cause:` and `Bug test:` lines of a PR body's Commands run, marked as for bug fixes. */
+function expectBugLines(body: string, name: string): void {
+  const section = sectionText(body, "Commands run");
+  const forms: Array<[string, RegExp[]]> = [
+    ["Cause:", [/\bconfirmed by\b/i]],
+    ["Bug test:", [/\bfail\w* before\b/i, /\bpass\w* after\b/i, /\bnone\b/i]],
+  ];
+  // Either each line says it is for bug fixes, or one sentence says so for both.
+  const both = sentenceWith(section, /Cause:/, /Bug test:/, /\bbug.?fix/i);
+  for (const [label, patterns] of forms) {
+    const line = section.split("\n").find((l) => l.startsWith(`- ${label}`)) ?? "";
+    expect(line, `${name}: Commands run has a "${label}" line`).not.toBe("");
+    for (const p of patterns) expect(line, `${name}: the "${label}" line`).toMatch(p);
+    expect(both || /\bbug.?fix/i.test(line), `${name}: "${label}" is only for bug fixes`).toBe(
+      true,
+    );
+  }
 }
 
 describe("diagnose-bug", () => {
@@ -281,5 +302,77 @@ describe("diagnose-bug", () => {
     expect(sectionText(agents, "Boundaries"), "Boundaries has the bug-fix rule").toMatch(
       /\bno new spec\b|\bwithout a new spec\b/i,
     );
+  });
+
+  it("AC-5: open-pr sends a red check with an unknown cause to diagnose-bug", () => {
+    const openPr = read(OPEN_PR);
+    for (const n of [10, 11]) {
+      expect(
+        sentenceWith(
+          step(n, openPr),
+          /\b(red|fail\w*)\b/i,
+          /\bcheck\b/i,
+          /\b(unknown|unclear|not known|not clear|nobody knows)\b/i,
+          /diagnose-bug/,
+        ),
+        `open-pr step ${n} sends it to the skill`,
+      ).toBe(true);
+    }
+  });
+
+  it("AC-5: open-pr keeps its 2 CI fix rounds", () => {
+    // Guard on existing behaviour: this passes before the change.
+    expect(sentenceWith(step(11, read(OPEN_PR)), /\bstop after 2 CI fix rounds\b/i)).toBe(true);
+  });
+
+  it("AC-5: open-pr's PR body and the PR template have the Cause and Bug test lines, for bug fixes", () => {
+    // The body sits in a heredoc indented under step 8.
+    expectBugLines(step(8, read(OPEN_PR)).replace(/^ {3}/gm, ""), "open-pr step 8");
+    expectBugLines(read(PR_TEMPLATE), "PR template");
+  });
+
+  it("AC-5: open-pr fixes a bug fix's findings in its own session, and counts the request as the ask", () => {
+    const openPr = read(OPEN_PR);
+    expect(
+      sentenceWith(
+        step(2, openPr),
+        /\bbug.?fix/i,
+        /\bfindings?\b|\bthem\b/i,
+        /\b(own|this|same) session\b/i,
+      ),
+      "step 2: a bug fix's findings are fixed in its own session",
+    ).toBe(true);
+    const asks = [/\bbug\b/i, /\bfix/i, /\b(request\w*|ask\w*)\b/i];
+    const opening = openPr.split(/^# open-pr$/m)[1]?.split(/^## /m)[0] ?? "";
+    expect(
+      sentenceWith(
+        opening,
+        ...asks,
+        /\b(covers?|counts?|so does|includ\w*|is (the|their|an?) ask)\b/i,
+      ),
+      "the opening counts a request to fix a bug as the ask",
+    ).toBe(true);
+    const neverRule =
+      sectionText(openPr, "Never")
+        .split("\n")
+        .find((l) => l.startsWith("- Never commit, push or open a PR")) ?? "";
+    expect(
+      sentenceWith(neverRule, ...asks),
+      "the commit-and-push Never rule counts a request to fix a bug as the ask",
+    ).toBe(true);
+  });
+
+  it("AC-5: docs/models.md names the skill in the unexplained-bug row", () => {
+    const row = read("docs/models.md")
+      .split("\n")
+      .find((l) => l.startsWith("|") && /\bbug nobody has explained\b/i.test(l));
+    expect(row, "the unexplained-bug row").toContain("diagnose-bug");
+  });
+
+  it("AC-5: the bootstrap prompt's skill list has diagnose-bug", () => {
+    const layer = read("docs/harness-bootstrap-prompt.md")
+      .split(/^### Layer 6: Skills\b/m)[1]
+      ?.split(/^### /m)[0];
+    expect(layer, "Layer 6 lists the skill").toMatch(/^ *- `diagnose-bug`: \S/m);
   });
 });
