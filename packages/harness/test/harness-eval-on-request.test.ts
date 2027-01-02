@@ -725,6 +725,58 @@ describe("harness-eval-on-request", () => {
     expect(body).not.toMatch(VERDICT);
   });
 
+  it("AC-9: --install writes the service and the timer, once; --uninstall removes them", () => {
+    const { clone, keyFile, modules, past, first, again, removed } = listener.install;
+    expect(first.status, first.said).toBe(0);
+    const service = (first.units["harness-eval.service"] ?? "").split("\n");
+    const escaped = clone.replaceAll("%", "%%");
+    const environment = `EnvironmentFile=-${keyFile}`;
+    expect(service).toEqual(expect.arrayContaining(["Type=oneshot", environment]));
+    // systemd takes the whole line as the folder, and would take quotes as part of it.
+    expect(service).toContain(`WorkingDirectory=${escaped}`);
+    const line = (key: string) => service.find((l) => l.startsWith(key)) ?? `no ${key} line`;
+    expect(line("ExecStartPre=")).toMatch(/\bgit"? pull --ff-only origin main$/);
+    const start = line("ExecStart=");
+    expect(start).toContain(process.execPath);
+    expect(start).toMatch(/scripts\/eval-requests\.mjs"?$/);
+    // With a space in it, a path in a command line has to be quoted.
+    if (start.includes(escaped)) expect(start).toContain(`"${escaped}/scripts/`);
+    const text = service.join("\n");
+    expect(text).toMatch(/\bTMPDIR=\/var\/tmp\b/);
+    const path = /\bPATH=([^"\n]*)/.exec(text)?.[1]?.split(delimiter) ?? [];
+    expect(path[0]).toBe(dirname(process.execPath));
+    expect(path.slice(1).filter((dir) => dir.includes("node_modules")), modules).toEqual([]); // prettier-ignore
+    expect(first.units["harness-eval.timer"]).toMatch(/^OnCalendar=\*:0\/5$/m);
+    expect(first.units["harness-eval.timer"]).toMatch(/^WantedBy=timers\.target$/m);
+    const calls = ["--user daemon-reload", "--user enable --now harness-eval.timer"];
+    expect(first.calls).toEqual(expect.arrayContaining(calls));
+    // It names the key file that is not there yet, and no key shows anywhere.
+    expect(first.said).toContain(keyFile);
+    for (const ran of [first, again]) {
+      expect(JSON.stringify([ran.said, ran.units, ran.calls])).not.toContain("test-key");
+    }
+    expect(again.status, again.said).toBe(0);
+    expect(again.units).toEqual(first.units);
+    expect(again.changed).toEqual([past, past]);
+    expect(removed.status, removed.said).toBe(0);
+    expect(removed.units).toEqual({});
+    expect(removed.calls.join("\n")).toMatch(/^--user disable\b.*harness-eval\.timer/m);
+  });
+
+  it("AC-9: --install without systemd, or from another branch, says why, exits 2 and writes no unit", () => {
+    const { failing, missing, branch } = listener.install;
+    for (const [ran, why] of [
+      [failing, /bus|systemd/i],
+      [missing, /systemctl|systemd/i],
+      [branch, /\bmain\b/],
+    ] as const) {
+      expect(ran.status, ran.said).toBe(2);
+      expect(ran.stderr.trim().split("\n"), ran.said).toHaveLength(1);
+      expect(ran.stderr).toMatch(why);
+      expect(ran.units).toEqual({});
+    }
+  });
+
   it("AC-9: a missing or empty key, or a box that does not start, refuses with the reason", () => {
     for (const passes of [listener.missing, listener.empty]) {
       refused(passes, [/ANTHROPIC_API_KEY|API key/i]);
@@ -920,5 +972,15 @@ describe("harness-eval-on-request", () => {
     expect(folders, ran.detail).toEqual([own, own, own]);
     exits(ran, 0);
     expect(cells(result(ran, 5), "demo")?.[0]).toBe("2/2");
+  });
+
+  it("AC-10: docs/testing.md has the titles, the label, the command and who may open a request", () => {
+    const text = fs.readFileSync(join(repoRoot, "docs/testing.md"), "utf8");
+    for (const part of ["Eval: main", "Eval: #<pr>", "Eval: plain", "eval-request"]) {
+      expect(text).toContain(part);
+    }
+    const command = /^.*gh issue create\b.*--label[ =]["']?eval-request\b.*$/m;
+    expect(text.replaceAll("\\\n", " ")).toMatch(command);
+    expect(text.replace(/\s+/g, " ")).toMatch(/only when the maintainer (has )?asked/i);
   });
 });

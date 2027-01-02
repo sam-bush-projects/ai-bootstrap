@@ -59,7 +59,7 @@ Later slices:
   - **The result of a PR** compares `with` and `before` of the same request. One row per task, each cell adds up that side's two runs, and a line says so, instead of `One run per task`. A figure missing in one run shows as in the totals: `$1.25 (1 unknown)`. The title line names the PR, `Merged PRs in between` is the PR, and `Worse` comes from `worse` as it is.
   - **The result of `plain`** compares with the last tested version. The title line is `No harness`. It has the `One run per task` line, no `Merged PRs` line and no verdict line, neither `Worse` nor `No clear change`. With no tested version it says so.
   - **Models:** the same rule for all three: a family that both sides used has another version, then nothing is compared.
-- **4:** two PRs. Part 4a: the box, the relay and the key check. Part 4b: `scripts/eval-listener.mjs` with `--install` and `--uninstall`, `docs/testing.md` (AC-10) and the `Eval:` rows of `docs/setup.md`; it is built and waits for 4a.
+- **4:** two PRs. Part 4a: the box, the relay and the key check. Part 4b: `scripts/eval-listener.mjs` with `--install` and `--uninstall`, `docs/testing.md` (AC-10) and the `Eval:` rows of `docs/setup.md`.
   - **The box:** grading, installs and the template's own hooks run a session's code outside Claude Code's sandbox, where it could read the key file or another process's environment. So in `eval:requests` every program that works in a run's temp folder, `claude` included, runs in `bwrap`: own processes, read-only disk, empty home folder and `/run`. `spawnIn` in `eval-copy.mjs` decides it. `pnpm eval:harness` has no box.
   - **The key** stays outside the box, with `scripts/eval-proxy.mjs`: a relay on 127.0.0.1 that runs for one session. `claude` gets its address and a token that is good only there. Code in the box can make `claude` send its key to another address (`ANTHROPIC_BASE_URL` in `~/.claude.json`), so no way of handing `claude` the key itself is safe. The relay ignores `HTTPS_PROXY`.
   - **Links:** the script removes what a run left at a path before it makes a folder there. `strip` once followed such a link out of the temp folder.
@@ -87,20 +87,20 @@ What the trial of 2026-12-31 did to put the harness of `121b870` on each of the 
 
 ## Slices
 
-| #   | State       | Branch                         | PR               |
-| --- | ----------- | ------------------------------ | ---------------- |
-| 1   | merged      | `claude/project-thread-f5z6qz` | #158, #159, #161 |
-| 2   | merged      | `claude/project-thread-6yhu32` | #162, #163       |
-| 3   | merged      | `claude/project-thread-34r2aj` | #166             |
-| 4   | in progress | `claude/project-thread-1j5kq2` |                  |
+| #   | State     | Branch                         | PR               |
+| --- | --------- | ------------------------------ | ---------------- |
+| 1   | merged    | `claude/project-thread-f5z6qz` | #158, #159, #161 |
+| 2   | merged    | `claude/project-thread-6yhu32` | #162, #163       |
+| 3   | merged    | `claude/project-thread-34r2aj` | #166             |
+| 4   | in review | `claude/project-thread-1j5kq2` | #176             |
 
 States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Build slice 4 of docs/specs/harness-eval-on-request.md`, in a new session from latest main.
+Start line: `Record the live run of docs/specs/harness-eval-on-request.md (AC-11)`, in a new session from latest main.
 
-Now: branch `claude/project-thread-1j5kq2`, slice 4 part 4a (AC-9: key check, box, relay) in review, uncommitted none, last `pnpm check` passed, next action open part 4b once 4a is merged.
+Now: branch `claude/project-thread-1j5kq2`, slice 4 part 4b (AC-9, AC-10: the listener) in review, part 4a merged, uncommitted none, last `pnpm check` passed, next action once it is merged and the maintainer did the `Eval:` rows of `docs/setup.md`: open `Eval: main` when they ask, record AC-11, then close the spec and move the follow-ups below.
 
 Read: the spec, `docs/specs/harness-eval.md` and `docs/evals/2027-01-01-pilot.md`.
 
@@ -116,7 +116,7 @@ From slice 3: a PR's "before" is the first parent of its merge commit, so a PR t
 
 From the review of part 2a, for a small PR after slice 4, because a pass now starts every 5 minutes:
 
-- If fetching a repo keeps failing while `gh` works, each pass exits 2 before the 24-hour notice, so the issue stays silent.
+- If fetching a repo keeps failing while `gh` works, each pass exits 2 before the 24-hour notice, so the issue stays silent. The same when the service's own `git pull` keeps failing: then no pass starts.
 - A run that leaks every time repeats until the month's budget is gone.
 - A request that ends in an error before it starts (git can't resolve its commit) exits 2 each time with no comment, and every later request waits behind it.
 

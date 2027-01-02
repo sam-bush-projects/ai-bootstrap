@@ -8,7 +8,8 @@
 // crashes in a row; closing its issue stops it too.
 // Writes to eval-runs/ here.
 // Every session is paid with ANTHROPIC_API_KEY and runs in a box (eval-box.mjs): without either,
-// none starts, and the issue says why.
+// none starts, and the issue says why. `--install` writes the systemd timer that starts a pass
+// every 5 minutes, and `--uninstall` removes it (eval-listener.mjs).
 // Exits 0 when there is nothing more to do, also while it waits 30 minutes after a failed session
 // or another pass runs; 1 when a session was interrupted or leaked (a later pass goes on from it);
 // 2 on any other error (one `eval-requests:` line on stderr).
@@ -18,6 +19,7 @@ import { join, resolve } from "node:path";
 import { boxKey, useBox } from "./eval-box.mjs";
 import { boxFailure, git, must, repeated, saved, write } from "./eval-copy.mjs";
 import { requested } from "./eval-kinds.mjs";
+import { install, uninstall } from "./eval-listener.mjs";
 import { centsLeft, estimate, fits, monthSpend, perRun } from "./eval-money.mjs";
 import { lock, silence, tooManyCrashes, tracked, waitingUntil } from "./eval-progress.mjs";
 import { comparable, mergedBetween, resultText, sideOf } from "./eval-result.mjs";
@@ -211,7 +213,10 @@ function secondRuns(requests, issue, request) {
     .map((run) => ({ ...run, repeat: 2, extra: true }));
 }
 
-function main() {
+function main(/** @type {string[]} */ args) {
+  if (args.join(" ") === "--install") return install();
+  if (args.join(" ") === "--uninstall") return uninstall();
+  if (args.length) throw new Error("usage: eval-requests [--install | --uninstall]");
   // Out of the environment, so that no `gh`, `git` or session of this pass inherits it.
   useBox(process.env.ANTHROPIC_API_KEY);
   delete process.env.ANTHROPIC_API_KEY;
@@ -345,7 +350,7 @@ function main() {
 }
 
 try {
-  main();
+  main(process.argv.slice(2));
 } catch (error) {
   process.stderr.write(`eval-requests: ${firstLine(error)}\n`);
   process.exitCode = 2;
