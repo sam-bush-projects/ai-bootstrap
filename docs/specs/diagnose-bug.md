@@ -136,6 +136,7 @@ Product-owner decisions, dated.
   - the `reviewer` accepts a bug fix against an `implemented` spec;
   - a bug with a known cause still needs a command that fails before the fix and passes after it;
   - slice 1's PR may touch `diagnose-bug`, `skills` and `approval-rules`, although `pnpm slice:size` exits 1 for more than one spec.
+- 2027-01-01: Agent addition, no criterion changed: when no test can show the bug, the dated Decisions line also ends with `no test: <reason>`. The `reviewer` sees only the spec and the diff, so it can't read the reason in the PR.
 
 ## Dependencies
 

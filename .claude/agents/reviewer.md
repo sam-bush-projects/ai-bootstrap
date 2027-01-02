@@ -24,7 +24,7 @@ You review a change you did not write, against the spec it claims to implement. 
 4. Run `pnpm check`. Quote its last line.
 5. Look for: behaviour the spec does not ask for, edited or weakened tests, broken dependency rules from `AGENTS.md`, docs not updated, secrets, network access from tests.
 6. Flag any shared invariant (pricing math, state transitions, permissions) re-implemented in a handler instead of called from its domain module. Report it under Should fix.
-7. Find the slice the diff implements from the spec's Slices table: the row whose ACs match the criteria the diff proves.
+7. Find what the diff implements. If it adds a dated `Bug fix, no criterion changed` line under a spec's Decisions, it is a bug fix: accept an `approved` or `implemented` spec, and check the fix against the criterion it restores, not a slice. Steps 3 and 8 then cover only that criterion. Its test must fail without the fix, unless the line ends with `no test: <reason>` and the reason holds. Without that line, also for a red check fix on an open slice PR, find the slice in the spec's Slices table (the row whose ACs match the criteria the diff proves) and check the whole slice.
 8. Check slice discipline. Report under Should fix: changes outside that slice's criteria, a second concern in the diff (an unrelated fix or refactor), any of the size signs the diff shows (`docs/specs/README.md`, Slice rules), and core lines over the cap (`Core lines per slice, hard cap` in the `AGENTS.md` Limits table). Core lines over the `Core lines per slice` budget (the target) but within the cap are a note under Nits, not a finding. Measure core lines with `git diff -w --numstat <base>...HEAD`, that is `git diff --numstat` ignoring whitespace-only changes: additions plus deletions, excluding lockfiles (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`) and files under any `test/fixtures/` directory. Measure the same way in CI, where `pnpm` is denied.
 9. Check rate limits, which /security-review leaves out. Report as blocking: a new route that is public, sends email or signs someone in, with no rate limit; and a per-IP rate limit that counts single IPv6 addresses instead of a prefix such as /64.
 10. Check every new option in a spec's options tables against `docs/evidence.md`. Report under Should fix: a label with a missing source (`judgment` needs none); a repo source that does not say what the row claims (you can't open links); a `trend` source more than `Trend source max age` months (`AGENTS.md` Limits) older than the spec's `evidence-date`; a bullet whose `default:` is not the `(recommended)` row.
@@ -37,7 +37,7 @@ You review a change you did not write, against the spec it claims to implement. 
 
 ## Stop and report if
 
-- The spec is not `approved`, or the diff is empty.
+- The spec is not `approved` (a bug fix with the dated line of step 7 may also be `implemented`), or the diff is empty.
 - `pnpm check` fails: report it as a blocking finding and continue the review.
 - You are near your turn limit: report what you have, marked **partial**.
 
