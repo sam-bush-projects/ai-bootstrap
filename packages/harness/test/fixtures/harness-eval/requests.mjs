@@ -93,18 +93,30 @@ function scenario(root, env, task, name, issues, steps) {
     writeFileSync(join(requests, path), usd === null ? "" : `${JSON.stringify(result)}\n`);
     return join(requests, path);
   };
+  /** What a request froze. @type {(number: number) => Record<string, any>} */
+  const request = (number) => {
+    const path = join(requests, `${number}/request.json`);
+    // Empty when no pass saved one: the tests judge.
+    return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
+  };
   /**
-   * Starts one `node scripts/eval-requests.mjs`, its clock `later` milliseconds ahead. `done` has
-   * what is there after it.
+   * Starts one `node scripts/eval-requests.mjs`, its clock `later` milliseconds ahead and
+   * `Math.random` returning `flips` in turn. `done` has what is there after it.
+   * @param {number} [later]
+   * @param {number[]} [flips]
    */
-  const start = (later = 0) => {
+  const start = (later = 0, flips = undefined) => {
     const clock = `const D = Date;
       globalThis.Date = class extends D {
         constructor(...a) { super(...(a.length ? a : [D.now() + ${later}])); }
         static now() { return D.now() + ${later}; }
       };`;
-    const preload = ["--import", `data:text/javascript,${encodeURIComponent(clock)}`];
-    const args = [...(later ? preload : []), script];
+    const coin = `const v = ${JSON.stringify(flips)}; let i = 0;
+      Math.random = () => v[i++ % v.length];`;
+    const preload = [later ? clock : "", flips ? coin : ""]
+      .filter(Boolean)
+      .flatMap((code) => ["--import", `data:text/javascript,${encodeURIComponent(code)}`]);
+    const args = [...preload, script];
     const child = spawn(process.execPath, args, { cwd: work, env: made.env });
     let [stdout, stderr] = ["", ""];
     child.stdout.on("data", (data) => (stdout += data));
@@ -115,7 +127,8 @@ function scenario(root, env, task, name, issues, steps) {
     });
     return { child, done };
   };
-  const pass = (later = 0) => start(later).done;
+  const pass = (later = 0, /** @type {number[] | undefined} */ flips = undefined) =>
+    start(later, flips).done;
   /** @type {(status: number | null, stdout: string, stderr: string) => { status: number | null,
    *   stdout: string, detail: string, sessions: { review: boolean, dir: string }[], state: State,
    *   results: (issue: number) => Saved[], reviews: (issue: number) => Saved[] }} */
@@ -142,7 +155,8 @@ function scenario(root, env, task, name, issues, steps) {
     };
   };
   const paths = { fake, env: made.env };
-  return { ...paths, first, move, start, pass, open, edit, set, earlier, transcript };
+  const more = { template, request };
+  return { ...paths, ...more, first, move, start, pass, open, edit, set, earlier, transcript };
 }
 
 /** What one task did: hidden tests passed and failed, regressions, each bug's `confirmed`, cost of
@@ -187,32 +201,45 @@ export function byHand(at, number, commit, time, models, tasks, finished, extra)
   const url = `${issue(number).html_url}${done ? "#issuecomment-100" : ""}`;
   at.earlier(`${number}/request.json`, { ...about, url, runs, done, finished });
   for (const { entry, repeat, at: time } of all) {
-    const [task, did] = entry;
-    const [passed, failed, regressions, bugs, cost, reviewCost, minutes] = did;
-    const id = `${task}-${repeat}-current`;
-    const ran = at.transcript(`${number}/transcripts/${id}-${time}.jsonl`, cost);
-    const names = (/** @type {number} */ n) => Array.from({ length: n }, (_, i) => `t${i}`);
-    if (cost === null) {
-      const stop = { outcome: "stopped early", reason: "time cap", regressions: [] };
-      const empty = { hidden: { passed: [], failed: [] }, costUsd: null, minutes };
-      const ids = { task, repeat, models: [], transcript: ran };
-      at.earlier(`${number}/results/${id}.json`, { ...about, ...ids, ...stop, ...empty });
-      continue;
-    }
-    at.earlier(`${number}/results/${id}.json`, {
-      ...{ ...about, task, repeat, models: models.runs, transcript: ran },
-      outcome: failed ? "failed" : "passed",
-      hidden: { passed: names(passed), failed: names(failed) },
-      regressions: names(regressions),
-      ...{ check: "passed", costUsd: cost, minutes },
-    });
-    at.earlier(`${number}/reviews/${id}.json`, {
-      ...{ ...about, task, repeat, models: models.reviews ?? models.runs },
-      ...{ run: basename(ran), outcome: "reviewed", costUsd: reviewCost },
-      transcript: at.transcript(`${number}/transcripts/${id}-review-${time}.jsonl`, reviewCost),
-      bugs: bugs.map((confirmed, i) => ({ title: `bug ${i}`, confirmed })),
-    });
+    writeRun(at, number, about, repeat, entry, Number(time), models);
   }
+}
+
+/**
+ * One run of `task` as the pass saves it, with its transcripts, and with its review if graded.
+ * @param {ReturnType<typeof scenario>} at
+ * @param {number} number
+ * @param {{ setup: string, commit?: string, version?: string, model: string }} about
+ * @param {number} repeat
+ * @param {[string, Did]} entry
+ * @param {number} time
+ * @param {{ runs: string[], reviews?: string[] }} models
+ */
+export function writeRun(at, number, about, repeat, [task, did], time, models) {
+  const [passed, failed, regressions, bugs, cost, reviewCost, minutes] = did;
+  const id = `${task}-${repeat}-${about.setup}`;
+  const ran = at.transcript(`${number}/transcripts/${id}-${time}.jsonl`, cost);
+  const names = (/** @type {number} */ n) => Array.from({ length: n }, (_, i) => `t${i}`);
+  if (cost === null) {
+    const stop = { outcome: "stopped early", reason: "time cap", regressions: [] };
+    const empty = { hidden: { passed: [], failed: [] }, costUsd: null, minutes };
+    const ids = { task, repeat, models: [], transcript: ran };
+    at.earlier(`${number}/results/${id}.json`, { ...about, ...ids, ...stop, ...empty });
+    return;
+  }
+  at.earlier(`${number}/results/${id}.json`, {
+    ...{ ...about, task, repeat, models: models.runs, transcript: ran },
+    outcome: failed ? "failed" : "passed",
+    hidden: { passed: names(passed), failed: names(failed) },
+    regressions: names(regressions),
+    ...{ check: "passed", costUsd: cost, minutes },
+  });
+  at.earlier(`${number}/reviews/${id}.json`, {
+    ...{ ...about, task, repeat, models: models.reviews ?? models.runs },
+    ...{ run: basename(ran), outcome: "reviewed", costUsd: reviewCost },
+    transcript: at.transcript(`${number}/transcripts/${id}-review-${time}.jsonl`, reviewCost),
+    bugs: bugs.map((confirmed, i) => ({ title: `bug ${i}`, confirmed })),
+  });
 }
 
 /**

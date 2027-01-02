@@ -70,6 +70,7 @@ Too small:
 | [conflict-autofix](conflict-autofix.md) | harness | root, harness | implemented |
 | [context-budget](context-budget.md) | harness | root, harness | implemented |
 | [cross-pr-conflicts](cross-pr-conflicts.md) | harness | root, harness | approved (AC-6, AC-8 pending after merge) |
+| [diagnose-bug](diagnose-bug.md) | harness | root, harness | approved (AC-6 pending after merge) |
 | [evidence-based-recommendations](evidence-based-recommendations.md) | harness | root, harness | implemented |
 | [fast-feedback](fast-feedback.md) | harness | root, harness | implemented |
 | [grill-me](grill-me.md) | harness | root, harness | approved (AC-5, AC-9 pending after merge) |
@@ -89,6 +90,7 @@ Too small:
 | [retro-collect-accuracy](retro-collect-accuracy.md) | harness | root, harness | implemented |
 | [retro-collect-week](retro-collect-week.md) | harness | root, harness | implemented |
 | [review-verdicts](review-verdicts.md) | harness | root, harness | implemented |
+| [running-app-check](running-app-check.md) | harness | root, harness | approved (AC-7, AC-8 pending after merge) |
 | [session-per-slice](session-per-slice.md) | harness | root, harness | approved (AC-7 pending after merge) |
 | [setup-check](setup-check.md) | harness | root, harness | implemented |
 | [skills](skills.md) | harness | root, harness | implemented |
