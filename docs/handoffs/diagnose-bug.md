@@ -37,7 +37,7 @@ Answer to the planner's question: a fix that no test can show ends its dated Dec
 - AC-5 tests go in `diagnose-bug.test.ts`.
 - `.claude/skills/open-pr/SKILL.md`: steps 10 and 11 send a red check with an unknown cause to the skill (keep `2 CI fix rounds`); the `Cause:` and `Bug test:` lines in the step 8 body, for bug fixes only; step 2 says a bug fix's findings are fixed in its own session; the opening and the last Never rule count a request to fix a bug as the ask.
 - `.github/pull_request_template.md`: the same two lines. `docs/models.md`: the unexplained-bug row names the skill. `docs/harness-bootstrap-prompt.md`: the Layer 6 list and the version. `packages/harness/AGENTS.md`: add `open-pr`.
-- `docs/setup.md`: a pending live procedure row for AC-6, and below the table the commands for both halves. The second half: in a temporary worktree at the PR's merge base, check out only the test file from `origin/pr/<n>`, run `pnpm install --frozen-lockfile`, then the named test with `vitest run <file> -t '<name>'`. It must fail with the reported symptom; a missing import or a skipped test doesn't count. Try the commands on a merged PR first.
+- `docs/setup.md`: a pending live procedure row for AC-6, and the commands for both halves in their own section. The second half: in a temporary worktree at the PR's merge base, check out only the test file from `origin/pr/<n>`, run `pnpm install --frozen-lockfile`, then the named test with `vitest run <file> -t '<name>'`. It must fail with the reported symptom; a missing import or a skipped test doesn't count. Try the commands on a merged PR first.
 - No source changes, so skip the `refactorer`.
 
 ## Slices

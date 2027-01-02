@@ -34,12 +34,12 @@ Number them `AC-1`, `AC-2`, … and never renumber. Each is Given / When / Then 
 
 ## Slices
 
-Group the criteria into thin end-to-end slices, one PR each. Every criterion (not struck through) is in exactly one slice. Slice 1 is the walking skeleton. Estimates include tests. Budgets: see Slice rules in `docs/specs/README.md`.
+Group the criteria into thin end-to-end slices, one PR each. Every criterion (not struck through) is in exactly one slice. Slice 1 is the walking skeleton. Estimates include tests. `Route` is `light` or `full`: see Light route in `docs/specs/README.md`. Budgets: see Slice rules in `docs/specs/README.md`.
 
-| #   | ACs  | What ships                                      | Est. core lines |
-| --- | ---- | ----------------------------------------------- | --------------- |
-| 1   | AC-1 | Walking skeleton: the thinnest end-to-end path. | …               |
-| 2   | AC-2 | …                                               | …               |
+| #   | ACs  | What ships                                      | Est. core lines | Route |
+| --- | ---- | ----------------------------------------------- | --------------- | ----- |
+| 1   | AC-1 | Walking skeleton: the thinnest end-to-end path. | …               | full  |
+| 2   | AC-2 | …                                               | …               | full  |
 
 ## Open questions
 

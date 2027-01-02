@@ -133,6 +133,7 @@ describe("vertical-slices", () => {
       "ACs",
       "What ships",
       "Est. core lines",
+      "Route",
     ]);
 
     const rules = sectionText(read("docs/specs/README.md"), "Slice rules");

@@ -50,13 +50,14 @@ Every change starts as a spec, with one exception: a fix that restores what a cr
    - every criterion that is not struck through goes in exactly one slice;
    - slice 1 is the walking skeleton: the thinnest end-to-end path; its What ships starts with `Walking skeleton:`;
    - check each slice against the size signs in `docs/specs/README.md`, then split or merge it, or say in its Slices row why it stays;
-   - each slice stays within the target (`Core lines per slice`) and `Acceptance criteria per slice` in `AGENTS.md` Limits; split one that doesn't. The estimate includes tests, because `pnpm slice:size` counts them: expect the tests to be as long as the source or longer.
+   - each slice stays within the target (`Core lines per slice`) and `Acceptance criteria per slice` in `AGENTS.md` Limits; split one that doesn't. The estimate includes tests, because `pnpm slice:size` counts them: expect the tests to be as long as the source or longer;
+   - propose each slice's route for its `Route` cell: `light` only when every condition under Light route in `docs/specs/README.md` holds, otherwise `full`.
 8. Write **Open questions**, each with a default that applies if nobody answers, and under each the options table from `docs/evidence.md`. Write **Dependencies**. From an agreed brief, copy its decisions under **Decisions**, turn each of its assumptions into an open question with its default, and link the brief under **Dependencies**.
 9. Add a row to the index in `docs/specs/README.md` with status `draft`, in slug order, on one line with single spaces around cells and no padding.
 10. Run `pnpm format`, then `pnpm check`. The spec index test fails if the row and the file disagree, or the row is out of slug order or padded; the slice check fails on a bad Slices table.
 11. Ask the human to approve. Show:
     - the spec path and a one-paragraph summary;
-    - the Slices table, so the human approves the slice order and slice 1;
+    - the Slices table, so the human approves the slice order, slice 1 and each slice's route;
     - each open question with its options table (`docs/evidence.md`) and your recommended default; when the recommended option is `judgment` only, say `No data, guide or survey behind this; it is judgment.`
     - any human-only step the spec needs (a secret, a label, a repository setting), with the exact commands the human will run.
 12. When the human approves, set `status: approved`, write their answers under **Decisions** with today's date (YYYY-MM-DD), update the index row, and run `pnpm check` again.
