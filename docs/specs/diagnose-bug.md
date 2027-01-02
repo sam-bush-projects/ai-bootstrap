@@ -22,7 +22,7 @@ No skill says how to fix a bug whose cause nobody knows, so an agent can patch t
 
 **Out:** (each item says where it goes instead)
 
-- How a small slice of an approved spec is built → `light-route`, a separate spec in PR #164. A fix under this spec is not a slice, so it needs no `light` mark.
+- How a small slice of an approved spec is built → [light-route](light-route.md). A fix under this spec is not a slice, so it needs no `light` mark.
 - Starting and using the running app → the running-app check, a separate draft. Once it exists, this skill can use it to reproduce a bug seen on screen.
 - Speed problems, production monitoring and sorting incoming issues → not planned.
 - A new hook or CI check → not planned. The `reviewer` and the existing checks read the result.
@@ -62,7 +62,7 @@ An `implemented` spec counts as approved, and `.claude/agents/reviewer.md` says 
 
 A red check on an open slice PR is different: its fix belongs to that slice. It adds no dated line, and the `reviewer` checks the whole slice as usual.
 
-For a spec with no Slices table, the PR says `Slice: 1 of 1`.
+For a spec with no Slices table, the PR says `Slice: 1 of 1`. A fix made with no new spec leaves out the `Route:` line that `light-route` adds.
 
 ### When it stops and asks
 
@@ -102,6 +102,8 @@ Test file for AC-2 to AC-5: `packages/harness/test/diagnose-bug.test.ts`.
 | 2   | AC-5, AC-6             | A red check with an unknown cause starts the skill, and the PR shows the cause and the test.                | 120             |
 
 Slice 1 changes more than four files outside tests, but all except `skills.ts` are instructions, and the skill and the no-new-spec rule contradict `AGENTS.md` if they ship apart.
+
+Slice 1 also tests these approved rules, under AC-4: the two ways the `reviewer` treats a bug fix (one with the dated line, and a red check on an open slice PR), and the rule in `docs/specs/README.md` that a fix made without the skill needs a command or test that fails before it. The size cap is an estimate when the route is chosen; `pnpm slice:size` checks it again before the PR. Slice 2 adds AC-6 to the pending live procedures in `docs/setup.md`.
 
 ## Open questions
 
