@@ -2,7 +2,7 @@
 
 You are setting up an **AI-led development harness** in this repository. A harness is the set of files, checks, agents and rules that lets an AI coding agent plan, build, test and verify changes safely. The goal is to make the repository the agent's whole world: everything the agent needs lives in the repo and runs with one command, and a human stays in control of the one irreversible step (merging).
 
-This prompt describes a harness that was built and tested in two repositories (TypeScript projects using Claude Code and GitHub), and is updated by their retros. Version 2.11, 2027-01-02: see `docs/retros/2026-W50.md` in `sbush92/ai-bootstrap` for what changed and why in 2.1 and 2.2 (2.1 adds lessons from the other two projects' PR history; 2.2 adds vertical slices); `docs/specs/slice-sizing.md` for 2.3 (slices sized by shape first, with size signs and a line target with a hard cap); `docs/specs/session-per-slice.md` for 2.4 (one session per slice, ending at a handoff file); `docs/specs/grill-me.md` for 2.5 (a planning interview that ends in an agreed brief); `docs/specs/refactor-step.md` for 2.6 (a refactor step between green and review); `docs/specs/approval-rules.md` for 2.7 (an autonomy ladder step where the human approves specs only); `docs/retros/2026-W51.md` for 2.8 (a guard needs a test for what it must let through); `docs/retros/2026-W52.md` for 2.9 (how far a check goes, workflows off until their setup is done, and closing words in descriptions); `docs/specs/grill-me.md` slice 2 for 2.10 (a new idea starts with the interview); and `docs/specs/diagnose-bug.md` for 2.11 (an unexplained bug is reproduced and its cause found before one fix with a test). That repository is a worked example of every layer; read it when a layer is unclear. **Don't copy it file for file.** Learn what each layer is for, then design each layer for this repository's language, tools, size and risks. Where this prompt names a tool (pnpm, Vitest, ESLint, husky, Drizzle), use this repository's equivalent.
+This prompt describes a harness that was built and tested in two repositories (TypeScript projects using Claude Code and GitHub), and is updated by their retros. Version 2.12, 2027-01-02: see `docs/retros/2026-W50.md` in `sbush92/ai-bootstrap` for what changed and why in 2.1 and 2.2 (2.1 adds lessons from the other two projects' PR history; 2.2 adds vertical slices); `docs/specs/slice-sizing.md` for 2.3 (slices sized by shape first, with size signs and a line target with a hard cap); `docs/specs/session-per-slice.md` for 2.4 (one session per slice, ending at a handoff file); `docs/specs/grill-me.md` for 2.5 (a planning interview that ends in an agreed brief); `docs/specs/refactor-step.md` for 2.6 (a refactor step between green and review); `docs/specs/approval-rules.md` for 2.7 (an autonomy ladder step where the human approves specs only); `docs/retros/2026-W51.md` for 2.8 (a guard needs a test for what it must let through); `docs/retros/2026-W52.md` for 2.9 (how far a check goes, workflows off until their setup is done, and closing words in descriptions); `docs/specs/grill-me.md` slice 2 for 2.10 (a new idea starts with the interview); `docs/specs/diagnose-bug.md` for 2.11 (an unexplained bug is reproduced and its cause found before one fix with a test); and `docs/specs/running-app-check.md` for 2.12 (the agent runs the app before the review, and the PR says what it saw). That repository is a worked example of every layer; read it when a layer is unclear. **Don't copy it file for file.** Learn what each layer is for, then design each layer for this repository's language, tools, size and risks. Where this prompt names a tool (pnpm, Vitest, ESLint, husky, Drizzle), use this repository's equivalent.
 
 ---
 
@@ -171,6 +171,7 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
 
 **Rules for the main session:**
 - Run the agents in order. Subagents never start other subagents.
+- **Run the app before the review.** Between the `refactorer` and the `reviewer`, the main session does the app check, when the change alters what a person or another program sees: it runs a local copy with made-up data, uses the changed part and compares it with the spec. It writes one `App check:` line in the PR: what it did and saw, why it could not run, or why it was not needed. A wrong result goes back to the implementer. If it can't run, the line says why, and the setup ledger gets a row with what the human should check. Keep the rules and the repo's recipe for running its app in one file, such as `docs/running-the-app.md`.
 - Agents read uncommitted work with `git diff --merge-base <base>`. A plain `git diff <base>` also shows changes that only the base has, reversed.
 - Send blocking findings back to the implementer, or to the test-writer for test gaps.
 - **After 2 review rounds that still have blocking findings, stop and ask a human.**
@@ -247,7 +248,7 @@ Add a harness test that parses `.mcp.json` and checks each server's read-only se
   - What changed and why;
   - **Spec**, with a `Spec: docs/specs/<slug>.md` line that the reviewer workflow reads;
   - Acceptance criteria table;
-  - Commands run, with their results;
+  - Commands run, with their results, and the `App check:` line (Layer 5), which the verdict check requires if there is one;
   - Migrations;
   - Risks;
   - Reviewer checklist for the human: signed commits, no secrets, migration SQL read before labelling, docs updated;
@@ -305,6 +306,7 @@ Add a harness test that parses `.mcp.json` and checks each server's read-only se
   - CI reviewer `--max-turns`;
   - 2 review rounds;
   - 2 CI fix rounds;
+  - 2 failed app-check fixes, then ask a human;
   - the stop-check blocks only once;
   - CI job timeouts of 10–15 minutes.
 - **Migration review** (if there is a database): a required CI check fails any PR that changes migrations unless a human added a `migration-reviewed` label after reading the SQL. It also fails if an existing migration was edited or deleted. A push that adds or changes a migration after labelling removes the label. Agents never add the label: the merge guard denies it.
@@ -357,17 +359,18 @@ A new worktree needs a dependency install first.
 
 ## 2. The workflow, once the harness exists
 
-For each feature, then for each slice (steps 2 to 8 run once per slice, and the agent stops after each slice to ask the human):
+For each feature, then for each slice (steps 2 to 9 run once per slice, and the agent stops after each slice to ask the human):
 
 1. `write-spec`: a draft. A human approves it.
 2. `planner`: a plan. In the early phase, a human approves the plan too.
 3. `test-writer`: failing `AC-n:` tests.
 4. `implementer`: code until the check command passes.
 5. `refactorer`: cleaner code, same tests, same behaviour. Once per slice; skipped when no source changed.
-6. `reviewer`: gets the spec path and base ref only. Fix blocking findings, at most 2 rounds, then ask a human.
-7. Verify the result yourself: run the check, and read the diff.
-8. When the human asks, `open-pr`: it hands over the PR link and the CI state, and the session ends. CI and the AI reviewer run, and a human merges. A red check is a new session's task.
-9. Mark the spec `implemented`, recording any live-procedure results after merge.
+6. App check: the main session runs the app and looks, when the change alters what it does.
+7. `reviewer`: gets the spec path and base ref only. Fix blocking findings, at most 2 rounds, then ask a human.
+8. Verify the result yourself: run the check, and read the diff.
+9. When the human asks, `open-pr`: it hands over the PR link and the CI state, and the session ends. CI and the AI reviewer run, and a human merges. A red check is a new session's task.
+10. Mark the spec `implemented`, recording any live-procedure results after merge.
 
 **Autonomy ladder.** Each step is earned by the step before it working:
 1. **Pair:** the human approves each step while the harness is built.

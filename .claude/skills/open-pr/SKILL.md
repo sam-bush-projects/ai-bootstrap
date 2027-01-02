@@ -198,7 +198,7 @@ You take a finished, checked change to an open pull request. An approved spec th
 
    The response's `html_url` is the PR link.
 
-   The `review-verdicts` check reads the two verdict lines. Each starts as above, once, under Commands run. The reviewer line says `pass, round <n> of 2`; `not run: <reason>` is accepted only when every changed file is Markdown under docs/.
+   The `review-verdicts` check reads the two verdict lines and the `App check:` line, which says `ran: <did> → <saw>`, `not run: <reason>` or `not needed: <reason>`. Each starts as above, once, under Commands run. The reviewer line says `pass, round <n> of 2`; `not run: <reason>` is accepted only when every changed file is Markdown under docs/.
 
 9. Hand over and end the session. Do step 13 first: it queues only if every check has already finished green. Read the CI state once, right now, with no waiting:
 

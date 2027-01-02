@@ -48,17 +48,21 @@ Risks: leave `running-app-check.md` out of slice 2's PR, or `pnpm slice:size` co
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-7ak4ub |     |
-| 2   | not started |                              |     |
+| #   | State     | Branch                         | PR   |
+| --- | --------- | ------------------------------ | ---- |
+| 1   | merged    | `claude/project-thread-7ak4ub` | #175 |
+| 2   | in review | `claude/project-thread-d579op` |      |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/running-app-check.md`, in a new session from latest main.
+Start line: `Record AC-8 of docs/specs/running-app-check.md`, in a new session from latest main, after a port to one web app has merged and its next slice that changes a page is built.
 
-Now: branch claude/project-thread-7ak4ub, uncommitted none, last `pnpm check` passed, next action queue slice 1's PR when every check is green, then build slice 2.
+Now: branch `claude/project-thread-d579op`, uncommitted none, last `pnpm check` passed, next action queue the slice 2 PR when every check is green. Then port both slices to the copies, record AC-7 (slice 2's own PR has the line) and AC-8, set the spec to `implemented`, move the lessons and delete this file.
 
-Read: this file and the spec.
+Read: this file and the spec's AC-7 and AC-8.
 
-Lessons: the sandbox claims were run with `bwrap --unshare-net --unshare-pid` on 2027-01-02. A server from one command refused the connection of the next (curl exit 7). One command that started the server, waited for it, used it and stopped it worked, with Chromium at phone size too. Chromium with its own sandbox failed to start; with `--no-sandbox` it worked. Slice 1 changed only text, so its line says `not needed`. Slice 2 changes a script, so it runs the check for real and can supply AC-7's evidence. In slice 2, update the text under the `PR_BODY` example in the Recipe: the command then also names the missing `App check:` line.
+Lessons:
+
+- The sandbox claims were run with `bwrap --unshare-net --unshare-pid` on 2027-01-02. A server from one command refused the connection of the next (curl exit 7). One command that started the server, waited for it, used it and stopped it worked, with Chromium at phone size too. Chromium with its own sandbox failed to start; with `--no-sandbox` it worked.
+- In a copy, slice 2 turns open PRs red until their descriptions have the line, so port slice 1 first.
+- `section()` in `review-verdicts.test.ts` adds a passing `App check:` line; `commandsSection()` leaves it out.
