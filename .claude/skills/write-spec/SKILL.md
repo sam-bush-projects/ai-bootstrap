@@ -1,11 +1,11 @@
 ---
 name: write-spec
-description: Drafts a spec from the template and gets a human to approve it. Use when a human asks for a feature, fix or harness layer that has no approved spec in docs/specs/.
+description: Drafts a spec from the template and gets a human to approve it. Use when a human asks for a feature, fix or harness layer that has no approved spec in docs/specs/. A fix that restores an approved criterion needs none.
 ---
 
 # write-spec
 
-Every change starts as a spec. You draft it; a human approves it. Nothing is built until the spec says `status: approved`.
+Every change starts as a spec, with one exception: a fix that restores what a criterion of an approved spec already says needs no new spec. You draft a spec; a human approves it. Nothing is built until the spec says `status: approved`.
 
 ## Read first
 
@@ -21,6 +21,10 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
 ## Steps
 
 1. Check that no spec already covers the request: read the index in `docs/specs/README.md`. If one exists and is `draft`, continue it. If it is `approved` or `implemented`, ask the human whether to change it or write a new one. Then look for a brief on the topic in `docs/briefs/`: use it only when it says `status: agreed`, and don't ask again what it settles. With no agreed brief, work from the request unless it is a new idea.
+   - For a bug fix, find the cause first (`diagnose-bug` if it is unknown). Then, instead of asking, the first of these three that fits wins:
+     - A fix that needs a migration, weakens a guardrail or is over the cap: ask the human first.
+     - A fix that changes what was agreed, or that no approved spec covers, needs a spec: put the cause and the failing command under Problem.
+     - A bug fix that restores what a criterion of an approved or `implemented` spec already says needs no new spec: stop here and fix it, as Bug fixes in `docs/specs/README.md` says.
    - A new idea is something that doesn't exist yet, such as a new app, feature or harness layer, that no agreed brief, spec or dated decision describes.
    - These are not new ideas: a fix, a change to something an existing spec covers, a template port, or a lesson from a retro.
    - When you can't tell, treat the request as a new idea.

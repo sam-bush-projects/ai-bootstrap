@@ -88,6 +88,7 @@ Product-owner decisions, dated.
 
 - 2026-12-25: Sam approved the spec with both defaults: the new rules apply to this repository and every project that copies it, and this PR may touch seven specs.
 - 2026-12-26: Agent addition, no criterion changed: `open-pr` step 13 reads the PR's comments and reviews before queueing, because the fifth stop covers a "don't queue" on the PR and `pnpm pr:queue` doesn't look for one. Brought back from travel-map PR 16.
+- 2027-01-01 (`diagnose-bug`): a fix that restores an approved spec's criterion needs no new spec, and the request to fix it covers its commit, push and PR. See `docs/specs/diagnose-bug.md`.
 
 ## Dependencies
 
