@@ -8,12 +8,13 @@ import { firstLine } from "./harness-eval.mjs";
  * `stopped` is why a run stopped early.
  * @typedef {{ task: string, hidden: number[] | null, regressions: number | null,
  *   bugs: number | null, cost: number | null, minutes: number | null, stopped: string | null }} Row */
-/** `extra` has the second runs of tasks that failed: only the verdict reads them.
- * @typedef {{ version: string, commit: string, finished?: string, models: string[], rows: Row[],
+/** `rows` has one per run. `extra` has the second runs of tasks that failed: only the verdict reads
+ * them. Without `version` it is no harness.
+ * @typedef {{ version?: string, commit?: string, finished?: string, models: string[], rows: Row[],
  *   extra: Row[] }} Side */
 
 /** One request's side of a comparison, from what its folder `out` holds.
- * @type {(out: string, request: { version: string, commit: string, finished?: string,
+ * @type {(out: string, request: { version?: string, commit?: string, finished?: string,
  *   runs: { task: string, repeat: number, setup: string, extra?: boolean }[] }) => Side} */
 export function sideOf(out, { version, commit, finished, runs }) {
   /** @type {Set<string>} */
@@ -79,21 +80,27 @@ const COLUMNS = [
   ["minutes", "Minutes", number, sum],
 ];
 
-/** The table: one row per task and a total, each cell `now (before)` when there is a `before`.
+/** The table: one row per task and a total, each cell `now (before)` when there is a `before`. A
+ * cell adds up the task's runs.
  * @type {(now: Row[], before?: Row[]) => string[]} */
 function compare(now, before) {
   // The same tasks on both sides. One the earlier test lacks is unknown there.
-  const earlier = before && now.map(({ task }) => before.find((row) => row.task === task));
-  const sides = earlier ? [now, earlier] : [now];
+  const tasks = [...new Set(now.map((row) => row.task))];
+  const sides = before ? [now, before] : [now];
+  /** @type {(side: Row[], task: string, key: (typeof COLUMNS)[number][0]) => any[]} */
+  const values = (side, task, key) => {
+    const found = side.filter((row) => row.task === task).map((row) => row[key]);
+    return found.length ? found : [null];
+  };
   /** @type {(cells: string[]) => string} */
   const pair = ([a, b]) => (b === undefined ? `${a}` : `${a} (${b})`);
-  const rows = now.map(({ task }, i) => [
+  const rows = tasks.map((task) => [
     task,
-    ...COLUMNS.map(([key, , format]) =>
+    ...COLUMNS.map(([key, , format, add]) =>
       pair(
         sides.map((side) => {
-          const value = side[i]?.[key] ?? null;
-          return value === null ? "unknown" : format(value);
+          const found = values(side, task, key);
+          return found.every((v) => v === null) ? "unknown" : known(found, add, format);
         }),
       ),
     ),
@@ -102,7 +109,7 @@ function compare(now, before) {
     pair(
       sides.map((side) =>
         known(
-          side.map((row) => row?.[key] ?? null),
+          tasks.flatMap((task) => values(side, task, key)),
           add,
           format,
         ),
@@ -113,46 +120,61 @@ function compare(now, before) {
 }
 
 /**
- * The comment. `before` is the last tested version, if any, and `prs` what was merged since.
- * `stopped` says why the test did not finish.
- * @param {{ now: Side, before?: Side, prs: number[] | null, stopped?: string,
+ * The comment. `before` is the last tested version, if any, or for the pull request `pr` the one
+ * before it. `prs` is what was merged in between, if that is to be said. `stopped` says why the test
+ * did not finish.
+ * @param {{ now: Side, before?: Side, prs?: number[] | null, pr?: number, stopped?: string,
  *   spend: { usd: number, unknown: number }, budget?: number }} data
  */
-export function resultText({ now, before, prs, stopped, spend, budget }) {
+export function resultText({ now, before, prs, pr, stopped, spend, budget }) {
   const short = (/** @type {Side} */ s) =>
-    `${s.version.slice(0, 7)} (commit ${s.commit.slice(0, 7)})`;
+    `${s.version?.slice(0, 7)} (commit ${s.commit?.slice(0, 7)})`;
+  const plain = now.version === undefined;
   const old = comparable(now, before);
-  let against = "First test: there is no earlier version to compare with.";
-  if (before && !old) against = "The models differ from the last test's, so nothing is compared.";
+  let against = plain
+    ? "No tested version to compare with yet."
+    : "First test: there is no earlier version to compare with.";
+  if (before && !old) {
+    against = "The models differ from the compared version's, so nothing is compared.";
+  }
   if (old) {
     // The machine's date, as in `report`.
     const date = old.finished && new Intl.DateTimeFormat("en-CA").format(new Date(old.finished));
-    against = `Each cell is now (before). Before: version ${short(old)}${date ? `, tested ${date}` : ""}.`;
+    let cell = "now (before). Before:";
+    if (pr) cell = "with the PR (before it). Before:";
+    if (plain) cell = "without the harness (with it). With:";
+    against = `Each cell is ${cell} version ${short(old)}${date ? `, tested ${date}` : ""}.`;
   }
+  let title = plain ? "No harness" : `Harness version ${short(now)}`;
+  if (pr) title = `PR #${pr}: harness version ${short(now)}`;
   const merged = prs?.length ? prs.map((n) => `#${n}`).join(", ") : prs ? "none" : "unknown";
   const models = (/** @type {string[]} */ list) => list.join(", ") || "unknown";
   const limit = budget !== undefined && Number.isFinite(budget) ? dollars(budget) : "unknown";
   const guessed = spend.unknown
     ? ` No cost figure for ${spend.unknown} ${spend.unknown === 1 ? "session" : "sessions"}: counted as the time cap, or as the cost of one run.`
     : "";
-  // An incomplete test gets no verdict.
-  const reasons = old && !stopped ? worse(now.rows, old.rows, now.extra, old.extra) : undefined;
+  // An incomplete test gets no verdict, and neither does no harness: it is no new version.
+  const reasons =
+    old && !stopped && !plain ? worse(now.rows, old.rows, now.extra, old.extra) : undefined;
   const verdict = reasons?.length
     ? `Worse: ${reasons.join("; ")}`
     : "No clear change for the worse";
+  const runs = pr
+    ? "Two runs per task on each side, added up."
+    : "One run per task: only big changes show.";
   const lucky = now.extra
     .filter(passed)
     .map(({ task }) => `${task} failed once and passed when run again.`);
   return [
     ...(reasons ? [`**${verdict}**`] : []),
     ...(stopped ? [`**Incomplete: ${stopped}**`] : []),
-    `**Harness version ${short(now)}**`,
+    `**${title}**`,
     against,
     compare(now.rows, old?.rows).join("\n"),
     ...lucky,
-    "One run per task: only big changes show.",
-    ...(old ? [`Merged PRs in between: ${merged}.`] : []),
-    `Models now: ${models(now.models)}.${before ? ` Before: ${models(before.models)}.` : ""}`,
+    runs,
+    ...(old && prs !== undefined ? [`Merged PRs in between: ${merged}.`] : []),
+    `Models ${plain ? "without the harness" : "now"}: ${models(now.models)}.${before ? ` ${plain ? "With it" : "Before"}: ${models(before.models)}.` : ""}`,
     `Spent on eval requests this month: ${dollars(spend.usd)} of the ${limit} budget.${guessed}`,
   ].join("\n\n");
 }

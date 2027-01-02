@@ -89,6 +89,7 @@ Too small:
 | [retro-collect-accuracy](retro-collect-accuracy.md) | harness | root, harness | implemented |
 | [retro-collect-week](retro-collect-week.md) | harness | root, harness | implemented |
 | [review-verdicts](review-verdicts.md) | harness | root, harness | implemented |
+| [running-app-check](running-app-check.md) | harness | root, harness | approved (AC-7, AC-8 pending after merge) |
 | [session-per-slice](session-per-slice.md) | harness | root, harness | approved (AC-7 pending after merge) |
 | [setup-check](setup-check.md) | harness | root, harness | implemented |
 | [skills](skills.md) | harness | root, harness | implemented |

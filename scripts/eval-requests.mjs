@@ -1,9 +1,11 @@
 // `pnpm eval:requests`: one pass over the `eval-request` issues (docs/specs/harness-eval-on-request.md).
-// Takes the request it had started, or else the oldest open `Eval: main`, runs and reviews each task
-// with the harness on `main`, comments the result next to the last one and closes the issue.
-// A task that passed in the last tested version and now fails is run once more, before the result.
-// A request that doesn't fit in the month's budget is closed. A test stops, and posts what it has,
-// when the budget runs out or after three crashes in a row; closing its issue stops it too.
+// Takes the request it had started, or else the oldest open one, runs and reviews each task, comments
+// the result and closes the issue. `Eval: main` has the harness on `main` and `Eval: plain` none,
+// each next to the last tested version; `Eval: #<pr>` compares that merged PR with the commit before.
+// For `Eval: main`, a task that passed in the last tested version and now fails is run once more.
+// A request with another title, for a PR that can't be tested, or that doesn't fit in the month's
+// budget is closed. A test stops, and posts what it has, when the budget runs out or after three
+// crashes in a row; closing its issue stops it too.
 // Writes to eval-runs/ here.
 // Don't run it by hand without ANTHROPIC_API_KEY: until the key check exists, the sessions would
 // use the signed-in plan.
@@ -14,7 +16,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { git, must, repeated, saved, write } from "./eval-copy.mjs";
-import { harnessVersion } from "./eval-current.mjs";
+import { requested } from "./eval-kinds.mjs";
 import { centsLeft, estimate, fits, monthSpend, perRun } from "./eval-money.mjs";
 import { lock, silence, tooManyCrashes, tracked, waitingUntil } from "./eval-progress.mjs";
 import { comparable, mergedBetween, resultText, sideOf } from "./eval-result.mjs";
@@ -24,12 +26,11 @@ import { suspects } from "./eval-verdict.mjs";
 import { firstLine, hiddenFrom, needsReview, readConfig, runOne, save } from "./harness-eval.mjs";
 
 /** @typedef {import("./harness-eval.mjs").Config & { harness: string, budgetUsd?: number }} Config */
-/** @typedef {{ task: string, repeat: number, arm: string, setup: "current", commit: string,
- *   extra?: boolean }} Run `extra` is the second run of a task that failed. */
+/** @typedef {import("./eval-kinds.mjs").Run} Run */
 /** What a request froze when it started: `request.json`.
- * @typedef {{ setup: "current", commit: string, version: string, model: string, url: string,
- *   runs: Run[], done?: boolean, finished?: string, stopped?: string }} Request `url` is the
- * issue's, once done the result comment's. `stopped` says why the test did not finish. */
+ * @typedef {import("./eval-kinds.mjs").Tested & { model: string, url: string, runs: Run[],
+ *   done?: boolean, finished?: string, stopped?: string }} Request `url` is the issue's, once done
+ * the result comment's. `stopped` says why the test did not finish. */
 /** @typedef {{ number: number, title: string, html_url: string, created_at: string,
  *   pull_request?: object }} Issue */
 
@@ -38,7 +39,8 @@ const ISSUES = "repos/{owner}/{repo}/issues";
 const STARTED = "<!-- eval-requests: start -->";
 const TESTED = "<!-- eval-requests: already tested -->";
 const RESULT = "<!-- eval-requests: result -->";
-const REFUSED = "<!-- eval-requests: refused -->";
+// With the reason: a request can be reopened, and refused for another one.
+const refused = (/** @type {string} */ why) => `<!-- eval-requests: refused: ${why} -->`;
 const SILENT = "<!-- eval-requests: no finished run -->";
 
 /** One REST call. `gh` needs its token, so it gets the whole environment. @type {(method: string, path: string, fields?: Record<string, string>) => any} */
@@ -68,9 +70,13 @@ const close = (/** @type {number} */ issue) =>
 /** @type {(requests: string, issue: number | string) => Request | undefined} */
 const requestOf = (requests, issue) => saved(requests, String(issue), "request");
 
+/** True for `Eval: main`: a PR's test and `plain` are no version of `main`.
+ * @type {(tested: { setup: string, pr?: number }) => boolean} */
+const ofMain = ({ setup, pr }) => setup !== "plain" && !pr;
+
 /**
- * The request that finished last, but never `own` or a stopped one. One written by hand may lack
- * `finished`: it counts as older, and between two of those the newer issue wins.
+ * The test of `main` that finished last, but never `own` or a stopped one. One written by hand may
+ * lack `finished`: it counts as older, and between two of those the newer issue wins.
  * @type {(requests: string, own: number) => { out: string, request: Request } | undefined}
  */
 function lastDone(requests, own) {
@@ -79,7 +85,7 @@ function lastDone(requests, own) {
     .filter((folder) => folder !== String(own))
     .flatMap((folder) => {
       const request = requestOf(requests, folder);
-      return request?.done && !request.stopped
+      return request?.done && !request.stopped && ofMain(request)
         ? [{ folder, out: join(requests, folder), request }]
         : [];
     })
@@ -89,6 +95,17 @@ function lastDone(requests, own) {
         Number(a.folder) - Number(b.folder),
     )
     .at(-1);
+}
+
+/** The pull request, or nothing if there is none. Any other error of `gh` ends the pass.
+ * @type {(pr: number) => import("./eval-kinds.mjs").Pull | undefined} */
+function pull(pr) {
+  try {
+    return gh("GET", `repos/{owner}/{repo}/pulls/${pr}`);
+  } catch (error) {
+    if (firstLine(error).includes("(HTTP 404)")) return undefined;
+    throw error;
+  }
 }
 
 /** The bare clone at `path` of `url`, up to date. @type {(url: string, path: string) => void} */
@@ -103,7 +120,7 @@ function mirror(url, path) {
 /**
  * What to check before each session. A run needs its expected cost with the review to be left, a
  * review any money at all.
- * @type {(issue: number, out: string, config: Config, setup?: "current") => Halt | undefined}
+ * @type {(issue: number, out: string, config: Config, setup?: Run["setup"]) => Halt | undefined}
  */
 function halt(issue, out, { budgetUsd, caps }, setup) {
   if (gh("GET", `${ISSUES}/${issue}`).state !== "open") return { closed: true };
@@ -128,11 +145,16 @@ function afterFailed(out) {
  * Runs and reviews what the request still lacks. Returns why it could not finish, if it could not.
  * @type {(issue: number, out: string, config: Config, request: Request) => Halt | undefined}
  */
-function test(issue, out, config, { commit, version, model, runs: list }) {
+function test(issue, out, config, request) {
+  const { model, runs: list } = request;
   const runs = join(out, "../..");
   const bare = join(runs, "repo.git");
   const harness = join(runs, "harness.git");
-  for (const { task: name, repeat, setup } of list) {
+  for (const { task: name, repeat, arm, first, setup } of list) {
+    // The runs before a PR have their own harness.
+    const side = arm === "before" && request.before ? request.before : request;
+    const commit = /** @type {string} */ (side.commit);
+    const version = /** @type {string} */ (side.version);
     const task = config.tasks.find((t) => t.name === name);
     if (!task) throw new Error(`unknown task ${JSON.stringify(name)}`);
     const id = `${name}-${repeat}-${setup}`;
@@ -141,9 +163,9 @@ function test(issue, out, config, { commit, version, model, runs: list }) {
       const halted = halt(issue, out, config, setup);
       if (halted) return halted;
       const failed = tracked(out, () => {
-        const current = { harness, commit, version };
+        const current = setup === "current" ? { harness, commit, version } : undefined;
         const at = { runs, out, bare };
-        runOne(at, { ...config, model }, task, { repeat, setup, current });
+        runOne(at, { ...config, model }, task, { repeat, setup, first, current });
         return saved(out, "results", id);
       });
       if (failed) return afterFailed(out);
@@ -156,7 +178,8 @@ function test(issue, out, config, { commit, version, model, runs: list }) {
       const hidden = hiddenFrom(runs, config.hide);
       const { testMinutes } = config.caps;
       const review = reviewRun({ runs: out, bare, model, hidden, task, testMinutes }, result);
-      save(out, "reviews", id, { ...review, commit, version }, { review: true });
+      const own = { commit: side.commit, version: side.version };
+      save(out, "reviews", id, { ...review, ...own }, { review: true });
       process.stdout.write(`${id}: ${summary(review)}\n`);
       return review;
     });
@@ -168,6 +191,7 @@ function test(issue, out, config, { commit, version, model, runs: list }) {
 /** The second runs that are still to be added: none once any was, or with nothing to compare.
  * @type {(requests: string, issue: number, request: Request) => Run[]} */
 function secondRuns(requests, issue, request) {
+  if (!ofMain(request)) return [];
   const last = lastDone(requests, issue);
   if (!last || request.runs.some((run) => run.extra)) return [];
   const now = sideOf(join(requests, String(issue)), request);
@@ -191,7 +215,7 @@ function main() {
   );
   // The list has pull requests too.
   const open = listed
-    .filter((i) => !i.pull_request && i.title.trim() === "Eval: main")
+    .filter((i) => !i.pull_request)
     .sort((a, b) => a.created_at.localeCompare(b.created_at));
   const started = open.find((i) => requestOf(requests, i.number)?.done === false);
   const issue = started ?? open[0];
@@ -209,41 +233,48 @@ function main() {
   const freeze = (/** @type {Request} */ data) =>
     write(join(out, "request.json"), `${JSON.stringify(data, null, 2)}\n`);
 
+  /** For a request that starts no session. */
+  const answer = (/** @type {string} */ mark, /** @type {string} */ text) => {
+    commentOnce(issue.number, mark, text);
+    close(issue.number);
+  };
+  const refuse = (/** @type {string} */ why) => answer(refused(why), `Not started: ${why}`);
   if (!request) {
-    const commit = git(harness, "rev-parse", "refs/heads/main");
-    const version = harnessVersion(harness, commit);
-    const { model } = config;
+    const { model, tasks } = config;
+    const asked = requested(issue.title.trim(), { harness, tasks, pull });
+    if ("refused" in asked) return refuse(asked.refused);
+    const { tested, runs: list } = asked;
     const last = lastDone(requests, issue.number)?.request;
-    if (last?.version === version && last.model === model) {
-      const text = `Harness version ${version} is already tested with ${model}: ${last.url}`;
-      commentOnce(issue.number, TESTED, text);
-      return void close(issue.number);
+    // Only a test of `main` is free when it was done before.
+    if (ofMain(tested) && last?.version === tested.version && last?.model === model) {
+      const text = `Harness version ${tested.version} is already tested with ${model}: ${last?.url}`;
+      return answer(TESTED, text);
     }
-    const list = config.tasks.map(
-      ({ name }) =>
-        /** @type {Run} */ ({ task: name, repeat: 1, arm: "current", setup: "current", commit }),
-    );
     const cost = estimate(requests, list);
     const left = centsLeft(config.budgetUsd, monthSpend(requests, config.caps).usd);
     if (!fits(cost, left)) {
       const why = Number.isFinite(config.budgetUsd)
         ? `the estimate is ${dollars(cost)}, and ${dollars(Math.max(left, 0) / 100)} of this month's ${dollars(Number(config.budgetUsd))} budget is left.`
         : "the task file names no monthly budget (`budgetUsd`).";
-      commentOnce(issue.number, REFUSED, `Not started: ${why}`);
-      return void close(issue.number);
+      return refuse(why);
     }
-    const about = { setup: /** @type {const} */ ("current"), commit, version, model };
-    request = { ...about, url: issue.html_url, runs: list, done: false };
+    request = { ...tested, model, url: issue.html_url, runs: list, done: false };
     // Before the comment: what it says is what the test does, also after a crash.
     freeze(request);
   }
 
   const cost = dollars(estimate(requests, request.runs));
-  const { commit, version, model } = request;
+  const { commit, version, model, pr, before } = request;
+  const harnessAt = (/** @type {string=} */ at, /** @type {string=} */ of) =>
+    `the harness of ${at} (version ${of?.slice(0, 7)})`;
+  let what = commit ? harnessAt(commit, version) : "with no harness";
+  if (before) {
+    what = `#${pr}, ${harnessAt(before.commit, before.version)} against ${harnessAt(commit, version)},`;
+  }
   commentOnce(
     issue.number,
     STARTED,
-    `Testing the harness of ${commit} (version ${version.slice(0, 7)}) with ${model}: ${request.runs.length} runs, estimated ${cost}.`,
+    `Testing ${what} with ${model}: ${request.runs.length} runs, estimated ${cost}.`,
   );
 
   /** Saved before it is posted, so a later pass only posts: it never goes on with the test. */
@@ -253,12 +284,20 @@ function main() {
   };
   const post = (/** @type {Request} */ data) => {
     const last = lastDone(requests, issue.number);
-    const now = sideOf(out, data);
-    const before = last && sideOf(last.out, last.request);
-    const prs = before ? mergedBetween(harness, before.version, data.version) : [];
+    const { pr, setup, stopped } = data;
+    const arm = (/** @type {string} */ name) => data.runs.filter((run) => run.arm === name);
+    const now = sideOf(out, data.before ? { ...data, runs: arm("with") } : data);
+    const before = data.before
+      ? sideOf(out, { ...data.before, runs: arm("before") })
+      : last && sideOf(last.out, last.request);
+    let prs;
+    if (pr) prs = [pr];
+    // No harness is no later version.
+    else if (before?.version && setup === "current") {
+      prs = mergedBetween(harness, before.version, String(data.version));
+    }
     const spend = monthSpend(requests, config.caps);
-    const { stopped } = data;
-    const text = resultText({ now, before, prs, stopped, spend, budget: config.budgetUsd });
+    const text = resultText({ now, before, prs, pr, stopped, spend, budget: config.budgetUsd });
     const url = commentOnce(issue.number, RESULT, text);
     // The result, then `done`, then closed: a pass that ends in between takes it up from here.
     freeze({ ...data, url, done: true, finished: new Date().toISOString() });

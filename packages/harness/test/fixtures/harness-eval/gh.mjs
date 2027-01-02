@@ -5,8 +5,10 @@ import { join } from "node:path";
 /** @typedef {{ number: number, title: string, state: string, labels: { name: string }[],
  *   created_at: string, html_url: string, pull_request?: object }} Issue */
 /** @typedef {{ id: number, body: string, html_url: string, user: { login: string } }} Comment */
+/** @typedef {{ number: number, merged_at: string | null, merge_commit_sha: string | null,
+ *   base: { ref: string } }} Pull */
 /** @typedef {{ login: string, issues: Issue[], comments: Record<string, Comment[]>,
- *   failResult?: "before" | "after" }} State */
+ *   pulls?: Record<string, Pull>, failResult?: "before" | "after" }} State */
 
 const [dir = "", ...args] = process.argv.slice(2);
 appendFileSync(join(dir, "gh.jsonl"), `${JSON.stringify(args)}\n`);
@@ -55,8 +57,13 @@ const answer = (body) => {
 const route = /^repos\/(?:\{owner\}\/\{repo\}|acme\/ai-bootstrap)\/issues(\/(\d+)(\/comments)?)?$/;
 const [matched, , number, comments] = route.exec(path) ?? [];
 const issue = state.issues.find((i) => i.number === Number(number));
+const pull = /^repos\/(?:\{owner\}\/\{repo\}|acme\/ai-bootstrap)\/pulls\/(\d+)$/.exec(path)?.[1];
 if (path === "user" && method === "GET") answer({ login: state.login });
-else if (!matched || (number && !issue)) fail("gh: Not Found (HTTP 404)");
+else if (pull && method === "GET") {
+  const found = state.pulls?.[pull];
+  if (found) answer(found);
+  else fail("gh: Not Found (HTTP 404)");
+} else if (!matched || (number && !issue)) fail("gh: Not Found (HTTP 404)");
 else if (!issue && method === "GET") {
   const wanted = query.get("state") ?? "open";
   const labels = query.get("labels")?.split(",") ?? [];
