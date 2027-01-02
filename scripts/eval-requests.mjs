@@ -217,8 +217,7 @@ function main(/** @type {string[]} */ args) {
   if (args.join(" ") === "--install") return install();
   if (args.join(" ") === "--uninstall") return uninstall();
   if (args.length) throw new Error("usage: eval-requests [--install | --uninstall]");
-  // Out of the environment, so that no `gh`, `git` or session of this pass inherits it. The
-  // service's own `git pull`, before this, does have it.
+  // Out of the environment, so that no `gh`, `git` or session of this pass inherits it.
   useBox(process.env.ANTHROPIC_API_KEY);
   delete process.env.ANTHROPIC_API_KEY;
   const runs = resolve("eval-runs");

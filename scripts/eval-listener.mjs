@@ -3,7 +3,7 @@
 // `--uninstall` removes both. Node built-ins only.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { delimiter, dirname, join, resolve, sep } from "node:path";
+import { delimiter, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { keyFile } from "./eval-box.mjs";
 import { git, must } from "./eval-copy.mjs";
 
@@ -28,7 +28,7 @@ function files(clone) {
   // Not the folders that `pnpm` adds for its scripts.
   const others = (process.env.PATH ?? "")
     .split(delimiter)
-    .filter((dir) => dir && dir !== node && !dir.split(sep).includes("node_modules"));
+    .filter((dir) => isAbsolute(dir) && dir !== node && !dir.split(sep).includes("node_modules"));
   const service = [
     "[Unit]",
     "Description=One pass of the harness eval requests",
@@ -40,7 +40,8 @@ function files(clone) {
     `Environment=${word(`PATH=${[node, ...others].join(delimiter)}`)}`,
     "Environment=TMPDIR=/var/tmp",
     `EnvironmentFile=-${plain(keyFile())}`,
-    "ExecStartPre=/usr/bin/env git pull --ff-only origin main",
+    // Only the pass needs the key.
+    "ExecStartPre=/usr/bin/env -u ANTHROPIC_API_KEY git pull --ff-only origin main",
     `ExecStart=${argument(process.execPath)} ${argument(join(clone, "scripts/eval-requests.mjs"))}`,
   ];
   const timer = [
@@ -82,5 +83,7 @@ export function uninstall() {
   if (existsSync(join(units(), TIMER))) systemctl("disable", "--now", TIMER);
   for (const name of [SERVICE, TIMER]) rmSync(join(units(), name), { force: true });
   systemctl("daemon-reload");
-  process.stdout.write("eval-requests: the service and the timer are removed\n");
+  process.stdout.write(
+    "eval-requests: the service and the timer are removed; a running test stops if you close its issue\n",
+  );
 }

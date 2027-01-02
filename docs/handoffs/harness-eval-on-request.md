@@ -116,7 +116,7 @@ From slice 3: a PR's "before" is the first parent of its merge commit, so a PR t
 
 From the review of part 2a, for a small PR after slice 4, because a pass now starts every 5 minutes:
 
-- If fetching a repo keeps failing while `gh` works, each pass exits 2 before the 24-hour notice, so the issue stays silent.
+- If fetching a repo keeps failing while `gh` works, each pass exits 2 before the 24-hour notice, so the issue stays silent. The same when the service's own `git pull` keeps failing: then no pass starts.
 - A run that leaks every time repeats until the month's budget is gone.
 - A request that ends in an error before it starts (git can't resolve its commit) exits 2 each time with no comment, and every later request waits behind it.
 
