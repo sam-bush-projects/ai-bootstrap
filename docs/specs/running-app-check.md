@@ -32,7 +32,7 @@ Tests can pass while the app is wrong. In one week of 61 PRs in `chin-up`, the m
 
 ### When it runs
 
-Once per slice, after the `refactorer` and before the `reviewer`, so that the reviewer reads the final code. The main session does it. A later fix that changes what the app does repeats it before the push.
+Once per slice, after the `refactorer` and before the `reviewer`, so that the reviewer reads the final code. The main session does it. A later fix that changes what the app does repeats it before the push. Work that does not go through `implement-spec`, such as a small port or a retro fix, gets the same step in `open-pr`, before its review.
 
 It is needed when the slice changes what a person or another program sees when the app runs. It is not needed for docs, tests, comments or a refactor that keeps behaviour.
 
@@ -43,7 +43,7 @@ Always a local copy, with made-up data and no real accounts:
 | Kind            | What the agent does                                                                           | Repos today                                                                                                                    |
 | --------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Web app         | Opens the changed page in a browser at phone size and uses it.                                | chin-up, travel-map, outfit-picker, food-truck-app, and the pages of job-alerts, Portfolio, car-negotiator and get-me-a-person |
-| Server or email | Sends a real request to the local server. Outside services, email and AI included, are faked. | job-alerts, Portfolio, car-negotiator, get-me-a-person                                                                         |
+| Server or email | Sends a real request to the local server. Outside services, email and AI included, are faked. | job-alerts, Portfolio, car-negotiator, get-me-a-person, food-truck-app                                                         |
 | Phone app       | Runs the server as above and builds the app bundle. The maintainer checks the app on a phone. | anime-notify                                                                                                                   |
 | No app to open  | Runs the changed command, script or hook the way its user does, in a temp repo if it writes.  | ai-bootstrap, infrastructure                                                                                                   |
 
@@ -57,7 +57,7 @@ In `infrastructure` it never runs anything that reaches a home machine. Such a c
 4. Stops everything it started, and leaves no new file in the repo.
 5. Writes the `App check:` line. For a visual change it also shows a screenshot in the project thread, or gives the file's path in a local session. Screenshots are never committed.
 
-- **The result is wrong:** it goes back to the `implementer`. If a test can prove the rule, the `test-writer` adds that test first. After 2 fixes that still fail, the session stops and asks the human.
+- **The result is wrong:** it goes back to the `implementer`. If a test can prove the rule, the `test-writer` adds that test first. After 2 fixes that still fail, the session stops and asks the human. This cap is a new row in the `AGENTS.md` Limits table.
 - **It can't run** (no browser, or only a phone shows it): the line says `not run` and why, and `docs/setup.md` gets a row with what the maintainer should check. This does not stop the PR.
 - **Only part of it can be checked:** the line says `ran`, and the PR's Risks name what only a real phone can show: the address bar, notices, rotation lock, another app's browser.
 
@@ -143,7 +143,7 @@ Product-owner decisions, dated. The first six come from the brief.
 
 - 2027-01-01: Run it only when a slice changes what the running app does, to keep the cost down elsewhere.
 - 2027-01-01: What counts as running depends on the kind of repo, always on a local copy with made-up data.
-- 2027-01-01: Evidence is one `App check:` line in the PR, at most two lines long, plus a screenshot in the thread when the change is visual.
+- 2027-01-01: Evidence is one `App check:` line in the PR (one line in the source, one or two as GitHub shows it), plus a screenshot in the thread when the change is visual.
 - 2027-01-01: When the app can't be run, say why and go on, because some things can only be checked on a phone.
 - 2027-01-01: A missing line turns `review-verdicts` red, because optional steps get forgotten.
 - 2027-01-01: The maintainer agreed to the brief.
@@ -153,8 +153,9 @@ Product-owner decisions, dated. The first six come from the brief.
 
 - The brief: [docs/briefs/running-app-check.md](../briefs/running-app-check.md).
 - `review-verdicts`, `refactor-step`, `skills` and `agent-queue` (all merged).
+- Slice 2 changes `review-verdicts` AC-6: a description with only the two review lines no longer passes. Its `test-writer` adds the `App check:` line to the passing descriptions in `review-verdicts.test.ts` and adds a dated note to that spec. No test gets weaker.
 - `light-route` changes the same steps of `implement-spec` and the same part of the PR template. Whichever merges second merges main and adds the app check to the light route's steps.
-- `AGENTS.md` has 24 bytes left under its size limit, so slice 2 shortens other text to make room.
+- `AGENTS.md` has 24 bytes left under its size limit, so slice 1 shortens other text there to make room for the Limits row and the new step in Subagents, and slice 2 for the doc's name.
 - The case for the step: `chin-up`, `docs/retros/2026-W52.md` (4 problems found on a phone), and Claude Code's guide, which asks for evidence such as a command's output or a screenshot (https://code.claude.com/docs/en/best-practices).
 - No human setup steps.
 
