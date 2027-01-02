@@ -42,21 +42,21 @@ Answer to the planner's question: a fix that no test can show ends its dated Dec
 
 ## Slices
 
-| #   | State       | Branch                         | PR  |
-| --- | ----------- | ------------------------------ | --- |
-| 1   | in review   | `claude/project-thread-n5u9s8` |     |
-| 2   | not started |                                |     |
+| #   | State     | Branch                         | PR   |
+| --- | --------- | ------------------------------ | ---- |
+| 1   | merged    | `claude/project-thread-n5u9s8` | #172 |
+| 2   | in review | `claude/project-thread-nuhlfm` |      |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/diagnose-bug.md`, in a new session from latest main, after slice 1 merges.
+Start line: `Record AC-6 of docs/specs/diagnose-bug.md`, in a new session from latest main, after the first bug with an unknown cause is fixed with a test.
 
-Now: branch `claude/project-thread-n5u9s8`, uncommitted none, last `pnpm check` passed, next action merge the slice 1 PR, then build slice 2.
+Now: branch `claude/project-thread-nuhlfm`, uncommitted none, last `pnpm check` passed, next action merge the slice 2 PR; then run the AC-6 commands in `docs/setup.md` on the first such bug fix, set the spec to `implemented` and delete this file.
 
-Read: the spec and this file.
+Read: the spec, this file, and the diagnose-bug AC-6 commands in `docs/setup.md`.
 
 Lessons:
 
 - `AGENTS.md` may have at most 199 lines as well as 18000 bytes, and it is at the line limit. A new line needs another one removed.
 - The tests match rules sentence by sentence, so keep each rule in one sentence.
-- Until slice 2 merges, `open-pr` doesn't name the bug-fix route. `AGENTS.md` and the skill do.
+- The AC-6 commands were tried on PR 172: one of its tests failed on the base commit with its own assertion message.

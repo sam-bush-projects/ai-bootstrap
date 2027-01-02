@@ -128,3 +128,21 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | harness-eval            | AC-9        | The maintainer's go after AC-6, after slice 3 merges                                                                                                                                            | done 2027-01-01                                     |
 | harness-eval-on-request | AC-11       | The human steps under Dependencies in the spec, after slice 4 merges                                                                                                                            | pending                                             |
 | retro-collect-week      | AC-5        | `pnpm retro:collect --since 2026-12-21 --until 2026-12-27` after merge, `gh` signed in                                                                                                          | done 2026-12-30                                     |
+| diagnose-bug            | AC-6        | The first bug with an unknown cause fixed with a test, after both slices merge; commands below                                                                                                  | pending                                             |
+
+**diagnose-bug AC-6.** Run in this repo, with `gh` signed in:
+
+```sh
+n=<n>   # the bug fix's PR
+gh api repos/{owner}/{repo}/pulls/$n --jq .body | grep -E 'Cause:|Bug test:'
+git fetch origin main +refs/pull/$n/head:refs/remotes/origin/pr/$n
+dir=$(mktemp -d)/wt
+git worktree add --detach "$dir" "$(git merge-base origin/main origin/pr/$n)"
+cd "$dir"
+git checkout origin/pr/$n -- <test file>
+pnpm install --frozen-lockfile
+pnpm --filter <package> exec vitest run <test file, relative to the package> -t '<test name>'
+cd - && git worktree remove --force "$dir"
+```
+
+Expected: the first command shows both lines, and the named test then fails with the reported symptom (a missing import, or a skipped or unmatched test, doesn't count). Record the date, commands, result and PR link under Live procedure results in `docs/specs/diagnose-bug.md`, and set the State above.

@@ -52,7 +52,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/subagents.md` → `test/agents.test.ts` (checker: `src/agents.ts`)
 - `docs/specs/refactor-step.md` → `test/refactor-step.test.ts`, `test/refactor-check.test.ts`, `test/agents.test.ts` (checker: `src/agents.ts`; script: `scripts/refactor-check.mjs`; file: `.claude/agents/refactorer.md`; skill: `implement-spec`)
 - `docs/specs/skills.md` → `test/skills.test.ts` (checker: `src/skills.ts`)
-- `docs/specs/diagnose-bug.md` → `test/diagnose-bug.test.ts`, `test/skills.test.ts`, `test/guardrails.test.ts` (skills: `diagnose-bug`, `write-spec`; agent: `reviewer`)
+- `docs/specs/diagnose-bug.md` → `test/diagnose-bug.test.ts`, `test/skills.test.ts`, `test/guardrails.test.ts` (skills: `diagnose-bug`, `write-spec`, `open-pr`; agent: `reviewer`)
 - `docs/specs/hooks.md` → `test/hooks-*.test.ts`, `test/hooks-*.e2e.test.ts` (hooks: `.claude/hooks/`)
 - `docs/specs/pre-push-review.md` → `test/hooks-review.test.ts`, `test/hooks-config.test.ts`, `test/hooks-launcher.test.ts`, `test/pre-push-review.test.ts` (hooks: `review-record`, `review-gate`)
 - `docs/specs/cross-pr-conflicts.md` → `test/pr-conflicts.test.ts`, `test/cross-pr-conflicts.test.ts` (script: `scripts/pr-conflicts.mjs`; workflow: `.github/workflows/pr-conflicts.yml`; skill: `open-pr`)
