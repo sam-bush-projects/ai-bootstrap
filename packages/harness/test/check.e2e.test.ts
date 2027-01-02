@@ -47,13 +47,13 @@ function addPackage(repo: RepoCopy, overrides: Record<string, string> = {}): voi
   }
 }
 
-describe("fast-feedback", () => {
-  let repo: RepoCopy | undefined;
-  afterEach(() => {
-    repo?.cleanup();
-    repo = undefined;
-  });
+let repo: RepoCopy | undefined;
+afterEach(() => {
+  repo?.cleanup();
+  repo = undefined;
+});
 
+describe("fast-feedback", () => {
   it("AC-1: pnpm check exits 0 on a clean tree", () => {
     repo = copyRepo();
     const result = repo.run("pnpm", ["check"]);
@@ -98,11 +98,8 @@ describe("fast-feedback", () => {
     expect(result.output).toContain("src/index.ts");
     expect(result.output).toContain("TS2322");
     expect(result.output).not.toContain("check: test");
-
-    // `pnpm -s` must not hide the error. pnpm 10 passed `-s` on to the nested `pnpm -r run`.
-    const silent = repo.run("pnpm", ["-s", "check"]);
-    expect(silent.status).not.toBe(0);
-    expect(silent.output).toContain("TS2322");
+    // The control for usage-warning AC-7: without --silent, pnpm prints the script line.
+    expect(result.output).toContain("$ node scripts/check.mjs");
   });
 
   it("AC-5: a failing test fails the check and names the test file", () => {
@@ -142,5 +139,17 @@ describe("fast-feedback", () => {
     expect(commit.status).not.toBe(0);
     expect(commit.output).toContain("check: typecheck");
     expect(repo.git(["rev-parse", "HEAD"]).output.trim()).toBe(before);
+  });
+});
+
+describe("usage-warning", () => {
+  it("AC-7: pnpm --silent check still shows a type error", () => {
+    repo = copyRepo();
+    addPackage(repo, { "src/index.ts": 'export const answer: number = "forty-two";\n' });
+    const result = repo.run("pnpm", ["--silent", "check"]);
+    expect(result.status).not.toBe(0);
+    expect(result.output).toContain("TS2322");
+    // No script line: the run really was silent.
+    expect(result.output).not.toContain("$ node scripts/check.mjs");
   });
 });
