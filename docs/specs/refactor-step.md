@@ -128,6 +128,7 @@ Product-owner decisions, dated.
 
 - 2026-12-25: Sam approved the spec with the `refactorer` agent on Sonnet, medium. The other open questions keep their defaults.
 - 2026-12-26: Bug fix, no criterion changed. The `refactorer` and the `reviewer` read uncommitted work with `git diff --merge-base <base>`, because `git diff <base>` also showed changes that only main had. `pnpm refactor:check` never reads the base, so it was not affected. Found by the Portfolio port.
+- 2027-01-02 (`light-route`): a slice marked `light` has no `refactorer` run. The main session uses `pnpm refactor:check` to show that its tests didn't change while it wrote the code. See `docs/specs/light-route.md`.
 
 ## Dependencies
 

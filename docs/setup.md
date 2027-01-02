@@ -129,6 +129,7 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | harness-eval-on-request | AC-11       | The human steps under Dependencies in the spec, after slice 4 merges                                                                                                                            | pending                                             |
 | retro-collect-week      | AC-5        | `pnpm retro:collect --since 2026-12-21 --until 2026-12-27` after merge, `gh` signed in                                                                                                          | done 2026-12-30                                     |
 | diagnose-bug            | AC-6        | The first bug with an unknown cause fixed with a test, after both slices merge; commands below                                                                                                  | pending                                             |
+| usage-warning           | AC-5        | Trusted local Pro or Max session on main after slice 1 merges: set the `Usage handoff threshold` row to `1`, ask `What does scripts/check.mjs do?`, then `git restore AGENTS.md`                | pending                                             |
 
 **diagnose-bug AC-6.** Run in this repo, with `gh` signed in:
 
