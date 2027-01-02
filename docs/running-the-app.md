@@ -66,7 +66,7 @@ node scripts/commit-subject.mjs --title "Added a deck"            # one commit-s
 PR_BODY=$'## Commands run\n\n- Security review: not needed\n' pnpm review:verdicts --check
 ```
 
-It exits 1 and names the missing reviewer line and the missing `App check:` line.
+It exits 1 and names the missing reviewer line and the missing `App check:` line. On a branch that changes a sensitive path it also asks for the security review.
 
 **A script that reads or writes a repo:** make a temp repo, run it there, remove it.
 
