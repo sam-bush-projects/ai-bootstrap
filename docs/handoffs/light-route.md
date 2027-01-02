@@ -45,17 +45,22 @@ Docs: an AC-7 row in `docs/setup.md`, and the spec index.
 
 ## Slices
 
-| #   | State       | Branch                       | PR   |
-| --- | ----------- | ---------------------------- | ---- |
-| 1   | in review   | claude/project-thread-ishczx | #169 |
-| 2   | not started |                              |      |
+| #   | State     | Branch                         | PR   |
+| --- | --------- | ------------------------------ | ---- |
+| 1   | merged    | `claude/project-thread-ishczx` | #169 |
+| 2   | in review | `claude/project-thread-rdf2wb` |      |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/light-route.md`, in a new session from latest main.
+Start line: `Record light-route AC-7 and close docs/specs/light-route.md`, in a new session from latest main, after the first light slice merges.
 
-Now: branch claude/project-thread-ishczx (PR #169), uncommitted none, last `pnpm check` passed after merging main, next action queue the PR when every check is green, then build slice 2.
+Now: branch `claude/project-thread-rdf2wb`, uncommitted none, last `pnpm check` passed, next action queue the slice 2 PR when every check is green. Then close the spec: mark slice 2 merged, record AC-7, set the spec to `implemented`, move the lessons and delete this file. Follow-up: add `Route` to the Slices columns in `docs/harness-bootstrap-prompt.md`.
 
-Read: this file and the spec.
+Read: this file and the spec's AC-7.
 
-Lessons: no slice may be marked `light` until slice 2 is merged, because only then does the `reviewer` check conditions 3 to 5. `approval-rules.test.ts` rejects "human", "approve" and "plan" close together in `implement-spec` and the handoff template. Measure `AGENTS.md` with `wc -c -l` after each edit.
+Lessons:
+
+- Once slice 2 is merged, slices may be marked `light`.
+- `approval-rules.test.ts` rejects "human", "approve" and "plan" close together in `implement-spec` and the handoff template.
+- `AGENTS.md` has 8 bytes left under its limit and is at 199 lines. Measure it with `wc -c -l` after each edit.
+- The follow-up: a repo built from the prompt gets no `Route` column, so all its slices take the full route. That is safe, but never light. It was left out because the spec doesn't name the prompt.

@@ -38,7 +38,7 @@ Also:
 
 ## Slice rules
 
-- Every spec has a `## Slices` table after its criteria: `#`, `ACs`, `What ships`, `Est. core lines`. One slice is one PR.
+- Every spec has a `## Slices` table after its criteria: `#`, `ACs`, `What ships`, `Est. core lines`, `Route` (see Light route below). One slice is one PR.
 - Each criterion (not struck through) is in exactly one slice. A slice names only criteria the spec has.
 - Slice 1 is the **walking skeleton**: the thinnest path that touches every part the spec needs. Its `What ships` starts with `Walking skeleton:`.
 - `Core lines per slice` is the target, for planning; `checkSpecSlices()` fails a slice estimated over it. `Core lines per slice, hard cap` is the stop: over it, split the slice unless the human approves. `Acceptance criteria per slice` stays a budget. All three are `AGENTS.md` Limits rows.
@@ -61,6 +61,22 @@ Too small:
 
 - **Pass-through:** the slice adds code that only forwards to a shared module, with no rule or criterion of its own. Merge it into the slice that uses it.
 - **Copied boilerplate:** the same validation or mapping is repeated across several small files. Group it.
+
+### Light route
+
+`write-spec` proposes each slice's `Route`, `light` or `full`, and the human approves it with the spec. An empty cell, or a table without the column, means `full`. A light slice is built by the main session and reviewed by the `reviewer` alone (Light route in `.claude/skills/implement-spec/SKILL.md`).
+
+A slice may be light only when all of these hold:
+
+1. Its estimate is at most `Core lines per slice, light route` (`AGENTS.md` Limits).
+2. It changes no path in `.github/security-paths.txt`.
+3. It has no database migration, and changes no shared rule about money, permissions or state.
+4. It does not weaken a guardrail.
+5. If it fixes a bug, the cause is known.
+
+`pnpm check` checks the first on the estimate. `pnpm slice:size --light` checks the size and the second on the finished change. The `reviewer` checks the rest, and a light slice that breaks any condition is blocking.
+
+A slice that stops qualifying goes on with the full route, as `implement-spec` says. A `full` slice never becomes `light` without the human.
 
 ## Status values
 
@@ -94,7 +110,7 @@ Too small:
 | [harness-foundation](harness-foundation.md) | harness | root | implemented |
 | [hooks](hooks.md) | harness | root, harness | implemented |
 | [learning-loop](learning-loop.md) | harness | root, harness | implemented |
-| [light-route](light-route.md) | harness | root, harness | approved |
+| [light-route](light-route.md) | harness | root, harness | approved (AC-7 pending after merge) |
 | [mcp](mcp.md) | harness | root, harness | implemented |
 | [merge-main-before-push](merge-main-before-push.md) | harness | root, harness | approved (AC-5 pending after merge) |
 | [model-selection](model-selection.md) | harness | root, harness | approved (AC-5 pending after merge) |
