@@ -159,6 +159,7 @@ All test files are in `packages/harness/test/`.
   - `stop-check` runs the full `pnpm check`;
   - CI use is decided in Layer 9.
 - 2027-01-02: `docs/specs/usage-warning.md` adds an exception to AC-11. On the handoff stop, the first stop after a `usage-watch` warning, a failing check does not block, and a reply that does not name the limit is blocked once, also on a clean tree. Every other stop is as AC-11 says.
+- 2027-01-02: with no `pnpm` on the `PATH`, `stop-check` warns and allows the stop. The criterion is AC-6 of `docs/specs/usage-warning.md`; the decision, with no `corepack` fallback, is dated 2027-01-01 in `docs/specs/fast-feedback.md`.
 
 ## Dependencies
 
