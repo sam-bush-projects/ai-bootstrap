@@ -14,6 +14,7 @@ You take a finished, checked change to an open pull request. An approved spec th
 - `.claude/agents/reviewer.md`: the in-session review in step 2.
 - `.github/workflows/ci.yml`: what CI runs, so you know which check failed and how to reproduce it.
 - `docs/setup.md`: the human setup ledger. New human steps go there too.
+- `docs/running-the-app.md`: the app check, and the `App check:` line.
 - `docs/handoffs/<slug>.md`, if the change builds a slice of a spec: the slice's row and `Next session`.
 
 ## Steps
@@ -33,7 +34,9 @@ You take a finished, checked change to an open pull request. An approved spec th
 
    If the change needs a new human setup step or leaves a live procedure for after merge, add its row to `docs/setup.md` now, so it outlives the PR's Risks section.
 
-2. Update the handoff first, so the review covers it: `review-gate` refuses content changed after the review. If the change builds a slice and `docs/handoffs/<slug>.md` exists, set the slice's row to `in review` with the branch you will commit on (step 3; the PR cell stays empty), and write `Next session` with the start line for the next slice or task and the `Now:` line (branch, uncommitted files, last `pnpm check` result, next action, and any open follow-up it already named). If `implement-spec` built the slice, its step 9 already did this. If you changed the handoff, run `pnpm check` again.
+2. First, if the change needs the app check and it has not run yet (work that did not go through `implement-spec`: a port, a retro fix, a direct request), run it as `docs/running-the-app.md` says.
+
+   Then update the handoff, so the review covers it: `review-gate` refuses content changed after the review. If the change builds a slice and `docs/handoffs/<slug>.md` exists, set the slice's row to `in review` with the branch you will commit on (step 3; the PR cell stays empty), and write `Next session` with the start line for the next slice or task and the `Now:` line (branch, uncommitted files, last `pnpm check` result, next action, and any open follow-up it already named). If `implement-spec` built the slice, its step 9 already did this. If you changed the handoff, run `pnpm check` again.
 
    Then review in session. Run the `reviewer` subagent with only the spec path and the base ref (for example `docs/specs/<slug>.md` and origin/main); never pass it a summary or your reasoning. If `implement-spec` already ran it and the diff has not changed since its last round, reuse that round. If it reports blocking findings, stop: fix them through `implement-spec` (at most 2 review rounds), or ask the human. Keep its verdict and the round count for the PR body's Commands run section. Fix its should-fix findings now, or list each one you leave under the PR's Risks with a reason or a follow-up: findings that are only in a session were merged unread. Also name a follow-up that nobody starts now in the `Now:` line of a handoff, the spec's own or a new one with `spec: none`, with the detail under Lessons: that line is all `pnpm handoffs` shows of it, and follow-ups written only in a PR were lost after the merge. Write the ones you already know before the review runs: a handoff edit after it changes the reviewed content and needs a new round. The CI reviewer (`.github/workflows/ai-review.yml`) runs only when the human adds the `ai-review` label.
 
@@ -155,6 +158,7 @@ You take a finished, checked change to an open pull request. An approved spec th
 
    - `pnpm check` → `check: passed (…)`
    - Refactor: <"N changes", "nothing to change", "undone (REASON)" or "skipped (no source changed)"; leave this line out if `implement-spec` was not used>
+   - App check: <"ran: DID → SAW", "not run: REASON" or "not needed: REASON">
    - Reviewer (in session): <"pass, round <n> of 2", or "not run: <reason>">
    - Security review: <"pass", "not needed", or "accepted by NAME: FINDING">
    - <any other command run to verify, with its result>
@@ -218,7 +222,7 @@ You take a finished, checked change to an open pull request. An approved spec th
     git merge --no-edit origin/main
     ```
 
-    Run `pnpm check` again and run a new review round.
+    Run `pnpm check` again. If the fix changes what the app does, repeat the app check before the push, and update the PR body's `App check:` line. Then run a new review round.
 
     Then do the security check as in step 7, with its stop rules: run `pnpm review:verdicts --base <last security-reviewed commit>`, and /security-review if it is required. If the review ran, update the PR body's `Security review:` line.
 

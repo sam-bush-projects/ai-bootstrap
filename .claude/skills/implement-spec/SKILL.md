@@ -13,6 +13,7 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
 - `AGENTS.md` (in context): Subagents, Limits, Definition of done, Boundaries.
 - `docs/specs/subagents.md` and, for the `refactorer`, `docs/specs/refactor-step.md`: what each agent gets and returns.
 - The agent files: `.claude/agents/planner.md`, `.claude/agents/test-writer.md`, `.claude/agents/implementer.md`, `.claude/agents/refactorer.md`, `.claude/agents/reviewer.md`.
+- `docs/running-the-app.md`: the app check in step 9.
 
 ## Steps
 
@@ -42,9 +43,10 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
    - After it, run `pnpm refactor:check <tree>` (tests, fixtures, specs and manifests must be unchanged) and `pnpm check` yourself. Compare `git status --short -uall` with the saved output: the script does not detect a change to a file outside the slice.
    - If either command fails (a protected file changed, or the check is red), a file outside the slice changed, or the agent hit its maxTurns, run `pnpm refactor:check --undo <tree>` to undo the refactor, run `pnpm check` again, and go on to the review.
    - `--undo` exits 2 when it can't write a file, as under `.claude/`, which Bash can't change. Restore each file it names with the Write tool (`git show <tree>:<path>` prints its content), then run `--undo` again to confirm. A file the refactor added there can't be deleted: leave it out of the commit and tell the human.
-9. Update the handoff first, so the review covers it: set the slice's row to `in review` with its branch, and write `Next session` (the start line `Build slice <n> of docs/specs/<slug>.md` for the next slice, in a new session from latest main, what to read, and what you learned), with its `Now:` line: branch, uncommitted files, last `pnpm check` result, next action, and any open follow-up it already named. After the last slice, the next action is the one that closes the spec: mark this slice merged, record the live procedures, set the spec to `implemented`, then move the handoff's lessons and follow-ups and delete it (`docs/specs/README.md` step 6).
+9. Run the app check first, yourself, if the slice changes what a person or another program sees when the app runs: follow `docs/running-the-app.md`. A wrong result goes back to the `implementer`, after the `test-writer` adds a test if one can prove the rule. After 2 failed app-check fixes, stop and ask the human. If you can't run the app, write `not run: <reason>` and add a `docs/setup.md` row with what the human should check. Keep the `App check:` line for the PR body.
+   Then update the handoff, so the review covers it: set the slice's row to `in review` with its branch, and write `Next session` (the start line `Build slice <n> of docs/specs/<slug>.md` for the next slice, in a new session from latest main, what to read, and what you learned), with its `Now:` line: branch, uncommitted files, last `pnpm check` result, next action, and any open follow-up it already named. After the last slice, the next action is the one that closes the spec: mark this slice merged, record the live procedures, set the spec to `implemented`, then move the handoff's lessons and follow-ups and delete it (`docs/specs/README.md` step 6).
    Then run `reviewer` with **only** the spec path and the base ref (for example `docs/specs/<slug>.md` and origin/main). Never pass it a summary, the plan, the test report, the refactor report or your reasoning.
-10. Blocking findings about code or docs go back to `implementer`; test gaps go to `test-writer`. Then run `reviewer` again, again with only the spec path and the base ref. After 2 review rounds that still have blocking findings, stop and ask the human. On the light route you fix them yourself.
+10. Blocking findings about code or docs go back to `implementer`; test gaps go to `test-writer`. Then run `reviewer` again, again with only the spec path and the base ref. After 2 review rounds that still have blocking findings, stop and ask the human. On the light route you fix them yourself. After a fix that changes what the app does, repeat the app check before the next review round.
 11. When an agent hits its maxTurns (see Limits in `AGENTS.md`), its output is partial. Tell the human what is done and ask before going on. The `refactorer` is the exception: step 8 says to undo it and go on.
 12. Verify it yourself. A report is a claim, not proof:
 
@@ -70,7 +72,7 @@ For a slice whose `Route` cell says `light`. The spec is the plan, and you run o
 4. Write the code and docs until `pnpm check` passes.
 5. Run `pnpm refactor:check <tree>`. It exits 1 if a test, fixture, spec or package file changed after step 3. You may correct a test that was wrong: say which and why under the PR's Risks, then go back to step 3.
 6. Run `pnpm slice:size --light` (for a stacked slice, add `--base <parent branch>`). Exit 1: see below. Exit 2: stop and report its line.
-7. Go on with step 9 above: the handoff, the `reviewer` with only the spec path and the base ref, the diff, `open-pr`. Always write or update the handoff; with no plan yet, its Plan says `No plan yet`. Fix blocking findings yourself, within the same 2 review rounds. Run step 6 again after the last edit before the commit.
+7. Go on with step 9 above: the app check, the handoff, the `reviewer` with only the spec path and the base ref, the diff, `open-pr`. Always write or update the handoff; with no plan yet, its Plan says `No plan yet`. Fix a wrong app-check result yourself, from step 2 if a test can prove the rule, else from step 4. Fix blocking findings yourself, within the same 2 review rounds. Run step 6 again after the last edit before the commit.
 
 If step 6 exits 1, or you or the `reviewer` find that a condition no longer holds, the slice goes on with the full route:
 
@@ -97,6 +99,7 @@ If step 6 exits 1, or you or the `reviewer` find that a condition no longer hold
 - `test-writer` or `implementer` reports a test that looks wrong. Show the test and the criterion to the human.
 - A change is needed outside the spec's scope.
 - Blocking findings remain after 2 review rounds.
+- The app check is still wrong after 2 failed app-check fixes.
 - An agent other than the `refactorer` stops at its turn limit.
 - `pnpm check` fails for a reason unrelated to the change.
 - A slice goes over budget: its core lines pass `Core lines per slice, hard cap`, or its criteria pass `Acceptance criteria per slice` (`AGENTS.md` Limits).
@@ -109,6 +112,7 @@ Tell the human:
 - the tests written and that they failed first, with the reason;
 - the files changed;
 - the refactor: its changes, nothing to change, undone (why) or skipped;
+- the `App check:` line, and the screenshot for a visual change;
 - each review round and its blocking findings, and how they were fixed;
 - the last line of `pnpm check`, from your own run;
 - open items: live procedures after merge, human setup, partial agent runs;
