@@ -40,22 +40,21 @@ Tests go in a new `describe("usage-warning")` in each named file, under `package
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-44zvzi |     |
-| 2   | not started |                              |     |
+| #   | State     | Branch                       | PR  |
+| --- | --------- | ---------------------------- | --- |
+| 1   | merged    | claude/project-thread-44zvzi | 170 |
+| 2   | in review | claude/project-thread-arpo7y |     |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/usage-warning.md`, in a new session from latest main.
+Start line: `Record AC-5 of docs/specs/usage-warning.md`, in a new session from latest main, once the maintainer has run the live check.
 
-Now: branch claude/project-thread-44zvzi (slice 1), uncommitted none, last `pnpm check` passed, next action build slice 2 once slice 1 has merged. Follow-up: AC-5, the live check, on the maintainer's machine after slice 1 merges.
+Now: branch claude/project-thread-arpo7y (slice 2), uncommitted none, last `pnpm check` passed, next action close the spec once slice 2 has merged and AC-5 is recorded: mark slice 2 merged, set the spec to `implemented`, move the lessons below and delete this file.
 
-Read: the plan above.
+Read: AC-5 in the spec, and its row in `docs/setup.md`.
 
 Lessons:
 
 - `pnpm check` skips the e2e tests. Run `hooks-stop-check` with `vitest.e2e.config.ts` too; it takes about 4 minutes.
-- `pnpm slice:size` exits 1 on slice 1: it touches `hooks.md` and `usage-handoff.md`, as the approved Slices table asks. Slice 2 touches `hooks.md` and `fast-feedback.md` for the same reason.
-- `noPnpmEnv()` in `hooks-stop-check.e2e.test.ts` is at module level, ready for AC-6.
-- The copies get slice 1 through template sync. chin-up's own `docs/handoffs/usage-warning.md` goes away with its port.
+- `pnpm slice:size` exits 1 on both slices: they touch older specs (`hooks.md`, `usage-handoff.md`, `fast-feedback.md`), as the approved Slices table asks.
+- The copies get each slice through template sync. chin-up's own `docs/handoffs/usage-warning.md` goes away with its port.
