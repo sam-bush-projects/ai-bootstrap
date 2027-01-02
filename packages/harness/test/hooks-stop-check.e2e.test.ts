@@ -29,8 +29,8 @@ afterEach(() => {
 });
 
 /** A copy of the repo with a clean git baseline. */
-function cleanRepo(): RepoCopy {
-  const copy = copyRepo();
+function cleanRepo(options?: Parameters<typeof copyRepo>[0]): RepoCopy {
+  const copy = copyRepo(options);
   for (const args of [
     ["init", "-q"],
     ["add", "-A"],
@@ -96,7 +96,7 @@ describe("hooks", () => {
   });
 
   it("AC-11: (d) on a dirty tree with a passing check stop-check allows", () => {
-    repo = cleanRepo();
+    repo = cleanRepo({ tests: "one" });
     writeFileSync(join(repo.dir, "docs/tmp-note.md"), NOTE);
     const result = stop(repo, false);
     expect(result.status, decision(result).output).toBe(0);

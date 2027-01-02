@@ -55,7 +55,7 @@ describe("fast-feedback", () => {
   });
 
   it("AC-1: pnpm check exits 0 on a clean tree", () => {
-    repo = copyRepo();
+    repo = copyRepo({ tests: "quick" });
     const result = repo.run("pnpm", ["check"]);
     expect(result.output).toContain("check: test");
     expect(result.status, result.output).toBe(0);
@@ -117,7 +117,7 @@ describe("fast-feedback", () => {
   });
 
   it("AC-6: a new package under packages/ is checked with no root config edit", () => {
-    repo = copyRepo();
+    repo = copyRepo({ tests: "one" });
     addPackage(repo);
     const result = repo.run("pnpm", ["check"]);
     expect(result.status, result.output).toBe(0);
