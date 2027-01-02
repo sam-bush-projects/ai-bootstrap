@@ -92,7 +92,7 @@ What the trial of 2026-12-31 did to put the harness of `121b870` on each of the 
 | 1   | merged    | `claude/project-thread-f5z6qz` | #158, #159, #161 |
 | 2   | merged    | `claude/project-thread-6yhu32` | #162, #163       |
 | 3   | merged    | `claude/project-thread-34r2aj` | #166             |
-| 4   | in review | `claude/project-thread-1j5kq2` | #176             |
+| 4   | in review | `claude/project-thread-1j5kq2` | #176, #180       |
 
 States: `not started`, `in progress`, `in review`, `merged`.
 
