@@ -45,16 +45,16 @@ Docs: an AC-7 row in `docs/setup.md`, and the spec index.
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-ishczx |     |
-| 2   | not started |                              |     |
+| #   | State       | Branch                       | PR   |
+| --- | ----------- | ---------------------------- | ---- |
+| 1   | in review   | claude/project-thread-ishczx | #169 |
+| 2   | not started |                              |      |
 
 ## Next session
 
 Start line: `Build slice 2 of docs/specs/light-route.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-ishczx, uncommitted none once slice 1 is committed, last `pnpm check` passed, next action merge the PR of slice 1, then build slice 2.
+Now: branch claude/project-thread-ishczx (PR #169), uncommitted none, last `pnpm check` passed after merging main, next action queue the PR when every check is green, then build slice 2.
 
 Read: this file and the spec.
 

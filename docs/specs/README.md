@@ -1,6 +1,6 @@
 # Specs
 
-Every change starts as a spec. Acceptance criteria become tests. Every harness layer has its own spec too.
+Every change starts as a spec, except some bug fixes (see Bug fixes). Acceptance criteria become tests. Every harness layer has its own spec too.
 
 ## Workflow
 
@@ -12,6 +12,20 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 6. After merge, run any live procedures, record the results in the spec, set `status: implemented`, and delete the spec's handoff (`docs/handoffs/<slug>.md`) in the same PR. First move each lesson in it that still applies to the rule, skill or package `AGENTS.md` it belongs in, and each open follow-up to another open handoff (or a new one with `spec: none`).
 
 **Only implement `approved` specs.**
+
+## Bug fixes
+
+The first of these three that fits wins:
+
+- A fix that needs a migration, weakens a guardrail or is over the cap: ask the human.
+- A fix that changes what was agreed, or that no approved spec covers, needs a spec (`write-spec`).
+- A fix that restores what a criterion of an approved (or `implemented`) spec already says needs no new spec. The request to fix it covers the commit, push and PR. It adds a dated `Bug fix, no criterion changed` line, with the cause, to that spec's Decisions. If no test can show the bug, the line ends with `no test: <reason>`.
+
+Also:
+
+- A red check on an open slice PR belongs to that slice, and adds no line.
+- When the cause is unknown, or a first fix didn't work, use the `diagnose-bug` skill.
+- A fix made without the skill still needs a command or test that fails before it and passes after it.
 
 ## Acceptance criteria rules
 
@@ -70,6 +84,7 @@ Too small:
 | [conflict-autofix](conflict-autofix.md) | harness | root, harness | implemented |
 | [context-budget](context-budget.md) | harness | root, harness | implemented |
 | [cross-pr-conflicts](cross-pr-conflicts.md) | harness | root, harness | approved (AC-6, AC-8 pending after merge) |
+| [diagnose-bug](diagnose-bug.md) | harness | root, harness | approved (AC-6 pending after merge) |
 | [evidence-based-recommendations](evidence-based-recommendations.md) | harness | root, harness | implemented |
 | [fast-feedback](fast-feedback.md) | harness | root, harness | implemented |
 | [grill-me](grill-me.md) | harness | root, harness | approved (AC-5, AC-9 pending after merge) |

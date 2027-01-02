@@ -19,6 +19,7 @@ const NAMES = [
   "port-template",
   "grill-me",
   "resume",
+  "diagnose-bug",
 ] as const;
 const SECTIONS = ["Read first", "Steps", "Never", "Stop and report if", "Report"];
 
@@ -60,7 +61,7 @@ describe("skills", () => {
     return { root, dir };
   }
 
-  it('AC-1: exactly the eight skills exist, each with name equal to its directory and a "Use when" description', async () => {
+  it('AC-1: exactly the nine skills exist, each with name equal to its directory and a "Use when" description', async () => {
     for (const name of NAMES) {
       const text = skill(name);
       expect(text, `.claude/skills/${name}/SKILL.md exists`).not.toBe("");
@@ -126,6 +127,7 @@ describe("skills", () => {
       "port-template": skillFile("port-template"),
       "grill-me": skillFile("grill-me"),
       resume: skillFile("resume"),
+      "diagnose-bug": skillFile("diagnose-bug"),
     });
     expect(checkSkills(good.dir, good.root)).toEqual([]);
 
@@ -218,7 +220,7 @@ describe("skills", () => {
     expect(steps).toContain("2 review rounds");
   });
 
-  it("AC-8: AGENTS.md Skills section names the eight skills", () => {
+  it("AC-8: AGENTS.md Skills section names the nine skills", () => {
     const section = sectionText(agentsMd, "Skills");
     for (const name of NAMES) {
       expect(section, `Skills section names ${name}`).toContain(`\`${name}\``);
@@ -298,6 +300,29 @@ describe("grill-me", () => {
 
     const rows = tableUnder(agentsMd, "Skills").map((r) => r.Skill);
     expect(rows, "AGENTS.md Skills table has a grill-me row").toContain("`grill-me`");
+  });
+});
+
+describe("diagnose-bug", () => {
+  it("AC-1: diagnose-bug is a required skill and has a row in the AGENTS.md Skills table", async () => {
+    const { checkSkills, SKILL_NAMES } = await load();
+    expect(SKILL_NAMES).toContain("diagnose-bug");
+    expect(checkSkills(skillsDir, repoRoot)).toEqual([]);
+
+    const root = mkdtempSync(join(tmpdir(), "skills-"));
+    try {
+      const dir = join(root, "skills");
+      for (const name of NAMES.filter((n) => n !== "diagnose-bug")) {
+        mkdirSync(join(dir, name), { recursive: true });
+        writeFileSync(join(dir, name, "SKILL.md"), skillFile(name));
+      }
+      expect(checkSkills(dir, root)).toEqual([`diagnose-bug: missing skill directory in ${dir}`]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+
+    const rows = tableUnder(agentsMd, "Skills").map((r) => r.Skill);
+    expect(rows, "AGENTS.md Skills table has a diagnose-bug row").toContain("`diagnose-bug`");
   });
 });
 

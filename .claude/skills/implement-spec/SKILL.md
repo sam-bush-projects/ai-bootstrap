@@ -81,10 +81,10 @@ If step 6 exits 1, or you or the `reviewer` find that a condition no longer hold
 
 ## Never
 
-- Never start on a spec that is not `approved`. On the full route, never start before you have reviewed the plan.
+- Never start on a spec that is not `approved`. On the full route, never start before you have reviewed the plan; a slice that switched from light after code was written has none.
 - Never give `reviewer` anything but the spec path and the base ref.
 - Never run more than 2 review rounds with blocking findings without asking the human.
-- Never edit a test to make it pass, and never let `implementer` or `refactorer` do it. On the full route you don't edit tests at all. On the light route you write them, and correct a wrong one only as its step 5 says.
+- Never edit a test to make it pass, and never let `implementer` or `refactorer` do it. On the full route you don't edit tests at all; a slice that switched from light keeps the ones you wrote. On the light route you write them, and correct a wrong one only as its step 5 says.
 - Never switch a `full` slice to `light` without the human.
 - Never tell the human the work is done before you ran `pnpm check` and read the diff.
 - Never commit, push or open a PR for work that neither the approved spec nor the human's ask covers.
