@@ -80,6 +80,7 @@ Too small:
 | [harness-foundation](harness-foundation.md) | harness | root | implemented |
 | [hooks](hooks.md) | harness | root, harness | implemented |
 | [learning-loop](learning-loop.md) | harness | root, harness | implemented |
+| [light-route](light-route.md) | harness | root, harness | approved |
 | [mcp](mcp.md) | harness | root, harness | implemented |
 | [merge-main-before-push](merge-main-before-push.md) | harness | root, harness | approved (AC-5 pending after merge) |
 | [model-selection](model-selection.md) | harness | root, harness | approved (AC-5 pending after merge) |
@@ -97,4 +98,5 @@ Too small:
 | [template-sync](template-sync.md) | harness | root, harness | approved (AC-8 pending after merge) |
 | [test-pyramid](test-pyramid.md) | harness | root, test-utils, harness | implemented |
 | [usage-handoff](usage-handoff.md) | harness | root, harness | implemented |
+| [usage-warning](usage-warning.md) | harness | root, harness | approved |
 | [vertical-slices](vertical-slices.md) | harness | root, harness | implemented (AC-12 failed: slice 1 over budget) |
