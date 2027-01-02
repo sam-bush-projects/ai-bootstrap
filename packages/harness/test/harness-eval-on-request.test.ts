@@ -6,6 +6,7 @@ import { delimiter, dirname, join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { repoRoot } from "../src/repo.js";
+import { kindScenarios } from "./fixtures/harness-eval/kinds.mjs";
 import { limitScenarios } from "./fixtures/harness-eval/limits.mjs";
 import * as task from "./fixtures/harness-eval/repo.mjs";
 import { MODEL, requestScenarios } from "./fixtures/harness-eval/requests.mjs";
@@ -95,6 +96,8 @@ const row = (task: string, more: object = {}) => ({
   ...more,
 });
 
+let kinds: Awaited<ReturnType<typeof kindScenarios>>;
+
 beforeAll(async () => {
   root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "eval-current-")));
   const bin = join(root, "bin");
@@ -106,10 +109,11 @@ beforeAll(async () => {
   env = { ...cleanEnv(), HOME: root, GIT_CONFIG_NOSYSTEM: "1", PATH: path };
   source = task.makeCurrentTask(root, env);
   tiny = template.makeTemplate(root, env);
-  [requests, limits, verdicts] = await Promise.all([
+  [requests, limits, verdicts, kinds] = await Promise.all([
     requestScenarios(join(root, "requests"), env),
     limitScenarios(join(root, "limits"), env),
     verdictScenarios(join(root, "verdicts"), env),
+    kindScenarios(join(root, "kinds"), env),
   ]);
 }, 300_000);
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -570,5 +574,142 @@ describe("harness-eval-on-request", () => {
     exits(ran, 0);
     expect(ran.sessions.map((s) => s.review).slice(4)).toEqual([false, false, true]);
     expect(result(ran, 5)).toMatch(/^\**Worse\b.*demo/);
+  });
+
+  it("AC-4: a merged PR gets two results per task before it and two with it, in the order of the coin flips", () => {
+    const { before, merge, stopped, ran, request } = kinds.pr;
+    exits(stopped, 1);
+    expect([stopped.sessions.length, stateOf(stopped, 5)], stopped.detail).toEqual([7, "open"]);
+    exits(ran, 0);
+    // `w` is with the PR, `b` before it. The fourth run hit a limit and is repeated alone.
+    const order = { demo: "bwwb", again: "wbbw" };
+    const held = ran.sessions
+      .filter((s) => !s.review)
+      .map(({ dir }) => {
+        const read = (path: string) => fs.readFileSync(join(dir, path), "utf8");
+        expect(read("docs/testing.md"), dir).toContain("main before the PR");
+        expect(read(".claude/rules/a.md"), dir).not.toContain("after the PR");
+        return read(".claude/rules/a.md").includes("with the PR") ? "w" : "b";
+      });
+    expect(held.join("")).toBe("bwwbbwbbw");
+    expect(ran.sessions).toHaveLength(17);
+    const want = Object.entries(order).flatMap(([task, arms]) =>
+      [...arms].map((arm, i) => {
+        const commit = arm === "w" ? merge : before;
+        const first = arms[i - (i % 2)] === "w" ? "with" : "before";
+        return { task, repeat: i + 1, first, setup: "current", commit, version: commit };
+      }),
+    );
+    const got = ran.results(5).sort((a, b) => a.task.localeCompare(b.task) || Number(a.repeat) - Number(b.repeat)); // prettier-ignore
+    const sorted = want.sort((a, b) => a.task.localeCompare(b.task) || a.repeat - b.repeat);
+    expect(got).toMatchObject(sorted);
+    expect(ran.reviews(5)).toHaveLength(8);
+    expect(request).toMatchObject({ pr: 12, commit: merge, version: merge });
+    expect(request.before).toEqual({ commit: before, version: before });
+    const arms = (request.runs as { task: string; arm: string }[]).map((r) => r.task + r.arm[0]);
+    expect(arms.join()).toBe("demob,demow,demow,demob,againw,againb,againb,againw");
+    const [start, ...more] = comments(ran, 5);
+    expect(start).toMatch(/\b8 runs\b/);
+    expect(start).toMatch(/\$32(\.00)?(?!\.?\d)/);
+    const body = result(ran, 5);
+    expect(more).toEqual([body]);
+    expect(body).toMatch(/^\**No clear change for the worse/);
+    for (const name of ["demo", "again"]) {
+      expect(cells(body, name)?.slice(0, 4), name).toEqual(["4/4 (4/4)", "0 (0)", "0 (0)", "$5.00 ($5.00)"]); // prettier-ignore
+    }
+    expect(cells(body, "Total")?.[3]).toBe("$10.00 ($10.00)");
+    expect(body).toContain("#12");
+    expect(body).not.toContain(ONE_RUN);
+    expect(stateOf(ran, 5)).toBe("closed");
+  });
+
+  it("AC-4: an open, closed or missing PR, another branch, no harness file or an unknown title starts no session", () => {
+    const says: Record<string, RegExp[]> = {
+      open: [/#12\b/, /not (been )?merged|isn't merged|unmerged/i],
+      closed: [/#12\b/, /not (been )?merged|isn't merged|unmerged/i],
+      branch: [/#12\b/, /\bmain\b/],
+      missing: [/#99\b/, /no (such )?(pull request|PR)\b|not a (pull request|PR)\b|not found/i],
+      unmeasured: [/#12\b/, /harness/i],
+      oldest: [/#12\b/, /no harness before/i],
+      title: [/Eval: main/, /Eval: plain/, /Eval: #/],
+    };
+    expect(Object.keys(kinds.refused)).toEqual(Object.keys(says));
+    for (const [name, texts] of Object.entries(says)) refused(kinds.refused[name] ?? [], texts);
+    // Reopened with another title, it says why again.
+    const said = comments(kinds.reopened, 5);
+    expect(said, kinds.reopened.detail).toHaveLength(2);
+    expect([said[1], stateOf(kinds.reopened, 5)]).toEqual([
+      expect.stringMatching(/#99\b/),
+      "closed",
+    ]);
+  });
+
+  it("AC-4: a PR's result adds up both runs of a side, and is Worse only when both with it fail and both before passed", () => {
+    const ran = kinds.worse;
+    exits(ran, 0);
+    expect(ran.sessions).toEqual([]);
+    const body = result(ran, 5);
+    expect(body).toMatch(/^\**Worse: demo\b/);
+    expect(body.split("\n")[0]).not.toMatch(/again failed/);
+    expect(cells(body, "demo")).toEqual(["2/4 (4/4)", "0 (0)", "0 (0)", "$4.00 ($7.00)", "10 (20)"]); // prettier-ignore
+    expect(cells(body, "again")?.[0]).toBe("2/4 (2/2 (1 unknown))");
+    expect(cells(body, "again")?.slice(3)).toEqual(["$3.00 ($3.50 (1 unknown))", "10 (30)"]);
+    expect([rowsOf(body, "demo"), rowsOf(body, "again")]).toEqual([1, 1]);
+    expect(body).toMatch(/(two|both|2) runs/i);
+    expect(body).toContain("#12");
+    expect(body).not.toContain(ONE_RUN);
+    expect(stateOf(ran, 5)).toBe("closed");
+    exits(kinds.fine, 0);
+    expect(kinds.fine.sessions).toEqual([]);
+    expect(result(kinds.fine, 5)).toMatch(/^\**No clear change for the worse/);
+  });
+
+  it("AC-4: a PR's or a plain request never becomes the last tested version", () => {
+    const { main, ran } = kinds.last;
+    exits(ran, 0);
+    const body = result(ran, 5);
+    expect(body).toContain(main.slice(0, 7));
+    expect(body).toContain("2026-11-05");
+    expect(cells(body, "demo")?.[3]).toBe("$3.50 ($3.50)");
+  });
+
+  it("AC-5: Eval: plain runs each task once with no harness, next to the last tested version, with no Worse line", () => {
+    const { first, ran, request } = kinds.plain;
+    exits(ran, 0);
+    // `demo` passed before and fails now, and is not run again.
+    expect(ran.sessions.map((s) => s.review)).toEqual([false, true, false, true]);
+    for (const { review, dir } of ran.sessions) {
+      if (review) continue;
+      const files = ["CLAUDE.md", ".claude/settings.json", "scripts/handoffs.mjs"];
+      expect(files.filter((path) => fs.existsSync(join(dir, path))), dir).toEqual([]); // prettier-ignore
+    }
+    const results = ran.results(5);
+    expect(results).toMatchObject(["again", "demo"].map((task) => ({ task, setup: "plain" })));
+    expect(ran.reviews(5)).toHaveLength(2);
+    expect([request.setup, request.commit, request.version]).toEqual(["plain", undefined, undefined]); // prettier-ignore
+    const [start, ...more] = comments(ran, 5);
+    expect(start).toMatch(/\b(2|two) runs\b/i);
+    expect(start).toMatch(/\$4(\.00)?(?!\.?\d)/);
+    const body = result(ran, 5);
+    expect(more).toEqual([body]);
+    expect(body).toMatch(/no harness/i);
+    expect(body).toContain(first.slice(0, 7));
+    expect(cells(body, "demo")?.slice(0, 4)).toEqual(["0/2 (2/2)", "0 (0)", "0 (0)", "$2.50 ($3.50)"]); // prettier-ignore
+    expect(cells(body, "again")?.[0]).toBe("2/2 (2/2)");
+    expect(cells(body, "Total")?.[3]).toBe("$5.00 ($7.00)");
+    expect(body).toContain(ONE_RUN);
+    expect(body).not.toMatch(VERDICT);
+    expect(body).not.toContain("Merged PRs");
+    expect(stateOf(ran, 5)).toBe("closed");
+  });
+
+  it("AC-5: Eval: plain with no tested version says so", () => {
+    const ran = kinds.plainFirst;
+    exits(ran, 0);
+    const body = result(ran, 5);
+    expect(body).toMatch(/no harness/i);
+    expect(body).toMatch(/\bfirst\b|nothing to compare|no (earlier|previous|tested)/i);
+    expect(cells(body, "demo")?.slice(0, 4)).toEqual(["2/2", "0", "0", "$3.50"]);
+    expect(body).not.toMatch(VERDICT);
   });
 });

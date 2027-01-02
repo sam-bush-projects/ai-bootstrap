@@ -172,7 +172,8 @@ function measured(
 
 /**
  * The last commit on `commit`'s first-parent line that changed what a `current` copy measures.
- * @type {(harness: string, commit: string) => string}
+ * Nothing if there was no harness yet.
+ * @type {(harness: string, commit: string) => string | undefined}
  */
 export function harnessVersion(harness, commit) {
   // One `git log` for all changed paths, so only two files ever need their content compared.
@@ -185,5 +186,5 @@ export function harnessVersion(harness, commit) {
     const [id = "", ...paths] = entry.split("\n").filter(Boolean);
     if (paths.some((path) => measured(harness, id, path))) return id;
   }
-  throw new Error(`no harness file in the history of ${commit}`);
+  return undefined;
 }

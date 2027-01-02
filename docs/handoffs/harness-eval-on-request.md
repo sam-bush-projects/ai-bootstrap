@@ -50,7 +50,15 @@ Later slices:
     - **The extra run:** once all runs are reviewed, a task that passed in the last tested version and fails now gets one more, `repeat: 2, extra: true`, saved in `request.json` before it starts, so a later pass goes on with it. It goes through the same checks, and is reviewed like every run. None when nothing is compared (first test, other models). Rows, totals and models come from the first runs only, also when this version is the earlier one later. There, a task that passed only when run again still counts as passed (`retried`), or one unlucky run would hide the next version's real failure.
     - **The comment** starts with `Worse: <reasons>` or `No clear change for the worse`. With nothing to compare, or `Incomplete`, it has neither. A task that failed once and then passed gets a line that says so.
     - **Error texts** reach a public issue: one line, through `firstLine`, also for a `reason` that a session returned.
-- **3:** titles, run lists, the coin flip and the refusals in `eval-requests.mjs`; two runs per side in `eval-result.mjs` (`worse` already takes them). A request for a PR must not become the last tested version: `lastDone` has to skip it, as it skips a stopped one. "Before" is the merge commit's first parent; "changed no harness file" means both have the same version.
+- **3 (AC-4, AC-5):** `scripts/eval-kinds.mjs` (new): what a title asks for, its run list, or why it is refused. `eval-requests.mjs`: takes every labelled issue, and a run's own commit. `eval-result.mjs`: two runs per side, and `plain`. Tests: unit tests of what can be called, and scenarios in `fixtures/harness-eval/kinds.mjs` (new). `gh.mjs` learns `GET pulls/<n>`: `{ number, merged_at, merge_commit_sha, base: { ref } }`, or a 404.
+  - **Titles,** trimmed: `Eval: main`, `Eval: plain`, `Eval: #<number>`. A started request goes on from `request.json`, whatever its title says now.
+  - **Refused,** each with one comment that says why, a closed issue, exit 0, no session and no `request.json`: any other title (the comment lists the three); a number that is no PR (HTTP 404); a PR that is not merged into `main`; a PR whose merge commit and that commit's first parent have the same harness version; one with no harness before it. The comment's marker holds the reason, so a reopened issue can be refused for another one. The budget check comes after these. Any other `gh` error is still exit 2. One pass answers one issue.
+  - **`request.json`:** `setup` is `plain` for `Eval: plain`, which has no `commit` or `version`. A PR's has `pr: <n>`, `commit` and `version` of the merge, and `before: { commit, version }` of its first parent.
+  - **Runs of a PR:** per task two pairs, each a run before and a run with the PR. A coin flip per pair (`Math.random() < 0.5`: before goes first) sets its order, as `first` does in `harness-eval`. `repeat` is 1 to 4 in the order they run, so the IDs differ. `arm` is `before` or `with`, `first` is the pair's first arm, `setup` is `current`, and `commit` is the arm's own. The list is frozen, so a later pass keeps the order. Each result has `first`, and its own `commit` and `version`.
+  - **Last tested version:** `lastDone` skips a `plain` and a PR request, as it skips a stopped one. "Already tested" and the extra run are for `Eval: main` only.
+  - **The result of a PR** compares `with` and `before` of the same request. One row per task, each cell adds up that side's two runs, and a line says so, instead of `One run per task`. A figure missing in one run shows as in the totals: `$1.25 (1 unknown)`. The title line names the PR, `Merged PRs in between` is the PR, and `Worse` comes from `worse` as it is.
+  - **The result of `plain`** compares with the last tested version. The title line is `No harness`. It has the `One run per task` line, no `Merged PRs` line and no verdict line, neither `Worse` nor `No clear change`. With no tested version it says so.
+  - **Models:** the same rule for all three: a family that both sides used has another version, then nothing is compared.
 - **4:** `scripts/eval-listener.mjs` (new), the key check, `docs/testing.md`, `docs/setup.md`. The service also needs `PATH`, with Node 26's folder first. Make the key file optional in the unit, so a missing key reaches the pass, which comments and closes. Hide the key in `claudeArgs`, because `plain` has no `.claude/settings.json`; hooks may run outside the sandbox.
 
 Answers to the plan's questions:
@@ -77,23 +85,23 @@ What the trial of 2026-12-31 did to put the harness of `121b870` on each of the 
 | #   | State       | Branch                         | PR               |
 | --- | ----------- | ------------------------------ | ---------------- |
 | 1   | merged      | `claude/project-thread-f5z6qz` | #158, #159, #161 |
-| 2   | in review   | `claude/project-thread-6yhu32` | #162 (2a)        |
-| 3   | not started |                                |                  |
+| 2   | merged      | `claude/project-thread-6yhu32` | #162, #163       |
+| 3   | in review   | `claude/project-thread-34r2aj` |                  |
 | 4   | not started |                                |                  |
 
 States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/harness-eval-on-request.md`, in a new session from latest main.
+Start line: `Build slice 4 of docs/specs/harness-eval-on-request.md`, in a new session from latest main.
 
-Now: branch `claude/project-thread-6yhu32`, slice 2 part 2a (#162) done, part 2b (AC-8) in review, uncommitted none, last `pnpm check` passed, next action build slice 3 from latest main once 2b is merged; before slice 4, settle the security gaps under Lessons.
+Now: branch `claude/project-thread-34r2aj`, slice 3 (AC-4, AC-5) in review, uncommitted none, last `pnpm check` passed, next action build slice 4 from latest main once slice 3 is merged; first settle the security gaps under Lessons.
 
 Read: the spec, `docs/specs/harness-eval.md` and `docs/evals/2027-01-01-pilot.md`.
 
 Trial of part 1a, 2027-01-01: `makeCurrent` with the harness of `d4f5401` on all five tasks. On each, job-alerts' own `pnpm check`, `slice:size`, `review:verdicts` and `handoffs` exited 0 and the tree was clean. No session ran.
 
-Lessons: "already tested" compares the main model only, because the agents' models are known only after a run. An ungraded run shows `unknown` in the table. `request.json` has no kind yet: slice 3 adds it, so `lastDone` skips PR and `plain` requests. `docs/specs/README.md` is a copied file, so each spec index edit on `main` makes a new harness version; a test of it costs the same. `harnessVersion` needs full history, not a shallow clone. Slice 1 is estimated at the target, so let the planner split it if its own count is higher. The VM's new terminals start on Node 22 (nvm), and its `/tmp` is small and in memory: a full `/tmp` spoiled five pilot runs. So the service needs the full Node 26 path and `TMPDIR=/var/tmp`. From the spec's review, for the planner:
+Lessons: "already tested" compares the main model only, because the agents' models are known only after a run. An ungraded run shows `unknown` in the table. `docs/specs/README.md` is a copied file, so each spec index edit on `main` makes a new harness version; a test of it costs the same. `harnessVersion` needs full history, not a shallow clone. Slice 1 is estimated at the target, so let the planner split it if its own count is higher. The VM's new terminals start on Node 22 (nvm), and its `/tmp` is small and in memory: a full `/tmp` spoiled five pilot runs. So the service needs the full Node 26 path and `TMPDIR=/var/tmp`. From the spec's review, for the planner:
 
 - Average harness and plain runs separately, the blind review's cost included.
 - Until slice 4 adds the key check, don't run `pnpm eval:requests` by hand without a key: it would use the signed-in plan.
@@ -107,10 +115,13 @@ From the security review of slice 1, older gaps for slice 4, which brings the AP
 - In `plain` and review sessions the key is visible to sandboxed commands: put the rule that hides it in `claudeArgs`.
 - `~/.config/gh` is not in the task file's `hide` list.
 
+From slice 3: a PR's "before" is the first parent of its merge commit, so a PR that was merged by rebasing several commits is not tested as a whole. This repo squashes. The titles, for `docs/testing.md`: `Eval: main`, `Eval: #<pr>`, `Eval: plain`. One pass answers one issue, a refusal included.
+
 From the review of part 2a, for slice 4, which starts a pass every 5 minutes:
 
 - If fetching a repo keeps failing while `gh` works, each pass exits 2 before the 24-hour notice, so the issue stays silent.
 - A run that leaks every time repeats until the month's budget is gone.
+- A request that ends in an error before it starts (git can't resolve its commit) exits 2 each time with no comment, and every later request waits behind it.
 
 From the pilot (`docs/evals/2027-01-01-pilot.md`), open follow-ups for this spec's `review` and `report`:
 
