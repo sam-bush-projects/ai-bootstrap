@@ -86,6 +86,25 @@ Status line: the project `statusLine` replaces your own. To keep yours, set `sta
 
 - Without `GITHUB_MCP_PAT` the server does not connect; the rest of the session works. Cloud sessions have no token and use `gh` as before.
 
+## Commands for diagnose-bug AC-6
+
+Run in this repo, with `gh` signed in:
+
+```sh
+n=<n>   # the bug fix's PR
+gh api repos/{owner}/{repo}/pulls/$n --jq .body | grep -E 'Cause:|Bug test:'
+git fetch origin main +refs/pull/$n/head:refs/remotes/origin/pr/$n
+dir=$(mktemp -d)/wt
+git worktree add --detach "$dir" "$(git merge-base origin/main origin/pr/$n)"
+cd "$dir"
+git checkout origin/pr/$n -- <test file>
+pnpm install --frozen-lockfile
+pnpm --filter <package> exec vitest run <test file, relative to the package> -t '<test name>'
+cd - && git worktree remove --force "$dir"
+```
+
+Expected: the first command shows both lines, and the named test then fails with the reported symptom (a missing import, or a skipped or unmatched test, doesn't count). Record the date, commands, result and PR link under Live procedure results in `docs/specs/diagnose-bug.md`, and set its State in Pending live procedures.
+
 ## Pending live procedures
 
 A spec stays `approved (… pending after merge)` until these are recorded in it. Each needs the setting or the machine named. Run them before starting the next layer, or note here why not.
@@ -120,6 +139,7 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | review-verdicts         | AC-5        | A scratch branch with an unsafe workflow; start at `open-pr` step 7                                                                                                                             | done 2026-12-25                                     |
 | review-verdicts         | AC-10       | Remove, then restore, the `Reviewer (in session)` line of an open PR                                                                                                                            | done 2026-12-25 (PR 96)                             |
 | review-verdicts         | AC-13       | CI reviewer on; a human labels `ai-review` a PR that breaks a criterion                                                                                                                         | done 2026-12-25 (PR 97)                             |
+| diagnose-bug            | AC-6        | The first bug with an unknown cause fixed with a test, after both slices merge; commands above                                                                                                  | pending                                             |
 | refactor-step           | AC-8        | The next slice built with `/implement-spec`, after slice 1 merges                                                                                                                               | done 2026-12-25                                     |
 | approval-rules          | AC-5        | The next approved spec built in a cloud thread, after merge                                                                                                                                     | pending                                             |
 | retro-collect-accuracy  | AC-5        | `pnpm retro:collect --since 2026-12-13` after merge, `gh` signed in                                                                                                                             | done 2026-12-26                                     |
@@ -129,4 +149,7 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | harness-eval            | AC-9        | The maintainer's go after AC-6, after slice 3 merges                                                                                                                                            | done 2027-01-01                                     |
 | harness-eval-on-request | AC-11       | The human steps under Dependencies in the spec, after slice 4 merges                                                                                                                            | pending                                             |
 | retro-collect-week      | AC-5        | `pnpm retro:collect --since 2026-12-21 --until 2026-12-27` after merge, `gh` signed in                                                                                                          | done 2026-12-30                                     |
+| running-app-check       | AC-7        | The next slice that changes a script or hook here, after slice 1 merges                                                                                                                         | pending                                             |
+| running-app-check       | AC-8        | The port to one web app, then its next slice that changes a page                                                                                                                                | pending                                             |
+| light-route             | AC-7        | The first light slice built after slice 2 merges: its PR body and session transcript                                                                                                            | pending                                             |
 | usage-warning           | AC-5        | Trusted local Pro or Max session on main after slice 1 merges: set the `Usage handoff threshold` row to `1`, ask `What does scripts/check.mjs do?`, then `git restore AGENTS.md`                | pending                                             |

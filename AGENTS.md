@@ -12,13 +12,13 @@
 
 ```sh
 pnpm install  # deps and git hooks; first in a new worktree and after adding a package
-pnpm check  # packages → format → lint → typecheck → test; stops at first failure
+pnpm check  # packages → format → lint → typecheck → test; stops at a failure
 pnpm handoffs  # open handoffs, next actions, cleanup due
 pnpm format  # Prettier fix
 pnpm test:e2e  # e2e tests; also in CI
 grep -rn "AC-3:" packages # a criterion's test
 pnpm template:sync [--open]  # list (or open issues for) unported template PRs
-pnpm retro:collect --since YYYY-MM-DD [--until YYYY-MM-DD]  # merged-PR retro data (needs gh)
+pnpm retro:collect --since YYYY-MM-DD [--until YYYY-MM-DD]  # retro data (needs gh)
 pnpm setup:check  # GitHub settings vs docs/setup.md; exit 1 on a fail (needs gh)
 pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging with other open PRs; exit 1 on a conflict
 pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs, for conflict-autofix.yml
@@ -32,9 +32,9 @@ pnpm eval:harness check|run|review|report  # harness eval; pnpm eval:requests: i
 ## Architecture map
 
 - `AGENTS.md`: project memory, the single source; `CLAUDE.md` only imports it. `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
-- `docs/setup.md`: human setup ledger, with verify commands and pending live procedures. `docs/harness-plan.md`: layer plan and the owner's harness decisions.
+- `docs/setup.md`: human setup ledger, with verify commands and pending live procedures. `docs/harness-plan.md`: layer plan, owner's decisions.
 - `bootstrap.md` (public raw URL, path A or B); `docs/harness-bootstrap-prompt.md` (new repos' harness; retros update it). `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
-- `packages/*` join `pnpm check` with no root config change. `harness` checks the harness config; `test-utils` is shared.
+- `packages/*` join `pnpm check` with no root config change. `harness` checks harness config; `test-utils` is shared.
 - PR conflicts: `scripts/pr-conflicts.mjs`, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml`. Template sync: `scripts/template-sync.mjs`, `.github/workflows/template-sync.yml` (daily), `docs/template-sync.md` (ledger, only in copies).
 
 ## Dependency rules
@@ -59,9 +59,8 @@ The reference slice: new features copy its file structure. A project replaces it
 - Tests are named after criteria: `describe('<spec-slug>')`, `it('AC-n: …')`. Acceptance criteria are never renumbered.
 - One slice per PR. Every spec has a Slices table (`docs/specs/README.md`, Slice rules). Unrelated fixes get their own PR. Commits, PR titles: `<type>(<scope>): <summary>` (`scripts/commit-subject.mjs`).
 - Options shown to a human carry a basis and a source (`docs/evidence.md`). Text written into a Markdown table cell escapes `\` first, then `|`.
-- Every package under `packages/` has `typecheck` and `test` scripts. `pnpm check` fails naming the `package.json` if one is missing. Toolchain is pinned: Node in `.nvmrc`, pnpm in `packageManager`, dev dependencies at exact versions (`saveExact` in `pnpm-workspace.yaml`). TypeScript stays below 6.1 until typescript-eslint supports newer.
-- Tests: pick the lowest tier that proves the criterion (`docs/testing.md`). Slow tests are `*.e2e.test.ts` and run in `pnpm test:e2e`, not in `pnpm check`.
-- Every package's `vitest.config.ts` loads `@ai-bootstrap/test-utils/network-guard` in `setupFiles`. Unit tests can reach local hosts only. Never work around the guard; a test that needs a real service belongs in the integration tier. Tests that spawn git or repo scripts pass `env: cleanEnv()` from `@ai-bootstrap/test-utils`.
+- Every package under `packages/` has `typecheck` and `test` scripts. `pnpm check` names the `package.json` that lacks one. Toolchain is pinned: Node in `.nvmrc`, pnpm in `packageManager`, dev dependencies exact (`saveExact` in `pnpm-workspace.yaml`). TypeScript stays below 6.1 until typescript-eslint supports newer.
+- Tests: pick the lowest tier that proves the criterion (`docs/testing.md`). Slow tests are `*.e2e.test.ts` and run in `pnpm test:e2e`, not in `pnpm check`. Every package's `vitest.config.ts` loads `@ai-bootstrap/test-utils/network-guard` in `setupFiles`. Unit tests can reach local hosts only. Never work around the guard; a test that needs a real service belongs in the integration tier. Tests that spawn git or repo scripts pass `env: cleanEnv()` from `@ai-bootstrap/test-utils`.
 - This repo uses **SHA-256 object IDs**. Use `actions/checkout` v7 or later. `gh pr update-branch` may fail.
 
 ## Definition of done
@@ -87,31 +86,32 @@ The reference slice: new features copy its file structure. A project replaces it
 Every cap on an agent run lives here. Change it here and where it is set, together.
 
 <!-- prettier-ignore -->
-| Limit                               | Value  | Set in                                                    |
-| ----------------------------------- | ------ | --------------------------------------------------------- |
-| Review rounds before asking a human | 2      | this file (Subagents)                                     |
-| CI fix rounds before asking a human | 2      | `.claude/skills/open-pr/SKILL.md`                         |
+| Limit | Value | Set in |
+| --- | --- | --- |
+| Review rounds before asking a human | 2 | this file (Subagents) |
+| CI fix rounds before asking a human | 2 | `.claude/skills/open-pr/SKILL.md` |
 | Failed bug fixes before asking a human | 2 | `.claude/skills/diagnose-bug/SKILL.md` |
-| `planner` maxTurns                  | 30     | `.claude/agents/planner.md`                               |
-| `test-writer` maxTurns              | 40     | `.claude/agents/test-writer.md`                           |
-| `implementer` maxTurns              | 60     | `.claude/agents/implementer.md`                           |
-| `refactorer` maxTurns               | 30     | `.claude/agents/refactorer.md`                            |
-| `reviewer` maxTurns                 | 30     | `.claude/agents/reviewer.md`                              |
-| CI reviewer `--max-turns`           | 30     | `.github/workflows/ai-review.yml`                         |
-| Stop-check blocks per stop          | 1      | `.claude/hooks/stop-check.mjs`                            |
-| `after-edit` hook timeout           | 90 s   | `.claude/settings.json`                                   |
-| `stop-check` hook timeout           | 300 s  | `.claude/settings.json`                                   |
-| CI job timeout                      | 15 min | `.github/workflows/ci.yml`                                |
-| Core lines per slice                | 400    | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
-| Core lines per slice, hard cap      | 600    | `scripts/slice-size.mjs`                                  |
-| Core lines per slice, light route   | 200    | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
-| Acceptance criteria per slice       | 5      | `packages/harness/src/specs.ts`                           |
-| Conflict autofix `--max-turns`      | 20     | `.github/workflows/conflict-autofix.yml`                  |
-| Conflict autofix job timeout        | 15 min | `.github/workflows/conflict-autofix.yml`                  |
-| Conflict autofix PRs per run        | 5      | `scripts/conflict-autofix.mjs`                            |
-| AGENTS.md size                      | 18000  | `packages/harness/src/context-budget.ts` (bytes)          |
-| Usage handoff threshold             | 85     | `.claude/hooks/usage-watch.mjs` (percent)                 |
-| Trend source max age                | 12     | `packages/harness/src/specs.ts` (months)                  |
+| Failed app-check fixes before asking a human | 2 | `.claude/skills/implement-spec/SKILL.md` |
+| `planner` maxTurns | 30 | `.claude/agents/planner.md` |
+| `test-writer` maxTurns | 40 | `.claude/agents/test-writer.md` |
+| `implementer` maxTurns | 60 | `.claude/agents/implementer.md` |
+| `refactorer` maxTurns | 30 | `.claude/agents/refactorer.md` |
+| `reviewer` maxTurns | 30 | `.claude/agents/reviewer.md` |
+| CI reviewer `--max-turns` | 30 | `.github/workflows/ai-review.yml` |
+| Stop-check blocks per stop | 1 | `.claude/hooks/stop-check.mjs` |
+| `after-edit` hook timeout | 90 s | `.claude/settings.json` |
+| `stop-check` hook timeout | 300 s | `.claude/settings.json` |
+| CI job timeout | 15 min | `.github/workflows/ci.yml` |
+| Core lines per slice | 400 | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
+| Core lines per slice, hard cap | 600 | `scripts/slice-size.mjs` |
+| Core lines per slice, light route | 200 | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
+| Acceptance criteria per slice | 5 | `packages/harness/src/specs.ts` |
+| Conflict autofix `--max-turns` | 20 | `.github/workflows/conflict-autofix.yml` |
+| Conflict autofix job timeout | 15 min | `.github/workflows/conflict-autofix.yml` |
+| Conflict autofix PRs per run | 5 | `scripts/conflict-autofix.mjs` |
+| AGENTS.md size | 18000 | `packages/harness/src/context-budget.ts` (bytes) |
+| Usage handoff threshold | 85 | `.claude/hooks/usage-watch.mjs` (percent) |
+| Trend source max age | 12 | `packages/harness/src/specs.ts` (months) |
 
 ## Subagents
 
@@ -120,10 +120,10 @@ Five agents in `.claude/agents/`, run by the main session in this order. Specs: 
 1. `planner` (read-only): gets the approved spec path, returns a plan with an AC → test map. **The main session reviews the plan** before step 2; ask the human only to change the approved spec or break a rule.
 2. `test-writer`: gets the spec, the plan and the slice, writes failing `AC-n:` tests and shows they fail for the right reason.
 3. `implementer`: gets the spec, the plan, the slice and the test report, changes source until `pnpm check` passes. Never edits tests, fixtures or criteria.
-4. `refactorer`: gets the spec, the slice and the base ref, no plan. Cleans up the slice's source, never tests. If it fails, undo and go on.
+4. `refactorer`: gets the spec, the slice and the base ref, no plan. Cleans up the slice's source, never tests. If it fails, undo and go on. Then the main session runs the app check (`implement-spec` step 9).
 5. `reviewer` (read-only): gets **only** the spec path and the base ref. Never pass it a summary, the plan or your reasoning.
 
-- `docs/models.md` sets each agent's model and effort, and the escalation rule. Pass neither otherwise. Subagents never start subagents.
+- `docs/models.md` sets each agent's model and effort, and the escalation rule. Pass neither otherwise. Subagents never start subagents. A `light` slice takes the light route (`implement-spec`): only the `reviewer` runs.
 - Send blocking findings back to the `implementer`, or to the `test-writer` for test gaps. After **2 review rounds** that still have blocking findings, stop and ask a human.
 - An agent that hits its `maxTurns` gave partial output: report it and ask before going on (`refactorer`: undo, go on). A report is a claim, not proof. Run `pnpm check` and read the diff yourself.
 
