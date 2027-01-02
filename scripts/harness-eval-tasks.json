@@ -7,7 +7,7 @@
     "usd": 30,
     "minutes": 180
   },
-  "hide": ["~/job-alerts", "~/.claude/projects/*"],
+  "hide": ["~/job-alerts", "~/.claude/projects/*", "~/.config/gh"],
   "tasks": [
     {
       "name": "ipv6-limit",

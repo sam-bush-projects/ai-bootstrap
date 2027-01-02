@@ -79,7 +79,8 @@ function addHarness(
   withTemp((temp) => {
     const env = { ...childEnv(), GIT_INDEX_FILE: join(temp, "index") };
     const at = [`--git-dir=${harness}`, `--work-tree=${dir}`, "--literal-pathspecs"];
-    must(dir, "git", [...at, "checkout", "-q", commit, "--", ...files], env);
+    // From the bare repo, which a box would not show. `dir` is a copy no session has run in.
+    must(harness, "git", [...at, "checkout", "-q", commit, "--", ...files], env);
   });
   write(join(dir, "AGENTS.md"), joinAgents(show(harness, commit, "AGENTS.md"), agents));
   const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));

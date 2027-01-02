@@ -1,13 +1,16 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
+import { delimiter, dirname, join, relative, sep } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { repoRoot } from "../src/repo.js";
 import { kindScenarios } from "./fixtures/harness-eval/kinds.mjs";
 import { limitScenarios } from "./fixtures/harness-eval/limits.mjs";
+import { KEY, listenerScenarios } from "./fixtures/harness-eval/listener.mjs";
+import { forwarded, program, proxyScript, streamed } from "./fixtures/harness-eval/relay.mjs";
+import { TOKEN, turnedAway } from "./fixtures/harness-eval/relay.mjs";
 import * as task from "./fixtures/harness-eval/repo.mjs";
 import { MODEL, requestScenarios } from "./fixtures/harness-eval/requests.mjs";
 import * as template from "./fixtures/harness-eval/template.mjs";
@@ -98,6 +101,14 @@ const row = (task: string, more: object = {}) => ({
 
 let kinds: Awaited<ReturnType<typeof kindScenarios>>;
 
+let listener: Awaited<ReturnType<typeof listenerScenarios>>;
+/** True if a box can start here, also inside another one: the real `bwrap`. */
+const canBox =
+  spawnSync("bwrap", [
+    ...["--ro-bind", "/", "/", "--", "bwrap", "--unshare-pid"],
+    ...["--ro-bind", "/", "/", "--proc", "/proc", "--", "true"],
+  ]).status === 0;
+
 beforeAll(async () => {
   root = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "eval-current-")));
   const bin = join(root, "bin");
@@ -109,11 +120,12 @@ beforeAll(async () => {
   env = { ...cleanEnv(), HOME: root, GIT_CONFIG_NOSYSTEM: "1", PATH: path };
   source = task.makeCurrentTask(root, env);
   tiny = template.makeTemplate(root, env);
-  [requests, limits, verdicts, kinds] = await Promise.all([
+  [requests, limits, verdicts, kinds, listener] = await Promise.all([
     requestScenarios(join(root, "requests"), env),
     limitScenarios(join(root, "limits"), env),
     verdictScenarios(join(root, "verdicts"), env),
     kindScenarios(join(root, "kinds"), env),
+    listenerScenarios(join(root, "listener"), env),
   ]);
 }, 300_000);
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -711,5 +723,202 @@ describe("harness-eval-on-request", () => {
     expect(body).toMatch(/\bfirst\b|nothing to compare|no (earlier|previous|tested)/i);
     expect(cells(body, "demo")?.slice(0, 4)).toEqual(["2/2", "0", "0", "$3.50"]);
     expect(body).not.toMatch(VERDICT);
+  });
+
+  it("AC-9: a missing or empty key, or a box that does not start, refuses with the reason", () => {
+    for (const passes of [listener.missing, listener.empty]) {
+      refused(passes, [/ANTHROPIC_API_KEY|API key/i]);
+    }
+    refused(listener.noBox, [/setting up uid map: Permission denied/]);
+  });
+
+  it("AC-9: a started request whose key has gone stops as incomplete, with no session", () => {
+    const { failed, ran } = listener.gone;
+    expect([failed.sessions.length, stateOf(failed, 5)], failed.detail).toEqual([1, "open"]);
+    exits(ran, 0);
+    expect(ran.sessions).toHaveLength(1);
+    incomplete(ran, /ANTHROPIC_API_KEY|API key/i);
+  });
+
+  it("AC-9: each session is boxed, gets a token and the relay instead of the key, and can't read the key file", () => {
+    const tokens: string[] = [];
+    for (const { ran, sessions, noted, written, home } of [listener.main, listener.plain]) {
+      exits(ran, 0);
+      // Beside its folder there is only the box's own: no patch with what a review leaves out.
+      const base = expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+$/) as string;
+      // The relay answers while the session runs, and refuses what it must not send on.
+      const relayed = expect.toSatisfy((status) => status === 401 || status === 404) as number;
+      const want = { boxed: true, got: ["ANTHROPIC_API_KEY"], beside: ["box"], base, relayed };
+      expect(sessions, ran.detail).toMatchObject([want, want, want, want]);
+      tokens.push(...sessions.map((s) => s.env.ANTHROPIC_API_KEY ?? ""));
+      // In no variable, argument or file.
+      expect(JSON.stringify(sessions)).not.toContain(KEY);
+      expect(written).not.toContain(KEY);
+      expect(noted.filter((line) => !line.startsWith("outside"))).toEqual([]);
+      const folder = join(home, ".config/harness-eval");
+      for (const { argv } of sessions) {
+        const settings = JSON.parse(argv[argv.indexOf("--settings") + 1] ?? "null") as {
+          sandbox: { filesystem: { denyRead: string[] }; credentials?: { envVars: object[] } };
+          permissions: { deny: string[] };
+        };
+        expect(settings.sandbox.filesystem.denyRead).toContain(folder);
+        expect(settings.permissions.deny).toContain(`Read(/${folder}/**)`);
+        const denied = { name: "ANTHROPIC_API_KEY", mode: "deny" };
+        expect(settings.sandbox.credentials?.envVars).toContainEqual(denied);
+      }
+    }
+    expect(new Set(tokens).size).toBe(8);
+    for (const token of tokens) expect(token.length).toBeGreaterThanOrEqual(16);
+  });
+
+  it("AC-9: the relay sends a message request on with the real key, without the token, and passes the answer back", async () => {
+    const { got, seen } = await forwarded();
+    expect([got?.status, got?.headers["retry-after"], got?.text]).toEqual([429, "7", "slow down"]);
+    expect(seen.map((r) => `${r.method} ${r.url} ${r.body}`)).toEqual(["POST /v1/messages?beta=true one", "POST /v1/messages/count_tokens two", "POST /v1/messages "]); // prettier-ignore
+    expect(seen[0]?.headers["anthropic-version"]).toBe("2023-06-01");
+    const auth = seen.map((r) => [r.headers["x-api-key"], r.headers.authorization]);
+    expect(auth).toEqual(Array(3).fill([KEY, undefined]));
+    expect(JSON.stringify(seen)).not.toContain(TOKEN);
+  });
+
+  it("AC-9: the relay streams an answer as it comes", async () => {
+    const want = { parts: ["first\n"], text: "first\nlast\n", type: "text/event-stream" };
+    expect(await streamed()).toEqual(want);
+  });
+
+  it("AC-9: the relay answers 401 without the token, 404 to anything else, sending neither on, and 502 with no upstream", async () => {
+    const { noToken = {}, other = {}, sent, down } = await turnedAway();
+    expect(noToken).toEqual(Object.fromEntries(Object.keys(noToken).map((k) => [k, 401])));
+    expect(other).toEqual(Object.fromEntries(Object.keys(other).map((k) => [k, 404])));
+    expect([sent, down]).toEqual([{}, { status: 502 }]);
+  });
+
+  it("AC-9: eval-proxy runs its command with a new token and the relay's address, and exits with its status", () => {
+    const ran = [program(env), program(env)].map((r) => {
+      expect(r.status, r.stderr).toBe(7);
+      expect(r.stdout).not.toContain(KEY);
+      return JSON.parse(r.stdout) as { env: Record<string, string>; status: number; input: string };
+    });
+    for (const { env: got, status, input } of ran) {
+      expect(got.ANTHROPIC_BASE_URL).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+      expect(got.ANTHROPIC_API_KEY?.length).toBeGreaterThanOrEqual(16);
+      expect(got.NO_PROXY?.split(",")).toEqual(expect.arrayContaining(["example.invalid", "127.0.0.1"])); // prettier-ignore
+      expect(got.no_proxy?.split(",")).toContain("127.0.0.1");
+      expect([401, 404]).toContain(status);
+      expect(input).toBe("from stdin");
+    }
+    expect(ran[0]?.env.ANTHROPIC_API_KEY).not.toBe(ran[1]?.env.ANTHROPIC_API_KEY);
+    const missing = program(env, join(root, "no-such-command"));
+    expect(missing.status, missing.stderr).toBeGreaterThan(0);
+    expect(missing.stderr.trim().split("\n"), missing.stderr).toHaveLength(1);
+    expect(missing.stderr).toContain("no-such-command");
+  });
+
+  it("AC-9: importing eval-proxy runs nothing", () => {
+    const marker = join(root, "proxy-ran");
+    const code = "await import(process.argv[1]);";
+    const args = ["--input-type=module", "-e", code, proxyScript, "touch", marker];
+    const ran = spawnSync(process.execPath, args, { env, encoding: "utf8", timeout: 20_000 });
+    expect([ran.status, ran.stdout, fs.existsSync(marker)], ran.stderr).toEqual([0, "", false]);
+  });
+
+  it("AC-9: every pnpm call of a pass runs in a box that can write only its run's temp folder", () => {
+    for (const { ran, boxes, noted, tmp, home } of [listener.main, listener.plain]) {
+      exits(ran, 0);
+      expect(noted.filter((line) => line.startsWith("outside"))).toEqual([]);
+      const used = boxes.filter(({ argv }) =>
+        /\b(pnpm|claude)\b/.test(argv.slice(argv.indexOf("--") + 1).join(" ")),
+      );
+      expect(used.length, ran.detail).toBeGreaterThanOrEqual(8);
+      for (const { argv, cwd } of used) {
+        const flags = argv.slice(0, argv.indexOf("--"));
+        const temp = join(tmp, relative(tmp, cwd).split(sep)[0] ?? "");
+        const with3 = flags.map((flag, i) => [flag, flags[i + 1], flags[i + 2]].join(" "));
+        const with2 = flags.map((flag, i) => [flag, flags[i + 1]].join(" "));
+        expect(flags).toEqual(
+          expect.arrayContaining(["--unshare-pid", "--new-session", "--die-with-parent"]),
+        );
+        expect(with3).toContain("--ro-bind / /");
+        const emptyRun = with2.includes("--tmpfs /run") || with3.some((f) => f.startsWith(`--bind ${temp}/`) && f.endsWith(" /run")); // prettier-ignore
+        expect(emptyRun, flags.join(" ")).toBe(true);
+        const ownHome = with3.find((f) => f.startsWith("--bind ") && f.endsWith(` ${home}`));
+        expect(ownHome ?? flags.join(" ")).toContain(`--bind ${temp}/`);
+      }
+    }
+  });
+
+  it("AC-9: no PATH entry brings the home folder or the key into the box", () => {
+    const [bin, config] = [join(root, "bin"), join(root, ".config")];
+    const key = join(config, "harness-eval/env");
+    fs.mkdirSync(dirname(key), { recursive: true });
+    fs.writeFileSync(key, "");
+    const links = ["link-0", "link-1", "link-2"].map((name) => join(bin, name));
+    for (const [i, link] of links.entries()) fs.symlinkSync([root, config, dirname(key)][i] ?? "", link); // prettier-ignore
+    const gone = join(root, "no-such-folder");
+    const PATH = [`${root}/`, `${config}/`, `${bin}/..`, ...links, gone, bin].join(delimiter);
+    const given = [[join(root, "box-temp")], "true", [], { PATH }];
+    const [made] = call<{ args: string[]; env: NodeJS.ProcessEnv }>("boxed", [given], join(repoRoot, "scripts/eval-box.mjs")); // prettier-ignore
+    const shown = made?.args.filter((_, i, all) => all[i - 1] === "--ro-bind" && all[i] !== "/");
+    expect(shown).toContain(bin);
+    expect(shown?.filter((dir) => key.startsWith(`${fs.realpathSync(dir)}/`))).toEqual([]);
+    // Code in the box could make a missing folder of `PATH`, and no git config of the host's counts.
+    const kept = made?.env.PATH?.split(delimiter) ?? [];
+    expect(kept).toContain(bin);
+    expect(kept.filter((dir) => !fs.existsSync(dir))).toEqual([]);
+    expect(made?.env.GIT_CONFIG_GLOBAL).toBe("/dev/null");
+  });
+
+  it("AC-9: a link that boxed code leaves where the next box mounts something is gone", () => {
+    const temp = join(root, "planted");
+    const links = ["home/.local", "tmp/eval-x", "var-tmp/eval-x", "store"].map((path) => join(temp, "box", path)); // prettier-ignore
+    for (const link of links) {
+      fs.mkdirSync(dirname(link), { recursive: true });
+      fs.symlinkSync("/oldroot/home", link);
+    }
+    call("boxed", [[[temp], "true", [], { PATH: "/usr/bin" }]], join(repoRoot, "scripts/eval-box.mjs")); // prettier-ignore
+    const left = links.filter((link) => fs.lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink()); // prettier-ignore
+    expect(left).toEqual([]);
+  });
+
+  it.skipIf(!canBox)(
+    "AC-9: in the real box, no key file, no host process, and no write outside",
+    () => {
+      const home = fs.mkdtempSync(join(root, "boxed-home-"));
+      const key = join(home, ".config/harness-eval/env");
+      fs.mkdirSync(dirname(key), { recursive: true });
+      fs.writeFileSync(key, `ANTHROPIC_API_KEY=${KEY}\n`);
+      const outside = [join(root, "escaped"), join(home, "escaped")];
+      const marker = "eval-host-marker";
+      const args = ["-e", "setTimeout(() => {}, 60_000)", marker];
+      const host = spawn(process.execPath, args, { stdio: "ignore" });
+      const inBox = `cat "$1"; cat /proc/[0-9]*/cmdline | tr '\\0' ' ' | grep -c "$2"
+      echo x > "$3"; echo x > "$4"; echo x > inside; cat inside`;
+      const code = `const [box, copy, ...rest] = process.argv.slice(1);
+      (await import(box)).useBox();
+      const { withTemp, exec } = await import(copy);
+      withTemp((temp) => console.log(String(exec(temp, "sh", ["-c", ...rest]).stdout)));`;
+      const modules = ["eval-box.mjs", "eval-copy.mjs"].map((f) => join(repoRoot, "scripts", f));
+      const pattern = `${marker.slice(0, -1)}[${marker.slice(-1)}]`;
+      const script = [inBox, "sh", key, pattern, ...outside];
+      const ran = spawnSync(
+        process.execPath,
+        ["--input-type=module", "-e", code, ...modules, ...script],
+        { env: { ...env, HOME: home }, encoding: "utf8" },
+      );
+      host.kill();
+      expect(ran.status, ran.stderr).toBe(0);
+      // No key, a count of no process, and the file written inside.
+      expect(ran.stdout.trim().split("\n"), ran.stderr).toEqual(["0", "x"]);
+      expect(outside.filter((path) => fs.existsSync(path))).toEqual([]);
+    },
+  );
+
+  it("AC-9: a link that a run leaves is not followed when the script writes there", () => {
+    const { ran, targets, folders } = listener.links;
+    expect(targets, ran.detail).toEqual(Array<string>(8).fill("untouched\n"));
+    const own = ["README.md", "docs", join("docs", "x")];
+    expect(folders, ran.detail).toEqual([own, own, own]);
+    exits(ran, 0);
+    expect(cells(result(ran, 5), "demo")?.[0]).toBe("2/2");
   });
 });

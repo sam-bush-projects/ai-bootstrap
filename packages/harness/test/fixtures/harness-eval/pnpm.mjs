@@ -24,6 +24,8 @@ for (const name of [
   if (name in process.env) appendFileSync(join(String(state), "leaks"), `${name}\n`);
 }
 
+if (!process.env.FAKE_BOX) appendFileSync(join(String(state), "outside"), `${argv.join(" ")}\n`);
+
 /** @type {(dir: string, marker: string) => boolean} */
 const has = (dir, marker) =>
   readdirSync(dir, { withFileTypes: true }).some((entry) => {

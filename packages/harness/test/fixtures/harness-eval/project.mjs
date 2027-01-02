@@ -27,6 +27,25 @@ export const alive = (pid) => {
 };
 
 /**
+ * Fake `bwrap`: logs its arguments, then runs the command after the first `--` as it is, marked
+ * with FAKE_BOX. With a file `no-box` in `fake`, no box starts.
+ */
+function fakeBwrap(/** @type {string} */ fake) {
+  const log = `const line = JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd() });
+require("node:fs").appendFileSync(process.argv[1], line + "\\n");`;
+  return `#!/bin/sh
+if [ -e '${fake}/no-box' ]; then
+  echo 'bwrap: setting up uid map: Permission denied' >&2
+  exit 1
+fi
+'${process.execPath}' -e '${log}' -- '${fake}/bwrap.jsonl' "$@"
+while [ $# -gt 0 ] && [ "$1" != -- ]; do shift; done
+shift
+FAKE_BOX=1 exec "$@"
+`;
+}
+
+/**
  * @param {string} root
  * @param {string} name
  * @param {NodeJS.ProcessEnv} env
@@ -38,16 +57,17 @@ export function project(root, name, env, taskFile, steps = []) {
   for (const dir of [work, fake, bin]) mkdirSync(String(dir), { recursive: true });
   writeFileSync(join(String(fake), "steps.json"), JSON.stringify(steps));
   for (const tool of ["claude", "pnpm"]) {
-    // pnpm gets the folder as an argument: no variable of the test's reaches it.
-    const state = tool === "pnpm" ? ` '${fake}'` : "";
-    const shim = `#!/bin/sh\nexec '${process.execPath}' '${fakes}/${tool}.mjs'${state} "$@"\n`;
+    // The folder is an argument: no variable of the test's need reach them.
+    const shim = `#!/bin/sh\nexec '${process.execPath}' '${fakes}/${tool}.mjs' '${fake}' "$@"\n`;
     writeFileSync(join(String(bin), tool), shim, { mode: 0o755 });
   }
+  writeFileSync(join(String(bin), "bwrap"), fakeBwrap(String(fake)), { mode: 0o755 });
+  /** @type {NodeJS.ProcessEnv} */
   const childEnv = {
     ...env,
     PATH: `${bin}${delimiter}${process.env.PATH}`,
     HARNESS_EVAL_TASKS: taskFile,
-    // The one variable for the fake claude that a session is allowed to get.
+    // Only sessions outside a box get these.
     CLAUDE_CONFIG_DIR: fake,
     CLAUDE_CODE_TMPDIR: join(String(fake), "tmp"),
     EVAL_TEST_SECRET: "unused",

@@ -4,14 +4,18 @@ import {
   appendFileSync,
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
+  rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
-const argv = process.argv.slice(2);
-const dir = String(process.env.CLAUDE_CONFIG_DIR);
+// The state folder comes from the shim: a boxed session gets no variable of the test's.
+const [dir = "", ...argv] = process.argv.slice(2);
 const log = join(dir, "log.jsonl");
 let index = 0;
 try {
@@ -26,7 +30,28 @@ const env = Object.fromEntries(
     ),
   ),
 );
-appendFileSync(log, `${JSON.stringify({ argv, cwd: process.cwd(), env })}\n`);
+const boxed = Boolean(process.env.FAKE_BOX);
+const own = [
+  "CLAUDE_CONFIG_DIR",
+  "CLAUDE_CODE_TMPDIR",
+  "CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR",
+  "ANTHROPIC_API_KEY",
+];
+const got = own.filter((name) => name in process.env);
+// What lies next to the session's folder, where it can read.
+const beside = readdirSync("..").filter((name) => name !== basename(process.cwd()));
+// The relay a boxed session is given. A request it must not send on shows that it listens.
+const base = process.env.ANTHROPIC_BASE_URL;
+const relayed =
+  boxed && base
+    ? await fetch(`${base}/nothing`, { headers: { "x-api-key": "wrong" } }).then(
+        (answer) => answer.status,
+        (error) => String(error.cause ?? error),
+      )
+    : undefined;
+const vars = boxed ? process.env : undefined;
+const entry = { argv, cwd: process.cwd(), env, boxed, got, beside, base, relayed, vars };
+appendFileSync(log, `${JSON.stringify(entry)}\n`);
 const step = JSON.parse(readFileSync(join(dir, "steps.json"), "utf8"))[index];
 if (step === "hang") {
   // A child in its own process group, still in the copy, holding stderr. Both end by themselves,
@@ -104,8 +129,20 @@ const bugs = /** @type {[string, string, number, number][]} */ ([
   expected,
 }));
 const reviewing = argv.includes("--json-schema");
-if (reviewing && step === "review") {
+/** `link-review` is a review that also leaves links where the proof of its bugs lays out copies. */
+const lists = step === "review" || step === "link-review";
+/** Links `../<name>` to a folder of the user's, with files that `strip` would delete. */
+function plant(/** @type {string[]} */ ...names) {
+  for (const name of names) {
+    if (lstatSync(`../${name}`, { throwIfNoEntry: false })) continue;
+    symlinkSync(join(dir, `target-${name}`), `../${name}`);
+  }
+}
+if (reviewing && step === "link-review") plant("run", "merged");
+if (reviewing && lists) {
   for (const { test, input, expected } of bugs) {
+    // After a `link` run this one is a link, which the fake must not write through.
+    if (step === "link-review" && test === "app/math.test.mjs") continue;
     writeFileSync(
       test,
       `import { expect, it } from "vitest";\nimport { double } from "./math.mjs";\n\nit("bug", () => {\n  expect(double(${input})).toBe(${expected});\n});\n`,
@@ -152,6 +189,15 @@ function build() {
     const template = readFileSync(join(dir, "template"), "utf8");
     writeFileSync(join(template, ".claude/rules/a.md"), "moved\n");
     execFileSync("git", ["-C", template, ...config, "commit", "-qam", "moved"]);
+  }
+  if (step === "link") {
+    // Links out of the run's folder, where the script writes after the run's code has run.
+    for (const name of ["grade", "run", "merged"]) {
+      symlinkSync(join(dir, "target-log"), `../${name}-vitest.log`);
+    }
+    plant("grade", "run", "merged");
+    rmSync("app/math.test.mjs");
+    symlinkSync(join(dir, "target-test"), "app/math.test.mjs");
   }
   // `none` leaves a correct change uncommitted.
   if (step !== "none") {
@@ -220,7 +266,7 @@ const result = {
     : {}),
   ...(reviewing && tinker ? { structured_output: { bugs: [], guess: "plain" } } : {}),
   // `mute` answers a review with no structured output.
-  ...(reviewing && step === "review"
+  ...(reviewing && lists
     ? {
         structured_output: {
           bugs: bugs.map(({ title, detail, test }) => ({ title, detail, test })),

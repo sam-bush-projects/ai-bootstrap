@@ -13,6 +13,9 @@ import { join } from "node:path";
 const [dir = "", ...args] = process.argv.slice(2);
 appendFileSync(join(dir, "gh.jsonl"), `${JSON.stringify(args)}\n`);
 
+// `gh` has no use for the API key.
+if ("ANTHROPIC_API_KEY" in process.env) appendFileSync(join(dir, "gh-key"), "got it\n");
+
 /** @param {string} message @returns {never} */
 function fail(message) {
   process.stderr.write(`${message}\n`);

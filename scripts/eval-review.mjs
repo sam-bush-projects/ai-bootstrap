@@ -2,7 +2,8 @@
 // Node built-ins only.
 import { lstatSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
-import { git, install, isStripped, killStrays, makeCopy, withTemp, write } from "./eval-copy.mjs";
+import { git, install, isStripped, killStrays, makeCopy, unlinked } from "./eval-copy.mjs";
+import { withTemp, write } from "./eval-copy.mjs";
 import { brokenInstall, layOut, patchOf, runTests } from "./eval-grade.mjs";
 import { claudeArgs, runSession } from "./eval-session.mjs";
 
@@ -41,14 +42,19 @@ const prompt = (task) =>
  */
 function build(bare, dir, task, patch) {
   makeCopy(bare, dir, task, "plain");
-  const stat = git(dir, "apply", "--numstat", "-z", "--allow-empty", patch);
+  // A box shows the run's temp folder, not where the results are.
+  const change = `${dir}.patch`;
+  write(change, readFileSync(patch));
+  const stat = git(dir, "apply", "--numstat", "-z", "--allow-empty", change);
   const paths = stat.split("\0").flatMap((line) => (line ? [line.split("\t")[2] ?? ""] : []));
   // No doc at all: a run told to keep docs current gives its setup away, and may have marked its
   // own spec implemented. The install makes the lockfile again. `--exclude` takes a glob, and
   // `[id]` is a real folder name.
   const left = paths.filter((p) => /(\.mdx?|^pnpm-lock\.yaml)$/i.test(p) || isStripped(p, ""));
   const exclude = left.map((p) => `--exclude=${p.replace(/[*?[\\]/g, "\\$&")}`);
-  git(dir, "apply", "--index", "--allow-empty", "--whitespace=nowarn", ...exclude, patch);
+  git(dir, "apply", "--index", "--allow-empty", "--whitespace=nowarn", ...exclude, change);
+  // No code of the run's or the reviewer's may find what was left out.
+  rmSync(change);
   // An install the run broke is still the reviewer's to read.
   brokenInstall(dir);
 }
@@ -135,6 +141,7 @@ export function reviewRun(
     const transcript = join(runs, "transcripts", `${id}-review-${Date.now()}.jsonl`);
     // A script of the run's can put them back during the install.
     for (const path of [".claude", ".mcp.json"]) {
+      unlinked(join(copy, path));
       rmSync(join(copy, path), { recursive: true, force: true });
     }
     const { stop, output, ...usage } = runSession(copy, args, transcript, REVIEW_CAPS.minutes);

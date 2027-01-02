@@ -10,8 +10,9 @@
 // Node built-ins only.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { keyFile } from "./eval-box.mjs";
 import { checkTask } from "./eval-check.mjs";
 import { makeCurrent, plainPatch } from "./eval-current.mjs";
 import { exec, git, killStrays, makeCopy, notFull, withTemp, write } from "./eval-copy.mjs";
@@ -47,6 +48,7 @@ function hiddenFolders(entry) {
 export const hiddenFrom = (runs, hide) => [
   resolve(import.meta.dirname, ".."),
   runs,
+  dirname(keyFile()),
   ...hide.flatMap(hiddenFolders),
 ];
 
