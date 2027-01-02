@@ -12,13 +12,13 @@
 
 ```sh
 pnpm install  # deps and git hooks; first in a new worktree and after adding a package
-pnpm check  # packages → format → lint → typecheck → test; stops at first failure
+pnpm check  # packages → format → lint → typecheck → test; stops at a failure
 pnpm handoffs  # open handoffs, next actions, cleanup due
 pnpm format  # Prettier fix
 pnpm test:e2e  # e2e tests; also in CI
 grep -rn "AC-3:" packages # a criterion's test
 pnpm template:sync [--open]  # list (or open issues for) unported template PRs
-pnpm retro:collect --since YYYY-MM-DD [--until YYYY-MM-DD]  # merged-PR retro data (needs gh)
+pnpm retro:collect --since YYYY-MM-DD [--until YYYY-MM-DD]  # retro data (needs gh)
 pnpm setup:check  # GitHub settings vs docs/setup.md; exit 1 on a fail (needs gh)
 pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging with other open PRs; exit 1 on a conflict
 pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs, for conflict-autofix.yml
@@ -32,9 +32,9 @@ pnpm eval:harness check|run|review|report  # harness eval; pnpm eval:requests: i
 ## Architecture map
 
 - `AGENTS.md`: project memory, the single source; `CLAUDE.md` only imports it. `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
-- `docs/setup.md`: human setup ledger, with verify commands and pending live procedures. `docs/harness-plan.md`: layer plan and the owner's harness decisions.
+- `docs/setup.md`: human setup ledger, with verify commands and pending live procedures. `docs/harness-plan.md`: layer plan, owner's decisions.
 - `bootstrap.md` (public raw URL, path A or B); `docs/harness-bootstrap-prompt.md` (new repos' harness; retros update it). `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
-- `packages/*` join `pnpm check` with no root config change. `harness` checks the harness config; `test-utils` is shared.
+- `packages/*` join `pnpm check` with no root config change. `harness` checks harness config; `test-utils` is shared.
 - PR conflicts: `scripts/pr-conflicts.mjs`, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml`. Template sync: `scripts/template-sync.mjs`, `.github/workflows/template-sync.yml` (daily), `docs/template-sync.md` (ledger, only in copies).
 
 ## Dependency rules
@@ -59,7 +59,7 @@ The reference slice: new features copy its file structure. A project replaces it
 - Tests are named after criteria: `describe('<spec-slug>')`, `it('AC-n: …')`. Acceptance criteria are never renumbered.
 - One slice per PR. Every spec has a Slices table (`docs/specs/README.md`, Slice rules). Unrelated fixes get their own PR. Commits, PR titles: `<type>(<scope>): <summary>` (`scripts/commit-subject.mjs`).
 - Options shown to a human carry a basis and a source (`docs/evidence.md`). Text written into a Markdown table cell escapes `\` first, then `|`.
-- Every package under `packages/` has `typecheck` and `test` scripts. `pnpm check` fails naming the `package.json` if one is missing. Toolchain is pinned: Node in `.nvmrc`, pnpm in `packageManager`, dev dependencies at exact versions (`saveExact` in `pnpm-workspace.yaml`). TypeScript stays below 6.1 until typescript-eslint supports newer.
+- Every package under `packages/` has `typecheck` and `test` scripts. `pnpm check` names the `package.json` that lacks one. Toolchain is pinned: Node in `.nvmrc`, pnpm in `packageManager`, dev dependencies exact (`saveExact` in `pnpm-workspace.yaml`). TypeScript stays below 6.1 until typescript-eslint supports newer.
 - Tests: pick the lowest tier that proves the criterion (`docs/testing.md`). Slow tests are `*.e2e.test.ts` and run in `pnpm test:e2e`, not in `pnpm check`. Every package's `vitest.config.ts` loads `@ai-bootstrap/test-utils/network-guard` in `setupFiles`. Unit tests can reach local hosts only. Never work around the guard; a test that needs a real service belongs in the integration tier. Tests that spawn git or repo scripts pass `env: cleanEnv()` from `@ai-bootstrap/test-utils`.
 - This repo uses **SHA-256 object IDs**. Use `actions/checkout` v7 or later. `gh pr update-branch` may fail.
 
@@ -123,7 +123,7 @@ Five agents in `.claude/agents/`, run by the main session in this order. Specs: 
 4. `refactorer`: gets the spec, the slice and the base ref, no plan. Cleans up the slice's source, never tests. If it fails, undo and go on. Then the main session runs the app check (`implement-spec` step 9).
 5. `reviewer` (read-only): gets **only** the spec path and the base ref. Never pass it a summary, the plan or your reasoning.
 
-- `docs/models.md` sets each agent's model and effort, and the escalation rule. Pass neither otherwise. Subagents never start subagents.
+- `docs/models.md` sets each agent's model and effort, and the escalation rule. Pass neither otherwise. Subagents never start subagents. A `light` slice takes the light route (`implement-spec`): only the `reviewer` runs.
 - Send blocking findings back to the `implementer`, or to the `test-writer` for test gaps. After **2 review rounds** that still have blocking findings, stop and ask a human.
 - An agent that hits its `maxTurns` gave partial output: report it and ask before going on (`refactorer`: undo, go on). A report is a claim, not proof. Run `pnpm check` and read the diff yourself.
 

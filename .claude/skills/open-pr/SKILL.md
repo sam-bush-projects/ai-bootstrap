@@ -157,7 +157,8 @@ You take a finished, checked change to an open pull request. An approved spec th
    ## Commands run
 
    - `pnpm check` → `check: passed (…)`
-   - Refactor: <"N changes", "nothing to change", "undone (REASON)" or "skipped (no source changed)"; leave this line out if `implement-spec` was not used>
+   - Route: <"light", "full" or "light, then full: REASON"; leave this line out if `implement-spec` was not used>
+   - Refactor: <"N changes", "nothing to change", "undone (REASON)", "skipped (no source changed)" or "skipped (light route)"; leave this line out if `implement-spec` was not used>
    - App check: <"ran: DID → SAW", "not run: REASON" or "not needed: REASON">
    - Reviewer (in session): <"pass, round <n> of 2", or "not run: <reason>">
    - Security review: <"pass", "not needed", or "accepted by NAME: FINDING">
