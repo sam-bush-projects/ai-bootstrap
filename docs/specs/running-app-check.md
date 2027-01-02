@@ -90,7 +90,7 @@ Test files: `packages/harness/test/running-app-check.test.ts` for the texts, `pa
 
 - **AC-1:** Given `docs/running-the-app.md`, when the test reads it, then it has a Rules and a Recipe section; Rules name the four kinds, local copies, made-up data, stopping what was started and never committing a screenshot; and every path and `pnpm` script the Recipe names exists. — `running-app-check.test.ts`
 - **AC-2:** Given `implement-spec`, when the test reads it, then the app check comes after the `refactorer` and before the `reviewer`, is done by the main session, sends a wrong result back to the `implementer`, stops for the human after 2 failed fixes, and adds a `docs/setup.md` row when the app can't be run. — `running-app-check.test.ts`
-- **AC-3:** Given the PR template and `open-pr`, when the test reads them, then both have one `- App check:` line under Commands run, and `open-pr` repeats the check when a fix changes what the app does. — `running-app-check.test.ts`
+- **AC-3:** Given the PR template and `open-pr`, when the test reads them, then both have one `- App check:` line under Commands run, and `open-pr` runs the check before its review when the change needs it and it has not run yet, and repeats it when a fix changes what the app does. — `running-app-check.test.ts`
 - **AC-4:** Given `PR_BODY` with both verdict lines passing, when `pnpm review:verdicts --check` runs, then `App check: ran: <did> → <saw>`, `not run: <reason>` and `not needed: <reason>` each exit 0. — `review-verdicts.test.ts`
 - **AC-5:** Given the same, when the `App check:` line is missing, repeated, unfilled, has no reason, has another word, or says `ran` with nothing after or before the `→`, then it exits 1 with one `review-verdicts:` line that names `App check:`. — `review-verdicts.test.ts`
 - **AC-6:** Given the README's copy steps, `add-package` and `docs/harness-bootstrap-prompt.md`, when the test reads them, then the first two say to write the Recipe for a new app, and the third describes the step. `AGENTS.md` names `docs/running-the-app.md` and stays within its size limit. — `running-app-check.test.ts`
@@ -101,7 +101,7 @@ Test files: `packages/harness/test/running-app-check.test.ts` for the texts, `pa
 
 | #   | ACs                    | What ships                                                                                                                                                                                     | Est. core lines |
 | --- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| 1   | AC-1, AC-2, AC-3, AC-7 | Walking skeleton: the rules and recipe, the step in `implement-spec`, and the `App check:` line in the PR.                                                                                     | 260             |
+| 1   | AC-1, AC-2, AC-3, AC-7 | Walking skeleton: the rules and recipe, the step in `implement-spec` and `open-pr`, and the `App check:` line in the PR.                                                                       | 260             |
 | 2   | AC-4, AC-5, AC-6, AC-8 | A PR without the line is red and can't be queued by an agent. New copies and packages are told to add a recipe, in the same slice because the red check is what makes a missing recipe matter. | 250             |
 
 Slice 1 is useful alone: the step runs and the PR shows it, but nothing notices a missing line. Slice 2 changes `scripts/`, so it needs a security review.
@@ -148,6 +148,7 @@ Product-owner decisions, dated. The first six come from the brief.
 - 2027-01-01: A missing line turns `review-verdicts` red, because optional steps get forgotten.
 - 2027-01-01: The maintainer agreed to the brief.
 - 2027-01-01: The maintainer approved this spec, with every open question at its default.
+- 2027-01-01: Ports, retro fixes and work the maintainer asks for directly also run the app when they change what it does, because the red check covers their PRs too.
 
 ## Dependencies
 
