@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { copyRepo, type RepoCopy } from "../src/sandbox.js";
@@ -59,6 +59,24 @@ describe("fast-feedback", () => {
     const result = repo.run("pnpm", ["check"]);
     expect(result.output).toContain("check: test");
     expect(result.status, result.output).toBe(0);
+  });
+
+  it("AC-1: a copy for a whole passing check leaves out the slow tests, or all but one", () => {
+    const kept = (tests: "all" | "quick" | "one") => {
+      repo = copyRepo({ tests });
+      const names = readdirSync(join(repo.dir, "packages/harness/test"));
+      repo.cleanup();
+      return names.filter((name) => name.endsWith(".test.ts") && !name.includes(".e2e."));
+    };
+    const all = kept("all");
+    const quick = kept("quick");
+    expect(all.filter((name) => !quick.includes(name))).toEqual([
+      "harness-eval-on-request.test.ts",
+      "harness-eval.test.ts",
+      "pr-queue.test.ts",
+      "review-verdicts.test.ts",
+    ]);
+    expect(kept("one")).toEqual(["test-config.test.ts"]);
   });
 
   it("AC-2: a format error fails the check, names the file, and later steps do not run", () => {
