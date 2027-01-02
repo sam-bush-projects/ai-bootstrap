@@ -78,6 +78,7 @@ One agent session plans, writes tests, implements and judges its own work. It gr
 - 2026-12-23 (`model-selection`): "every agent uses `model: inherit`" is replaced by the Agents table in `docs/models.md`.
 - 2026-12-25 (`refactor-step`): a fifth agent, `refactorer`, runs after the `implementer` and before the `reviewer`. Where this spec says four agents (AC-1, AC-8), read five. See `docs/specs/refactor-step.md`.
 - 2026-12-25 (`approval-rules`): "a human approves every plan" is replaced. The main session reviews the plan, and asks the human only if the plan has to change the approved spec or break a rule. See `docs/specs/approval-rules.md`.
+- 2027-01-02 (`light-route`): a slice marked `light` runs only the `reviewer`; the main session writes its tests and code. The five agents in order hold for every other slice. See `docs/specs/light-route.md`.
 
 ## Dependencies
 
