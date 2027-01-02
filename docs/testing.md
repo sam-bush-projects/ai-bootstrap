@@ -39,6 +39,22 @@ Built in this template: **unit** and **e2e**. The **fixture** and **integration*
 - Decide how far a check goes before you write it. For one that prevents accidents and is not a security boundary, cover the forms the template, an agent or a real PR produces. Refuse input it can't read for certain, or list it as a known gap; don't add a rule for each rare form. If it must read a real format such as Markdown, compare it with a real parser on random input before it merges, or use that parser: this is how job-alerts found its later gaps. The PR verdict parser took six fix PRs and 26 port PRs in two days, for forms that reviewers found.
 - Never break files in the real checkout. Drills use `copyRepo()` from `packages/harness/src/sandbox.ts`.
 
+## Testing the harness itself
+
+The harness eval (`docs/specs/harness-eval-on-request.md`) runs real, paid Claude sessions. It runs only when the maintainer says so: never on a schedule, never after a merge. **An agent opens a request only when the maintainer asked for that test.**
+
+A request is a GitHub issue with the label `eval-request` and one of these titles. A listener on the "claude" VM takes it, posts the result on the issue and closes it. Closing the issue stops the test before its next run.
+
+| Title         | Runs                                                                            |
+| ------------- | ------------------------------------------------------------------------------- |
+| `Eval: main`  | Each task once with the harness on `main`, against the last tested version.     |
+| `Eval: #<pr>` | Each task twice with the harness just before that merged PR, and twice with it. |
+| `Eval: plain` | Each task once with no harness, against the last tested version.                |
+
+```sh
+gh issue create --label eval-request --title "Eval: main" --body "Asked for by the maintainer."
+```
+
 ## Adding a package's tests
 
 A new package under `packages/` needs:
