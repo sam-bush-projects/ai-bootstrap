@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
-import { sectionText } from "../src/markdown.js";
+import { parseTable, sectionText } from "../src/markdown.js";
 import { repoRoot } from "../src/repo.js";
 import { checkSpecSlices } from "../src/specs.js";
 
@@ -83,6 +83,15 @@ const light = () => {
   expect(section.trim(), "implement-spec has a `## Light route` section").not.toBe("");
   return section;
 };
+
+/** The numbered steps of a file's Steps section, as plain text. */
+const numbered = (path: string) =>
+  sectionText(read(path), "Steps")
+    .split(/^(?=\d+\. )/m)
+    .map(plain);
+const README = "docs/specs/README.md";
+const PR_TEMPLATE = ".github/pull_request_template.md";
+const OPEN_PR = ".claude/skills/open-pr/SKILL.md";
 
 describe("light-route", () => {
   it("AC-1: no Route column, an empty cell, full, and light at the limit pass", () => {
@@ -242,5 +251,60 @@ describe("light-route", () => {
     expect(text).toMatch(/first[^.]*Route[^.]*full|Route[^.]*\bfull\b[^.]*first/i);
     expect(text).toMatch(/rounds[^.]*(don't|do not|never|not) (start again|restart|reset)/i);
     expect(text).toMatch(/(full[^.]*never|never[^.]*full)[^.]*light[^.]*human/i);
+  });
+
+  it("AC-5: the specs README has the five conditions under Slice rules", () => {
+    const rules = sectionText(read(README), "Slice rules");
+    expect(rules, "Slice rules names the Route column").toMatch(/`Route`/);
+    const section = plain(rules.split(/^### Light route$/m)[1]?.split(/^### /m)[0] ?? "");
+    for (const pattern of [
+      /Core lines per slice, light route/,
+      /security-paths\.txt/,
+      /migration/i,
+      /money, permissions,? (or|and) state/i,
+      /guardrail/i,
+      /bug[^.]*cause is known|cause[^.]*known[^.]*bug/i,
+    ])
+      expect(section, "`### Light route` under Slice rules").toMatch(pattern);
+  });
+
+  it("AC-5: the spec template's Slices table ends with a Route column", () => {
+    const slices = sectionText(read("docs/specs/_template.md"), "Slices");
+    expect(parseTable(slices.split("\n")).header.at(-1)).toBe("Route");
+  });
+
+  it("AC-5: write-spec proposes a route per slice and shows it when it asks for approval", () => {
+    const steps = numbered(".claude/skills/write-spec/SKILL.md");
+    const group = steps.find((s) => s.includes("Group the criteria"));
+    for (const pattern of [/propose/i, /\broute\b/i, /\blight\b/, /\bfull\b/])
+      expect(group, "the step that makes the Slices").toMatch(pattern);
+    const ask = steps.find((s) => s.includes("Ask the human to approve"));
+    expect(ask, "the approval request").toMatch(/\broute\b/i);
+  });
+
+  it("AC-5: AGENTS.md names the light route in Subagents, within its size limit", () => {
+    const agents = read("AGENTS.md");
+    expect(plain(sectionText(agents, "Subagents"))).toMatch(/light route/i);
+    const limit = Number(/\| AGENTS\.md size\s*\|\s*(\d+)/.exec(agents)?.[1]);
+    expect(Buffer.byteLength(agents)).toBeLessThanOrEqual(limit);
+  });
+
+  it.each([PR_TEMPLATE, OPEN_PR])("AC-6: %s has the Route line under Commands run", (path) => {
+    // The body in open-pr is indented inside a heredoc, so end at the next heading at any indent.
+    const commands =
+      read(path)
+        .split(/^\s*## Commands run$/m)[1]
+        ?.split(/^\s*## /m)[0] ?? "";
+    const route = commands.split("\n").find((l) => l.trim().startsWith("- Route:"));
+    expect(route, "a `- Route:` line").toBeDefined();
+    for (const form of [/\blight\b/, /\bfull\b/, /light, then full: /]) expect(route).toMatch(form);
+  });
+
+  it("AC-6: the reviewer reports a light slice that breaks a condition as blocking", () => {
+    const step = numbered(".claude/agents/reviewer.md").find((s) => /\blight\b/i.test(s));
+    expect(step, "a reviewer step about light slices").toBeDefined();
+    expect(step).toMatch(/blocking/i);
+    expect(step).toMatch(/condition/i);
+    expect(step, "points to the list").toMatch(/docs\/specs\/README\.md|Light route/);
   });
 });
