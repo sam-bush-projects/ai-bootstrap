@@ -36,13 +36,26 @@ const GIT_CONFIG = [
   "commit.gpgsign=false",
 ];
 
+/** The test files that take most of `pnpm check`'s time. Each makes its own repos. */
+const SLOW_TESTS = [
+  "harness-eval-on-request.test.ts",
+  "harness-eval.test.ts",
+  "pr-queue.test.ts",
+  "review-verdicts.test.ts",
+];
+/** The one quick file that `one` keeps: the rules for every package, a drill's new one included. */
+const ONE_TEST = "test-config.test.ts";
+
 /**
  * Copies the repo's tracked and untracked-but-not-ignored files into a temp
  * directory, with no `.git`. Each node_modules in the copy is a real folder of
  * links to the installed one's entries, so tools run without an install.
  * Drills break files here, never in the real checkout.
+ *
+ * `tests` is for a drill that runs a whole passing `pnpm check`: CI has just run every
+ * test, so the copy keeps the harness's `quick` fast tests, or only `one` file of them.
  */
-export function copyRepo(): RepoCopy {
+export function copyRepo({ tests = "all" }: { tests?: "all" | "quick" | "one" } = {}): RepoCopy {
   const dir = mkdtempSync(join(tmpdir(), "harness-repo-"));
   const env = cleanEnv();
 
@@ -61,6 +74,15 @@ export function copyRepo(): RepoCopy {
     if (!existsSync(from)) continue; // deleted in the working tree
     mkdirSync(dirname(join(dir, file)), { recursive: true });
     cpSync(from, join(dir, file));
+  }
+
+  if (tests !== "all") {
+    const testDir = join(dir, "packages/harness/test");
+    const fast = readdirSync(testDir).filter((f) => /^[^.]+\.test\.ts$/.test(f));
+    if (!fast.includes(ONE_TEST)) throw new Error(`copyRepo: no ${ONE_TEST}; pick another file`);
+    const dropped = tests === "quick" ? SLOW_TESTS : fast.filter((f) => f !== ONE_TEST);
+    // No `force`: a slow file that is gone fails the drill, so the list stays right.
+    for (const name of dropped) rmSync(join(testDir, name));
   }
 
   const packageDirs = readdirSync(join(repoRoot, "packages")).map((p) => join("packages", p));
