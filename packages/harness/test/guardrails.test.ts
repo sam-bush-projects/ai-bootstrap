@@ -90,6 +90,8 @@ const LIMIT_PATTERNS: Record<string, (text: string, n: number) => boolean> = {
     sectionText(text, "Subagents").replace(/\*\*/g, "").includes(`${n} review rounds`),
   "CI fix rounds before asking a human": (text, n) => text.includes(`${n} CI fix rounds`),
   "Failed bug fixes before asking a human": (text, n) => text.includes(`${n} failed fixes`),
+  "Failed app-check fixes before asking a human": (text, n) =>
+    text.includes(`${n} failed app-check fixes`),
   "`planner` maxTurns": maxTurns,
   "`test-writer` maxTurns": maxTurns,
   "`implementer` maxTurns": maxTurns,

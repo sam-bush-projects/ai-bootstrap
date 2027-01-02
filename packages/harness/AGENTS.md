@@ -52,7 +52,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/subagents.md` → `test/agents.test.ts` (checker: `src/agents.ts`)
 - `docs/specs/refactor-step.md` → `test/refactor-step.test.ts`, `test/refactor-check.test.ts`, `test/agents.test.ts` (checker: `src/agents.ts`; script: `scripts/refactor-check.mjs`; file: `.claude/agents/refactorer.md`; skill: `implement-spec`)
 - `docs/specs/skills.md` → `test/skills.test.ts` (checker: `src/skills.ts`)
-- `docs/specs/diagnose-bug.md` → `test/diagnose-bug.test.ts`, `test/skills.test.ts`, `test/guardrails.test.ts` (skills: `diagnose-bug`, `write-spec`; agent: `reviewer`)
+- `docs/specs/diagnose-bug.md` → `test/diagnose-bug.test.ts`, `test/skills.test.ts`, `test/guardrails.test.ts` (skills: `diagnose-bug`, `write-spec`, `open-pr`; agent: `reviewer`)
 - `docs/specs/hooks.md` → `test/hooks-*.test.ts`, `test/hooks-*.e2e.test.ts` (hooks: `.claude/hooks/`)
 - `docs/specs/pre-push-review.md` → `test/hooks-review.test.ts`, `test/hooks-config.test.ts`, `test/hooks-launcher.test.ts`, `test/pre-push-review.test.ts` (hooks: `review-record`, `review-gate`)
 - `docs/specs/cross-pr-conflicts.md` → `test/pr-conflicts.test.ts`, `test/cross-pr-conflicts.test.ts` (script: `scripts/pr-conflicts.mjs`; workflow: `.github/workflows/pr-conflicts.yml`; skill: `open-pr`)
@@ -79,10 +79,11 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/context-budget.md` → `test/context-budget.test.ts` (checkers: `src/context-budget.ts`, `src/guardrails.ts`)
 - `docs/specs/commit-conventions.md` → `test/commit-subject.test.ts`, `test/skills.test.ts`, `test/retro-collect.test.ts`, `test/pr-title-workflow.test.ts` (script: `scripts/commit-subject.mjs`; hook: `commit-msg` in `package.json`; skill: `open-pr`; workflow: `.github/workflows/pr-title.yml`)
 - `docs/specs/usage-handoff.md` → `test/usage-watch.test.ts`, `test/handoffs.test.ts`, `test/handoffs-cli.test.ts`, `test/skills.test.ts` (checker: `src/handoffs.ts`; script: `scripts/handoffs.mjs`; hooks: `usage-watch`, `statusline`; skill: `resume`)
-- `docs/specs/usage-warning.md` → `test/usage-watch.test.ts`, `test/hooks-stop-check.e2e.test.ts` (hooks: `usage-watch`, `stop-check`; shared record: `.claude/hooks/lib/usage.mjs`)
+- `docs/specs/usage-warning.md` → `test/usage-watch.test.ts`, `test/hooks-stop-check.e2e.test.ts`, `test/check.e2e.test.ts` (hooks: `usage-watch`, `stop-check`; shared record: `.claude/hooks/lib/usage.mjs`)
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
 - `docs/specs/evidence-based-recommendations.md` → `test/evidence.test.ts` (checker: `src/specs.ts`; file: `docs/evidence.md`; skills: `write-spec`, `implement-spec`; agents: `planner`, `reviewer`)
 - `docs/specs/harness-eval.md` → `test/harness-eval.test.ts` (scripts: `scripts/harness-eval.mjs`, `scripts/eval-*.mjs`; tasks: `scripts/harness-eval-tasks.json`)
+- `docs/specs/running-app-check.md` → `test/running-app-check.test.ts`, `test/guardrails.test.ts` (file: `docs/running-the-app.md`; skills: `implement-spec`, `open-pr`)
 - `docs/specs/light-route.md` → `test/light-route.test.ts` (checker: `src/specs.ts`; scripts: `scripts/slice-size.mjs`, `scripts/security-paths.mjs`; skills: `implement-spec`, `resume`, `write-spec`, `open-pr`; agent: `reviewer`)
 - `docs/specs/harness-eval-on-request.md` → `test/harness-eval-on-request.test.ts` (scripts: `scripts/eval-requests.mjs`, `eval-kinds.mjs`, `eval-money.mjs`, `eval-progress.mjs`, `eval-result.mjs`, `eval-verdict.mjs`, `eval-current.mjs`)
 

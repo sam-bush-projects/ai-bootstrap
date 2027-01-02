@@ -102,16 +102,6 @@ describe("hooks", () => {
     expect(result.status, decision(result).output).toBe(0);
     expect(stdoutJson(result)?.decision, decision(result).output).toBeUndefined();
   });
-
-  it("with no pnpm on the PATH stop-check allows with a warning that names pnpm", () => {
-    repo = cleanRepo();
-    writeFileSync(join(repo.dir, "docs/tmp-note.md"), NOTE);
-    const result = stop(repo, false, {}, noPnpmEnv(repo));
-    expect(result.status, decision(result).output).toBe(0);
-    const out = stdoutJson(result);
-    expect(out?.decision, decision(result).output).toBeUndefined();
-    expect(out?.systemMessage).toContain("could not run pnpm check: spawnSync pnpm ENOENT");
-  });
 });
 
 describe("usage-warning", () => {
@@ -218,4 +208,14 @@ describe("usage-warning", () => {
     allowed(stop(repo, true, reply(NAMED, "active")));
     expect(allowed(stop(repo, false, reply(NAMED, "active")))).toContain("check: FAILED at");
   }, 600_000);
+
+  it("AC-6: with no pnpm on the PATH stop-check allows with a warning that names pnpm", () => {
+    repo = cleanRepo();
+    writeFileSync(join(repo.dir, "docs/tmp-note.md"), NOTE);
+    const result = stop(repo, false, {}, noPnpmEnv(repo));
+    expect(result.status, decision(result).output).toBe(0);
+    const out = stdoutJson(result);
+    expect(out?.decision, decision(result).output).toBeUndefined();
+    expect(out?.systemMessage).toContain("could not run pnpm check: spawnSync pnpm ENOENT");
+  });
 });

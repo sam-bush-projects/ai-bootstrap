@@ -29,7 +29,7 @@ Advice only: the human picks the model when starting a session.
 | Write or amend a spec, run a retro                                              | opus   | Open-ended judgment, little to check it against.                           |
 | Build a slice (`implement-spec`)                                                | opus   | Runs the agents, checks their reports, reads the diff. The bulk is Sonnet. |
 | Fix one red CI check, port a merged slice, record a live result, small docs fix | sonnet | Small and well-scoped, with a check or a merged PR to compare with.        |
-| A bug nobody has explained yet                                                  | opus   | The cause is unknown, so the task is not well-scoped.                      |
+| A bug nobody has explained yet (`diagnose-bug`)                                 | opus   | The cause is unknown, so the task is not well-scoped.                      |
 
 ## Rules
 
