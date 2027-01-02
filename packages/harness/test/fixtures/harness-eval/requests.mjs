@@ -100,22 +100,24 @@ function scenario(root, env, task, name, issues, steps) {
     return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
   };
   /**
-   * Starts one `node scripts/eval-requests.mjs`, its clock `later` milliseconds ahead and
+   * Starts one `node scripts/eval-requests.mjs`, its clock `later` milliseconds ahead and moving 1 ms per look,
    * `Math.random` returning `flips` in turn. `done` has what is there after it.
    * @param {number} [later]
    * @param {number[]} [flips]
    */
   const start = (later = 0, flips = undefined) => {
-    const clock = `const D = Date;
+    // One millisecond per look: how long a fake session takes must not decide a verdict.
+    const clock = `const D = Date; let t = D.now() + ${later};
       globalThis.Date = class extends D {
-        constructor(...a) { super(...(a.length ? a : [D.now() + ${later}])); }
-        static now() { return D.now() + ${later}; }
+        constructor(...a) { super(...(a.length ? a : [t++])); }
+        static now() { return t++; }
       };`;
     const coin = `const v = ${JSON.stringify(flips)}; let i = 0;
       Math.random = () => v[i++ % v.length];`;
-    const preload = [later ? clock : "", flips ? coin : ""]
-      .filter(Boolean)
-      .flatMap((code) => ["--import", `data:text/javascript,${encodeURIComponent(code)}`]);
+    const preload = [clock, ...(flips ? [coin] : [])].flatMap((code) => [
+      "--import",
+      `data:text/javascript,${encodeURIComponent(code)}`,
+    ]);
     const args = [...preload, script];
     const child = spawn(process.execPath, args, { cwd: work, env: made.env });
     let [stdout, stderr] = ["", ""];
