@@ -77,7 +77,7 @@ For a slice whose `Route` cell says `light`. The spec is the plan, and you run o
 If step 6 exits 1, or you or the `reviewer` find that a condition no longer holds, the slice goes on with the full route:
 
 - First set its `Route` cell to `full`. That needs no approval: it is the stricter route.
-- With no code written yet, go on from the `planner` (step 2). Otherwise go on from the `refactorer` (step 8), then the `reviewer`.
+- With no code written yet, go on from the `planner` (step 2). Otherwise go on from the `refactorer` (step 8), then the app check and the `reviewer` (step 9).
 - Count the review rounds for the slice as a whole: they don't start again.
 - Never the other way: a `full` slice never becomes `light` without the human.
 

@@ -44,9 +44,13 @@ describe("running-app-check", () => {
     const code = [...recipe.matchAll(/```[^\n]*\n([\s\S]*?)```|`([^`\n]+)`/g)]
       .map((m) => m[1] ?? m[2] ?? "")
       .join("\n");
+    // `$repo/` is the checkout, as a temp-repo command names it: check whatever follows.
     const inCommands = code
       .split(/[\s"'=;()]+/)
-      .filter((w) => /^(\.\/)?(scripts|packages|docs|\.claude|\.github)\/[^<>*$]+$/.test(w));
+      .filter((w) =>
+        /^(\$repo\/|(\.\/)?(scripts|packages|docs|\.claude|\.github)\/)[^<>*$]+$/.test(w),
+      )
+      .map((w) => w.replace(/^\$repo\//, ""));
     const spans = repoPaths(recipe).filter((p) => !/:\/\/|^[/~$]/.test(p));
     const scripts = [...code.matchAll(/\bpnpm (?:run )?([a-z][\w:-]*)/g)]
       .map((m) => m[1] ?? "")
