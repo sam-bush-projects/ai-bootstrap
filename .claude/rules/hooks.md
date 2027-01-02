@@ -17,9 +17,10 @@ Detail behind the Hooks section of `AGENTS.md`. Spec: `docs/specs/hooks.md`. Sev
 | `after-edit`    | PostToolUse: Edit, Write                  | Prettier on the file; `tsc` for a `.ts` under `packages/<p>/`, errors as `path:line:col`.                   | open (warn)   |
 | `review-gate`   | PreToolUse: Bash                          | Denies `git push` of a branch behind `origin/main`, and of a tree with no passing in-session review record. | closed (deny) |
 | `review-record` | SubagentStop: reviewer                    | Records a passing reviewer report for the working tree in `.claude/reviews/`.                               | open (warn)   |
-| `stop-check`    | Stop                                      | Dirty tree: runs `pnpm check` and blocks the stop once if it fails.                                         | open (warn)   |
+| `stop-check`    | Stop                                      | Dirty tree: runs `pnpm check` and blocks the stop once if it fails. See the handoff stop below.             | open (warn)   |
 | `usage-watch`   | UserPromptSubmit, PostToolUse             | Near a usage limit, once per session per window: tells the model to hand off.                               | open (silent) |
 
+- **Handoff stop** (`docs/specs/usage-warning.md`): the first stop in a session after `usage-watch` warned it about a window that has not reset. A failing check does not block it: the human sees the `check: FAILED at` line. A last reply without `usage limit`, `5-hour limit` or `7-day limit` is blocked once, also on a clean tree. Each warning gives one; `stop-check` marks it used in `.claude/usage-warned.json`. No record, or an unreadable one: `stop-check` works as usual.
 - Every hook runs through `.claude/hooks/run.sh <hook>`, which finds `node` without the user's profile: `HARNESS_NODE`, `PATH`, the `.nvmrc` version under fnm, nvm, asdf or Volta, then `/opt/node*/bin` and `/usr/local/bin`.
 - `HARNESS_NODE=/path/to/node` points the launcher at a node binary. `HARNESS_NODE_DIRS` is **test-only**: it replaces the fallback directories so tests can hide node.
 - No node found: the three guards deny, the other four hooks warn and allow.
@@ -38,5 +39,5 @@ Detail behind the Hooks section of `AGENTS.md`. Spec: `docs/specs/hooks.md`. Sev
   - `--git-dir` and `--work-tree` are denied, not resolved;
   - any passing reviewer run counts, whatever spec and base ref it was given;
   - it reads the local `origin/main` ref and never fetches, so a stale ref passes a branch that is behind the real main (`open-pr` fetches just before it merges; GitHub's up-to-date rule is the backstop); a missing `origin/main` denies every push.
-- Known gaps (usage-watch): silent in subagents, on API-key sessions, before the first response, and with a personal status line that does not feed `statusline.mjs`.
+- Known gaps (usage-watch, and so the handoff stop): silent in subagents, on API-key sessions, before the first response, and with a personal status line that does not feed `statusline.mjs`. The handoff stop does not check that the handoff file was updated.
 - Fixtures: `packages/harness/test/fixtures/hooks/`. Add a case there when a guard gets something wrong.
