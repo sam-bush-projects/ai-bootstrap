@@ -43,8 +43,8 @@ const SLOW_TESTS = [
   "pr-queue.test.ts",
   "review-verdicts.test.ts",
 ];
-/** The one quick file that `one` keeps. Every project copied from the template has it. */
-const ONE_TEST = "testing-doc.test.ts";
+/** The one quick file that `one` keeps: the rules for every package, a drill's new one included. */
+const ONE_TEST = "test-config.test.ts";
 
 /**
  * Copies the repo's tracked and untracked-but-not-ignored files into a temp
