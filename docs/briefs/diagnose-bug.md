@@ -27,7 +27,7 @@ The maintainer, and the agents working in `ai-bootstrap` and its copies.
 
 ## Out
 
-- The steps for finding a cause, when the cause is obvious: that bug is just fixed, under the same rule about specs.
+- The steps for finding a cause, when the cause is obvious: that bug is fixed directly, under the same rule about specs, with a command or test that failed before.
 - Opening the running app: the running-app check, drafted separately. This skill can use it to reproduce a bug seen on screen.
 - Speed problems, production monitoring, and sorting incoming issues.
 

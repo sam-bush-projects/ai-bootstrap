@@ -22,7 +22,7 @@ No skill says how to fix a bug whose cause nobody knows, so an agent can patch t
 
 **Out:** (each item says where it goes instead)
 
-- How a small slice of an approved spec is built → `light-route`. A fix under this spec is not a slice, so it needs no `light` mark.
+- How a small slice of an approved spec is built → `light-route`, a separate spec in PR #164. A fix under this spec is not a slice, so it needs no `light` mark.
 - Starting and using the running app → the running-app check, a separate draft. Once it exists, this skill can use it to reproduce a bug seen on screen.
 - Speed problems, production monitoring and sorting incoming issues → not planned.
 - A new hook or CI check → not planned. The `reviewer` and the existing checks read the result.
@@ -32,7 +32,7 @@ No skill says how to fix a bug whose cause nobody knows, so an agent can patch t
 ### When it runs
 
 - The human reports a bug, or a check is red, and the cause is unknown or a first fix didn't work.
-- If the cause is already known, the agent skips steps 2 and 3 below. Step 1 always runs, because the fix is checked with its command.
+- A bug with a known cause doesn't start the skill by itself. If the human starts it anyway, or the cause is clear after step 1, the agent skips steps 2 and 3. A fix made without the skill still needs a command or test that fails before it and passes after it.
 - An agent that finds a bug nobody asked about reports it. It does not start a fix.
 
 ### Steps
@@ -40,8 +40,8 @@ No skill says how to fix a bug whose cause nobody knows, so an agent can patch t
 1. **Reproduce.** Find one command that fails because of this bug, run it, and keep its output. It must show the reported symptom, not another failure nearby. For a bug that comes and goes, repeat the command until the failure rate is high enough to compare, and write the rate down. No theory and no fix before this command exists.
 2. **Narrow down.** Remove inputs, settings and steps one at a time, until everything left is needed for the failure. If it worked before, find the commit that broke it.
 3. **Find the cause.** List 3 to 5 possible causes, most likely first, each with a prediction that could prove it wrong. Test one at a time, changing one thing each time. Mark each temporary log line with one tag.
-4. **Choose the route** (next section).
-5. **Write the test first.** It fails because of the bug, at the lowest tier that shows the real failure. It goes in the spec's `describe`, named after the criterion that the bug breaks.
+4. **Choose the route** (next section). When the route is `write-spec` or asking the human, the skill ends here: no fix before the new spec is approved or the human answers.
+5. **Write the test first.** It fails because of the bug, at the lowest tier that shows the real failure. It goes in the spec's `describe`, named after the criterion that the bug breaks. If no test can show the real failure, skip this step and give the reason in the PR.
 6. **Fix the cause,** not the symptom. Run the test, then the command from step 1 on the original case. Both must pass. For a bug that comes and goes, run it as often as in step 1.
 7. **Clean up.** Search for the tag and remove every temporary line and file. Run `pnpm check`.
 8. **Hand to `open-pr`.** The `reviewer` gets only the path of the existing spec and the base ref, as always.
@@ -58,7 +58,11 @@ The first row that fits wins.
 | Changes what was agreed, or no approved spec covers it     | `write-spec`. The cause and the failing command go in its Problem section.                                                                       |
 | Restores what a criterion of an approved spec already says | No new spec. The human's request to fix the bug covers the commit, push and PR. The PR names that spec and the slice that shipped the criterion. |
 
-An `implemented` spec counts as approved, and `.claude/agents/reviewer.md` says so: today it stops on any spec that is not `approved`. For a diff that only adds a `Bug fix, no criterion changed` line to the spec, it checks the fix against the criterion it restores, not against a whole slice. A fix with no new spec adds a dated line to the existing spec's Decisions: `Bug fix, no criterion changed`, and the cause.
+An `implemented` spec counts as approved, and `.claude/agents/reviewer.md` says so: today it stops on any spec that is not `approved`. A fix with no new spec adds a dated line to the existing spec's Decisions: `Bug fix, no criterion changed`, and the cause. For a diff with that line, the `reviewer` checks the fix against the criterion it restores, not against a whole slice.
+
+A red check on an open slice PR is different: its fix belongs to that slice. It adds no dated line, and the `reviewer` checks the whole slice as usual.
+
+For a spec with no Slices table, the PR says `Slice: 1 of 1`.
 
 ### When it stops and asks
 
