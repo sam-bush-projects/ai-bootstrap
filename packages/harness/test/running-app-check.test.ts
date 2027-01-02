@@ -121,10 +121,62 @@ describe("running-app-check", () => {
     const check = two.search(/app[- ]check/i);
     expect(check, "step 2 names the app check").toBeGreaterThan(-1);
     expect(check, "before the review").toBeLessThan(two.search(/Run the `reviewer`/));
-    expect(plain(two)).toMatch(/need/i);
-    expect(plain(two)).toMatch(/not (yet |already )?(been )?run|hasn't (been )?run/i);
+    expect(plain(two), "step 2 runs it when the change needs it and it has not run").toMatch(
+      /\bif the change needs (the |an )?app[- ]check and it (has not|hasn't) (yet |already )?(been )?run( yet)?\b[^.]*\brun it\b/i,
+    );
     const eleven = plain(step(steps, 11));
     expect(eleven, "step 11").toMatch(/app[- ]check/i);
     expect(eleven, "step 11").toMatch(/changes what the app does/i);
+  });
+
+  /** The text from one heading to the next one that starts with `to`. */
+  const between = (path: string, from: string, to: string) => {
+    const text = read(path);
+    const start = text.indexOf(from);
+    const end = text.indexOf(to, start + from.length);
+    expect(start, `${path} has ${from}`).toBeGreaterThan(-1);
+    expect(end, `${path} has ${to} after it`).toBeGreaterThan(start);
+    return text.slice(start, end);
+  };
+  const WRITE_RECIPE =
+    /\b(write|replace)\b[^.]*\bRecipe\b[^.]*docs\/running-the-app\.md|\b(write|replace)\b[^.]*docs\/running-the-app\.md[^.]*\bRecipe\b|docs\/running-the-app\.md[^.]*\b(write|replace)\b[^.]*\bRecipe\b/i;
+  /** Without link targets, whose dots would end a sentence. */
+  const prose = (text: string) => plain(text.replace(/\]\([^)]*\)/g, "]"));
+
+  it("AC-6: the README's copy steps say to write the Recipe for a new app", () => {
+    expect(prose(between("README.md", "### A.", "### B."))).toMatch(WRITE_RECIPE);
+  });
+
+  it("AC-6: add-package says to write the Recipe for a new app", () => {
+    const steps = section(".claude/skills/add-package/SKILL.md", "Steps");
+    expect(prose(steps)).toMatch(WRITE_RECIPE);
+  });
+
+  it("AC-6: the bootstrap prompt describes the step, its order and its cap", () => {
+    const path = "docs/harness-bootstrap-prompt.md";
+    const agents = plain(between(path, "### Layer 5:", "### Layer 6:"));
+    expect(agents, "Layer 5").toMatch(/app[- ]check|\brun\w* the app\b/i);
+    expect(agents, "Layer 5 says local and made-up data").toMatch(/made-up data/i);
+
+    const workflow = between(path, "## 2. The workflow", "## 3.");
+    const check = workflow.search(/app[- ]check|\brun\w* the app\b/i);
+    expect(check, "section 2 has the step").toBeGreaterThan(-1);
+    expect(check, "after the refactorer").toBeGreaterThan(workflow.search(/^\d+\. `refactorer`/m));
+    expect(check, "before the reviewer").toBeLessThan(workflow.search(/^\d+\. `reviewer`/m));
+
+    const guardrails = plain(between(path, "### Layer 10:", "### Layer 11:"));
+    expect(guardrails, "Layer 10 caps the fixes").toMatch(/app[- ]check fix/i);
+
+    const version = read(path).match(/Version 2\.(\d+), /);
+    expect(Number(version?.[1]), "a new version").toBeGreaterThanOrEqual(12);
+    expect(read(path), "the version line names the spec").toContain(
+      "docs/specs/running-app-check.md",
+    );
+  });
+
+  it("AC-6: AGENTS.md names docs/running-the-app.md and stays within its size limit", () => {
+    expect(section("AGENTS.md", "Architecture map")).toContain(DOC);
+    const row = tableUnder(read("AGENTS.md"), "Limits").find((r) => r.Limit === "AGENTS.md size");
+    expect(Buffer.byteLength(read("AGENTS.md"))).toBeLessThanOrEqual(Number(row?.Value));
   });
 });

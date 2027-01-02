@@ -1,6 +1,7 @@
 name: review-verdicts
 
-# Red when the PR description has no passing review verdicts. Editing the description runs it again.
+# Red when the PR description lacks a passing review verdict or a filled-in `App check:` line.
+# Editing the description runs it again.
 # Not a required check: `pnpm pr:queue` refuses a red one, and a human can still merge.
 # Read-only token, no AI model. Spec: docs/specs/review-verdicts.md.
 

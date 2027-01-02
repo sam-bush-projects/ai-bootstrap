@@ -164,6 +164,7 @@ Product-owner decisions, dated.
 - 2026-12-25: Sam approved the slice 2 plan. `**/package.json`, `**/.npmrc` and `pnpm-workspace.yaml` join the sensitive list, because they decide which install scripts and commands run, some of them outside the sandbox. AC-9 replaces the `agent-queue` rule that an older failure blocks, so the slice's PR may touch both specs (`pnpm slice:size` exits 1).
 - 2026-12-25: Sam wants to be asked about specs only, not build plans (project chat). The building session wrote and reviewed the slice 3 plan itself.
 - 2026-12-26: Sam approved slice 4 on a decision card: `pnpm pr:queue` refuses a PR whose `review-verdicts` check only skipped, except Dependabot's. Seen live on Portfolio PR 256; here it was found by reading `scripts/pr-queue.mjs`, not reproduced. Claude wrote the wording of AC-14.
+- 2027-01-02: `running-app-check` adds a third line. A description with only the two review lines of AC-6 no longer passes: AC-6 now also needs a passing `App check:` line (`docs/specs/running-app-check.md`, AC-4 and AC-5).
 
 ## Dependencies
 

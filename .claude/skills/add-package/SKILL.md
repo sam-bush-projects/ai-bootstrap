@@ -75,7 +75,7 @@ A new package must have its scripts, network guard and docs in place before its 
    pnpm install
    ```
 
-9. Add the package to the Architecture map in `AGENTS.md`, and to the Dependency rules if it adds one. If it handles sign-in, API routes, outbound fetches or deploys under a path that `.github/security-paths.txt` does not match, add a line there.
+9. Add the package to the Architecture map in `AGENTS.md`, and to the Dependency rules if it adds one. If it handles sign-in, API routes, outbound fetches or deploys under a path that `.github/security-paths.txt` does not match, add a line there. If the package has an app to run, write how to run it in the Recipe in `docs/running-the-app.md`.
 10. Run `pnpm format`, then `pnpm check`, then `pnpm test:e2e`: the drills run every package in a copy of the repo whose `node_modules` is a folder of links, where a new package can fail although `pnpm check` passes. Commit `pnpm-lock.yaml` with the package: CI installs with a frozen lockfile.
 
 ## Never

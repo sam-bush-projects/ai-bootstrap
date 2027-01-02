@@ -56,6 +56,43 @@ const required = (paths: string) => `review-verdicts: security review required: 
 const NOT_NEEDED = "review-verdicts: security review not needed\n";
 type Repo = ReturnType<typeof makeRepo>;
 
+/** `--check` on a branch that changes `files`; `body` undefined leaves PR_BODY unset. */
+function check(body: string | undefined, files = ["src/a.ts"], args: string[] = []) {
+  const { dir, commit } = makeRepo();
+  commit(Object.fromEntries(files.map((file) => [file, "x\n"])));
+  const env = cleanEnv();
+  delete env.PR_BODY;
+  if (body !== undefined) env.PR_BODY = body;
+  const options = { cwd: dir, env, encoding: "utf8" } as const;
+  const r = spawnSync(process.execPath, [SCRIPT, "--check", ...args], options);
+  const output = `${r.stdout}${r.stderr}`;
+  // Problem lines: everything but the plain mode's own result line, if --check prints it too.
+  const status = /^review-verdicts: security review (not needed|required: [^ ]+(, [^ ]+)*)$/;
+  const problems = output.split("\n").filter((line) => line !== "" && !status.test(line));
+  return { ...r, output, problems };
+}
+
+const REVIEWER = "- Reviewer (in session): ";
+const SECURITY = "- Security review: ";
+const APP = "- App check: ";
+/** A Commands run section with only these lines after `pnpm check`. */
+const commandsSection = (...lines: string[]) =>
+  ["## Commands run", "", "- `pnpm check` → passed", ...lines, "", "## Risks", "", "None."].join(
+    "\n",
+  );
+/**
+ * The same with a passing App check line. It goes above `pnpm check`, so that a comment or code
+ * block the lines leave open does not hide it, and what comes before them is unchanged.
+ */
+const section = (...lines: string[]) =>
+  commandsSection(...lines).replace("- `pnpm", `${APP}not needed: only tests changed\n- \`pnpm`);
+const body = (reviewer = "pass, round 1 of 2", security = "not needed") =>
+  section(REVIEWER + reviewer, SECURITY + security);
+const PASSING = [`${REVIEWER}pass`, `${SECURITY}pass`];
+const BLOCKED = `${REVIEWER}blocked MARKER`;
+const docsOnly = ["docs/a.md", "docs/specs/b.md"];
+const notRun = body("not run: only docs changed");
+
 describe("review-verdicts", () => {
   it.each<[string, (repo: Repo) => void, string]>([
     [
@@ -226,35 +263,6 @@ describe("review-verdicts", () => {
     expect(sectionText(read(".claude/skills/add-package/SKILL.md"), "Steps")).toContain(LIST);
   });
 
-  /** `--check` on a branch that changes `files`; `body` undefined leaves PR_BODY unset. */
-  function check(body: string | undefined, files = ["src/a.ts"], args: string[] = []) {
-    const { dir, commit } = makeRepo();
-    commit(Object.fromEntries(files.map((file) => [file, "x\n"])));
-    const env = cleanEnv();
-    delete env.PR_BODY;
-    if (body !== undefined) env.PR_BODY = body;
-    const options = { cwd: dir, env, encoding: "utf8" } as const;
-    const r = spawnSync(process.execPath, [SCRIPT, "--check", ...args], options);
-    const output = `${r.stdout}${r.stderr}`;
-    // Problem lines: everything but the plain mode's own result line, if --check prints it too.
-    const status = /^review-verdicts: security review (not needed|required: [^ ]+(, [^ ]+)*)$/;
-    const problems = output.split("\n").filter((line) => line !== "" && !status.test(line));
-    return { ...r, output, problems };
-  }
-
-  const REVIEWER = "- Reviewer (in session): ";
-  const SECURITY = "- Security review: ";
-  const section = (...lines: string[]) =>
-    ["## Commands run", "", "- `pnpm check` → passed", ...lines, "", "## Risks", "", "None."].join(
-      "\n",
-    );
-  const body = (reviewer = "pass, round 1 of 2", security = "not needed") =>
-    section(REVIEWER + reviewer, SECURITY + security);
-  const PASSING = [`${REVIEWER}pass`, `${SECURITY}pass`];
-  const BLOCKED = `${REVIEWER}blocked MARKER`;
-  const docsOnly = ["docs/a.md", "docs/specs/b.md"];
-  const notRun = body("not run: only docs changed");
-
   it.each<[string, string, string[]?]>([
     ["both lines pass", body()],
     ["text follows the verdicts", body("pass, round 2 of 2. Some more text", "pass.")],
@@ -300,10 +308,11 @@ describe("review-verdicts", () => {
   const template = read(".github/pull_request_template.md");
   const REV = /reviewer/i;
   const SEC = /security review/i;
+  const APPCHECK = /App check:/;
 
   it.each<[string, string, RegExp[], string[]?]>([
-    ["an empty description", "", [REV, SEC]],
-    ["the unfilled template", template, [REV, SEC]],
+    ["an empty description", "", [REV, SEC, APPCHECK]],
+    ["the unfilled template", template, [REV, SEC, APPCHECK]],
     ["no Reviewer line", section(`${SECURITY}pass`), [REV]],
     ["no Security line", section(`${REVIEWER}pass`), [SEC]],
     [
@@ -321,7 +330,11 @@ describe("review-verdicts", () => {
       section("<!--", REVIEWER + "pass", SECURITY + "pass", "-->"),
       [REV, SEC],
     ],
-    ["lines outside Commands run", `## Risks\n\n${REVIEWER}pass\n${SECURITY}pass`, [REV, SEC]],
+    [
+      "lines outside Commands run",
+      `## Risks\n\n${REVIEWER}pass\n${SECURITY}pass`,
+      [REV, SEC, APPCHECK],
+    ],
     ["lines only in a code block", section("```", ...PASSING, "```"), [REV, SEC]],
     ["lines only in a ~~~ block", section("~~~", ...PASSING, "~~~"), [REV, SEC]],
     ["lines after an unclosed <!--", section("<!--", ...PASSING), [REV, SEC]],
@@ -774,5 +787,165 @@ describe("review-verdicts", () => {
     const inCi = sectionText(read(".claude/agents/reviewer.md"), "In CI");
     expect(inCi).toMatch(/`blocked` (if|when)[^.;,]*\bany blocking finding/i);
     expect(inCi).toMatch(/`partial` (if|when)[^.;,]*\bincomplete/i);
+  });
+});
+
+describe("running-app-check", () => {
+  const sensitive = ["scripts/new.mjs"];
+  /** A description whose two review lines pass, with these lines after them. */
+  const reviewed = (...lines: string[]) =>
+    commandsSection(`${REVIEWER}pass`, `${SECURITY}pass`, ...lines);
+  const GOOD = `${APP}ran: ran the script → it printed one line`;
+
+  it.each([
+    "ran: added a deck at phone size → it is first in the list and still there after a reload",
+    "ran: sent a <details> tag as the title → the page shows it as text",
+    "ran: typed a → b into the box → it shows a → b",
+    "not run: push messages need a real phone; row added to docs/setup.md",
+    "not run: folding a <details> block needs a real phone",
+    "not needed: only docs changed",
+    "not needed: the <details> parsing did not change",
+  ])('AC-4: "App check: %s" exits 0', (text) => {
+    const r = check(reviewed(APP + text));
+    expect(r.status, r.output).toBe(0);
+    expect(r.problems, r.output).toEqual([]);
+  });
+
+  it.each<[string, string, string[]?]>([
+    ["the security review passed on a sensitive change", reviewed(GOOD), sensitive],
+    [
+      "the human accepted a security finding",
+      commandsSection(`${REVIEWER}pass`, `${SECURITY}accepted by Sam: read-only token`, GOOD),
+      sensitive,
+    ],
+    [
+      "the security review was not needed",
+      commandsSection(`${REVIEWER}pass`, `${SECURITY}not needed`, GOOD),
+    ],
+    ["the body has CRLF line ends", reviewed(GOOD).replaceAll("\n", "\r\n")],
+    ["a commented-out line repeats it", reviewed(GOOD, "<!--", `${APP}blocked`, "-->")],
+    ["another section has such a line", `${reviewed(GOOD)}\n${APP}blocked`],
+  ])("AC-4: exits 0 when %s", (_name, text, files) => {
+    const r = check(text, files);
+    expect(r.status, r.output).toBe(0);
+    expect(r.problems, r.output).toEqual([]);
+  });
+
+  /** Exit 1 and exactly one line, which names `App check:` and quotes nothing. */
+  function expectOneAppProblem(text: string) {
+    const r = check(text);
+    expect(r.status, r.output).toBe(1);
+    expect(r.problems, r.output).toEqual([
+      expect.stringMatching(/^review-verdicts: [^\n]*App check:/),
+    ]);
+    expect(r.output, "no text from the description").not.toContain("MARKER");
+  }
+
+  it.each<[string, string]>([
+    ["is missing", reviewed()],
+    ["is only in a comment", reviewed("<!--", GOOD, "-->")],
+    ["is only in a code block", reviewed("```", GOOD, "```")],
+    ["is only in another section", `${reviewed()}\n${GOOD}`],
+    ["has bold marks before the name", reviewed("- **App check:** not needed: MARKER")],
+    ["is repeated", reviewed(GOOD, `${APP}not needed: MARKER`)],
+    ["is repeated in bold", reviewed("- **App check:** MARKER", "- **App check:** MARKER")],
+    ["is repeated in another bullet and case", reviewed(GOOD, "* app check: MARKER")],
+  ])("AC-5: exits 1 when the line %s", (_name, text) => {
+    expectOneAppProblem(text);
+  });
+
+  it.each([
+    // No verdict, or another word.
+    "",
+    "MARKER",
+    "pass",
+    "skipped: MARKER",
+    "ranch: MARKER → MARKER",
+    "blocked: MARKER",
+    // No reason.
+    "not run",
+    "not run:",
+    "not needed",
+    "not needed:",
+    // `ran` without both sides of the arrow.
+    "ran",
+    "ran:",
+    "ran: MARKER",
+    "ran: MARKER -> MARKER",
+    "ran: →",
+    "ran: → MARKER",
+    "ran: MARKER →",
+    // Placeholders left to fill in.
+    "not run: <reason>",
+    "not run: REASON",
+    "not run: <why>",
+    "not run: `<reason>`",
+    "not needed: <reason>",
+    "not needed: REASON",
+    "not needed: <why>",
+    "ran: DID → SAW",
+    "ran: <did> → <saw>",
+    "ran: DID → MARKER",
+    "ran: MARKER → SAW",
+    "ran: <did> → MARKER",
+    "ran: MARKER → <saw>",
+    "not run: MARKER, or <reason>",
+    "ran: MARKER → MARKER, or not run: <reason>",
+  ])('AC-5: "App check: %s" exits 1 with one line that names it', (text) => {
+    expectOneAppProblem(reviewed(APP + text));
+  });
+
+  it.each([".github/pull_request_template.md", ".claude/skills/open-pr/SKILL.md"])(
+    "AC-5: the choices in %s, left as they are, exit 1",
+    (path) => {
+      // The template's are in a comment, open-pr's in `<>`.
+      const line = /^ *- App check: (?:<!-- (.*) -->|(<.*>))$/m.exec(read(path));
+      const choices = line?.[1] ?? line?.[2] ?? "";
+      expect(choices, `${path} lists the choices`).toMatch(/ran:.*not run:.*not needed:/);
+      expectOneAppProblem(reviewed(APP + choices));
+    },
+  );
+
+  it("AC-5: the template's App check line, still commented out, exits 1", () => {
+    const line = /^- App check: <!--.*-->$/m.exec(read(".github/pull_request_template.md"))?.[0];
+    expect(line, "the template has the commented line").toBeDefined();
+    expectOneAppProblem(reviewed(line ?? ""));
+  });
+
+  const REV = /"(?:- )?Reviewer \(in session\):/;
+  const SEC = /"(?:- )?Security review:/;
+  const APPCHECK = /App check:/;
+  const BAD = `${APP}MARKER`;
+
+  it.each<[string, string[], RegExp[], string[]?]>([
+    [
+      "every line is wrong",
+      [`${REVIEWER}blocked`, `${SECURITY}blocked`, BAD],
+      [REV, SEC, APPCHECK],
+    ],
+    [
+      "the lines are in another order",
+      [BAD, `${SECURITY}blocked`, `${REVIEWER}blocked`],
+      [REV, SEC, APPCHECK],
+    ],
+    ["the security review passed", [`${REVIEWER}pass`, `${SECURITY}pass`, BAD], [APPCHECK]],
+    [
+      "the human accepted a security finding",
+      [`${REVIEWER}pass`, `${SECURITY}accepted by Sam: read-only token`, BAD],
+      [APPCHECK],
+    ],
+    ["there is no Security line", [`${REVIEWER}pass`, BAD], [SEC, APPCHECK]],
+    [
+      "a needed security review is not there",
+      [`${REVIEWER}pass`, `${SECURITY}not needed`, BAD],
+      [SEC, APPCHECK],
+      sensitive,
+    ],
+  ])("AC-5: App check is the last problem when %s", (_name, lines, expected, files) => {
+    const r = check(commandsSection(...lines), files);
+    expect(r.status, r.output).toBe(1);
+    expect(r.problems, r.output).toHaveLength(expected.length);
+    expected.forEach((name, i) => expect(r.problems[i]).toMatch(name));
+    expect(r.output, "no text from the description").not.toContain("MARKER");
   });
 });

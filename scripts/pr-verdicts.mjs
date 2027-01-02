@@ -1,6 +1,6 @@
 // Judges the verdict lines in a PR description, for `review-verdicts --check`
-// (docs/specs/review-verdicts.md). Pure: no git, no env. A problem never quotes the description,
-// which anyone who can edit the PR controls.
+// (docs/specs/review-verdicts.md, docs/specs/running-app-check.md). Pure: no git, no env. A problem
+// never quotes the description, which anyone who can edit the PR controls.
 
 // A verdict word ends at the end of the line or at `,`, `.` or `;`: `passed` is not `pass`.
 const PASS = /^pass(?:$|[,.;])/;
@@ -22,6 +22,39 @@ const PLACEHOLDER = new RegExp(
   ].join("|"),
   "u",
 );
+
+// The parts of an `App check:` line have placeholder rules of their own. A part needs a letter or
+// digit, and is not only a tag or the word the template leaves, whatever quotes or Markdown are
+// around it. `<did>`, `<saw>` and `<reason>` may not stay anywhere.
+const HAS_TEXT = /[\p{L}\p{N}]/u;
+const LEFT_OVER = /<(?:did|saw|reason)>/i;
+// What a part consists of once those around it are gone: a tag, or a word to replace.
+const TO_FILL = /^(?:<[^<>]*>|REASON|DID|SAW)$/;
+const OUTSIDE = /[^\p{L}\p{N}<>]/u;
+
+/** @param {string} part */
+function filled(part) {
+  // Not a regex anchored at the end, which can backtrack for a long time.
+  const chars = [...part];
+  let start = 0;
+  let end = chars.length;
+  while (start < end && OUTSIDE.test(chars[start] ?? "")) start++;
+  while (end > start && OUTSIDE.test(chars[end - 1] ?? "")) end--;
+  const text = chars.slice(start, end).join("");
+  return HAS_TEXT.test(text) && !TO_FILL.test(text) && !LEFT_OVER.test(text);
+}
+
+/**
+ * Whether an `App check:` line says `ran: <did> → <saw>`, `not run: <reason>` or
+ * `not needed: <reason>`, with each part filled in.
+ * @param {string} said
+ */
+function appChecked(said) {
+  const [, word, rest = ""] = /^(ran|not run|not needed):(.*)$/.exec(said) ?? [];
+  if (word !== "ran") return word !== undefined && filled(rest);
+  const arrow = rest.indexOf("→");
+  return arrow >= 0 && filled(rest.slice(0, arrow)) && filled(rest.slice(arrow + 1));
+}
 
 // What can sit between the letters and signs of a name, written in any case: `**Security review**:`,
 // `Secur**ity** review :`, `<b>Security review</b>:`. The search allows tags instead of removing
@@ -369,9 +402,8 @@ export function verdictProblems(body, changed, sensitive) {
   /** @type {string[]} */
   const problems = [];
   /**
-   * The verdict on the one `- ` line that starts with `name`, or "" if it still has a placeholder.
-   * A problem if there is none, or if more than one line has the name anywhere, in any Markdown or
-   * case: the lines may contradict.
+   * What the one `- ` line that starts with `name` says after it. A problem if there is none, or if
+   * more than one line has the name anywhere, in any Markdown or case: the lines may contradict.
    * @param {string} name
    */
   const verdict = (name) => {
@@ -380,15 +412,23 @@ export function verdictProblems(body, changed, sensitive) {
     const named = new RegExp(signs.join(GAP), "i");
     const found = lines.filter((line) => named.test(line));
     if (found.length === 1 && found[0]?.startsWith(start)) {
-      const said = found[0].slice(start.length).trim();
-      return PLACEHOLDER.test(said) ? "" : said;
+      return found[0].slice(start.length).trim();
     }
     const count = found.length > 1 ? `more than one "${name}" line` : `no line starting "${start}"`;
     problems.push(`Commands run has ${count}`);
     return undefined;
   };
 
-  const reviewer = verdict("Reviewer (in session):");
+  /**
+   * The same for a review verdict: "" if it still has a placeholder.
+   * @param {string} name
+   */
+  const review = (name) => {
+    const said = verdict(name);
+    return said !== undefined && PLACEHOLDER.test(said) ? "" : said;
+  };
+
+  const reviewer = review("Reviewer (in session):");
   const docsOnly = changed.every((path) => path.startsWith("docs/") && path.endsWith(".md"));
   if (reviewer !== undefined && !PASS.test(reviewer) && !(docsOnly && NOT_RUN.test(reviewer))) {
     problems.push(
@@ -396,15 +436,23 @@ export function verdictProblems(body, changed, sensitive) {
     );
   }
 
-  const security = verdict("Security review:");
-  if (security === undefined || PASS.test(security) || ACCEPTED.test(security)) return problems;
-  if (!NOT_NEEDED.test(security)) {
+  const security = review("Security review:");
+  if (security !== undefined && !PASS.test(security) && !ACCEPTED.test(security)) {
+    if (!NOT_NEEDED.test(security)) {
+      problems.push(
+        '"Security review:" must say "pass", "accepted by <name>: <finding>" or "not needed", with no placeholder left',
+      );
+    } else if (sensitive.length > 0) {
+      problems.push(
+        `"Security review:" says "not needed", but these need a security review: ${sensitive.join(", ")}`,
+      );
+    }
+  }
+
+  const app = verdict("App check:");
+  if (app !== undefined && !appChecked(app)) {
     problems.push(
-      '"Security review:" must say "pass", "accepted by <name>: <finding>" or "not needed", with no placeholder left',
-    );
-  } else if (sensitive.length > 0) {
-    problems.push(
-      `"Security review:" says "not needed", but these need a security review: ${sensitive.join(", ")}`,
+      '"App check:" must say "ran: <did> → <saw>", "not run: <reason>" or "not needed: <reason>", with no placeholder left',
     );
   }
   return problems;

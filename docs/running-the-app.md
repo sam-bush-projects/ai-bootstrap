@@ -31,7 +31,9 @@ Tests can pass while the app is wrong. So before a change is reviewed, the agent
 - App check: not needed: only docs changed
 ```
 
-**A wrong result** goes back to the `implementer`. If a test can prove the rule, the `test-writer` adds that test first. The cap on fixes is in the `AGENTS.md` Limits table.
+The `review-verdicts` check requires the line: it is red without one.
+
+**A wrong result** goes back to the `implementer`. If a test can prove the rule, the `test-writer` adds that test first. Where no `implementer` runs (the light route, and work that skips `implement-spec`), the main session fixes it itself, test first if a test can prove the rule. The cap on fixes is in the `AGENTS.md` Limits table.
 
 **Can't run** (no browser, or only a phone shows it): the line says `not run` and why, and `docs/setup.md` gets a row with what the human should check. This does not stop the PR.
 
@@ -64,7 +66,7 @@ node scripts/commit-subject.mjs --title "Added a deck"            # one commit-s
 PR_BODY=$'## Commands run\n\n- Security review: not needed\n' pnpm review:verdicts --check
 ```
 
-It exits 1 and names the missing reviewer line.
+It exits 1 and names the missing reviewer line and the missing `App check:` line. On a branch that changes a sensitive path it also asks for the security review.
 
 **A script that reads or writes a repo:** make a temp repo, run it there, remove it.
 
