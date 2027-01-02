@@ -156,6 +156,7 @@ How the merged changes were counted, on 2027-01-01: every `feat`, `fix`, `refact
 Product-owner decisions, dated.
 
 - 2027-01-01: the maintainer approved the spec with every default: a light slice skips everything but the `reviewer`, the hooks and the checks; it touches no sensitive path; it is at most 200 core lines; and it still needs an approved spec.
+- 2027-01-01: the maintainer approved four additions from the review: a slice that stops being light is marked `full` first; the handoff is always written; `pnpm slice:size --light` runs again before the commit; and it never hides another failure. Slice 1's PR may touch four specs, for the dated notes.
 
 ## Dependencies
 
