@@ -6,30 +6,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readLimit } from "../../scripts/core-lines.mjs";
 import { readInput } from "./lib/protocol.mjs";
-import { projectDir, usageFile, validWindows, warnedFile } from "./lib/usage.mjs";
+import { projectDir, readWarned, usageFile, validWindows, warnedFile } from "./lib/usage.mjs";
 
 const DEFAULT_THRESHOLD = 85;
 
 /** @param {string} path */
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
-
-/**
- * Which windows each session was warned about: `{session: {window: resets_at}}`,
- * without the windows that have reset.
- * @param {number} now Epoch seconds.
- * @returns {Record<string, Record<string, number>>}
- */
-function readWarned(now) {
-  try {
-    const sessions = Object.entries(readJson(warnedFile)).flatMap(([id, windows]) => {
-      const live = Object.entries(windows).filter(([, resetsAt]) => resetsAt > now);
-      return live.length > 0 ? [[id, Object.fromEntries(live)]] : [];
-    });
-    return Object.fromEntries(sessions);
-  } catch {
-    return {};
-  }
-}
 
 try {
   const { session_id, agent_id, hook_event_name } = await readInput();
@@ -50,7 +32,9 @@ try {
         return (
           `usage-watch: ${w.name} limit at ${Math.round(w.used_percentage)}% (resets ${resets} UTC). ` +
           "Finish the current step, update the handoff (docs/handoffs/<slug>.md, Now: line), " +
-          "tell the human, and end the session. Commit and push only as AGENTS.md Boundaries allow."
+          "tell the human, and end the session. " +
+          "Name the usage limit in your last reply, even with nothing to hand off. " +
+          "Commit and push only as AGENTS.md Boundaries allow."
         );
       });
       for (const w of due) seen[w.key] = w.resets_at;

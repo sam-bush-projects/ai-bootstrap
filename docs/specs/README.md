@@ -129,5 +129,5 @@ A slice that stops qualifying goes on with the full route, as `implement-spec` s
 | [template-sync](template-sync.md) | harness | root, harness | approved (AC-8 pending after merge) |
 | [test-pyramid](test-pyramid.md) | harness | root, test-utils, harness | implemented |
 | [usage-handoff](usage-handoff.md) | harness | root, harness | implemented |
-| [usage-warning](usage-warning.md) | harness | root, harness | approved |
+| [usage-warning](usage-warning.md) | harness | root, harness | approved (AC-5 pending after merge) |
 | [vertical-slices](vertical-slices.md) | harness | root, harness | implemented (AC-12 failed: slice 1 over budget) |
