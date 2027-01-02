@@ -1,8 +1,8 @@
 // One headless Claude Code session, the same flags for both setups. Node built-ins only.
-import { spawnSync } from "node:child_process";
 import { closeSync, mkdirSync, openSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { childEnv } from "./eval-copy.mjs";
+import { boxKey } from "./eval-box.mjs";
+import { childEnv, spawnIn } from "./eval-copy.mjs";
 
 /** `hidden` lists folders the session must not read: they hold the answers. @type {(prompt: string, model: string, hidden: string[], usd: number) => string[]} */
 export function claudeArgs(prompt, model, hidden, usd) {
@@ -17,6 +17,8 @@ export function claudeArgs(prompt, model, hidden, usd) {
       allowUnsandboxedCommands: false,
       network: { ...network, deniedDomains: github },
       filesystem: { denyRead: hidden },
+      // The session's commands don't get the API key.
+      credentials: { envVars: [{ name: "ANTHROPIC_API_KEY", mode: "deny" }] },
     },
     // `//path` is an absolute path in a permission rule.
     permissions: {
@@ -129,17 +131,25 @@ export function runSession(dir, args, transcript, minutes) {
     passed.flatMap((k) => (process.env[k] ? [[k, process.env[k]]] : [])),
   );
   const started = Date.now();
-  const r = spawnSync("claude", args, {
-    cwd: dir,
-    env: { ...childEnv(), ...own, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" },
-    stdio: ["ignore", out, err],
+  // Boxed: the key stays with a relay outside the box, and `claude` gets a token for it.
+  const key = boxKey();
+  const env = {
+    ...childEnv(),
+    ...(key === undefined ? own : {}),
+    CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
+  };
+  const options = {
+    env,
+    stdio: /** @type {import("node:child_process").StdioOptions} */ (["ignore", out, err]),
     timeout: Math.round(minutes * 60_000),
-    killSignal: "SIGKILL",
-  });
+    killSignal: /** @type {const} */ ("SIGKILL"),
+  };
+  const r = spawnIn(dir, "claude", args, options, key);
   const spent = Math.round((Date.now() - started) / 600) / 100;
   closeSync(out);
   closeSync(err);
-  const late = /** @type {NodeJS.ErrnoException | undefined} */ (r.error)?.code === "ETIMEDOUT";
+  const code = /** @type {NodeJS.ErrnoException | undefined} */ (r.error)?.code;
+  const late = code === "ETIMEDOUT";
   if (r.error && !late) throw new Error(`claude: ${r.error.message}`);
   const events = parse(readFileSync(transcript, "utf8"));
   const result = events.findLast((e) => e.type === "result");

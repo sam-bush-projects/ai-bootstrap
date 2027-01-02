@@ -7,15 +7,16 @@
 // budget is closed. A test stops, and posts what it has, when the budget runs out or after three
 // crashes in a row; closing its issue stops it too.
 // Writes to eval-runs/ here.
-// Don't run it by hand without ANTHROPIC_API_KEY: until the key check exists, the sessions would
-// use the signed-in plan.
+// Every session is paid with ANTHROPIC_API_KEY and runs in a box (eval-box.mjs): without either,
+// none starts, and the issue says why.
 // Exits 0 when there is nothing more to do, also while it waits 30 minutes after a failed session
 // or another pass runs; 1 when a session was interrupted or leaked (a later pass goes on from it);
 // 2 on any other error (one `eval-requests:` line on stderr).
 // HARNESS_EVAL_TASKS names another task file. Node built-ins only.
 import { existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { git, must, repeated, saved, write } from "./eval-copy.mjs";
+import { boxKey, useBox } from "./eval-box.mjs";
+import { boxFailure, git, must, repeated, saved, write } from "./eval-copy.mjs";
 import { requested } from "./eval-kinds.mjs";
 import { centsLeft, estimate, fits, monthSpend, perRun } from "./eval-money.mjs";
 import { lock, silence, tooManyCrashes, tracked, waitingUntil } from "./eval-progress.mjs";
@@ -117,6 +118,13 @@ function mirror(url, path) {
 /** Why a pass starts no further session: `stopped` ends the test, the others leave it as it is.
  * @typedef {{ stopped: string } | { closed: true } | { until: Date } | { interrupted: true }} Halt */
 
+/** Why no session can start on this machine, if none can. @type {() => string | undefined} */
+function cantRun() {
+  if (!boxKey()) return "ANTHROPIC_API_KEY is missing or empty in `~/.config/harness-eval/env`.";
+  const why = boxFailure();
+  return why === undefined ? undefined : `the box for a session does not start: ${why}`;
+}
+
 /**
  * What to check before each session. A run needs its expected cost with the review to be left, a
  * review any money at all.
@@ -124,8 +132,8 @@ function mirror(url, path) {
  */
 function halt(issue, out, { budgetUsd, caps }, setup) {
   if (gh("GET", `${ISSUES}/${issue}`).state !== "open") return { closed: true };
-  const crashes = tooManyCrashes(out);
-  if (crashes) return { stopped: crashes };
+  const stopped = tooManyCrashes(out) ?? cantRun();
+  if (stopped) return { stopped };
   const requests = join(out, "..");
   const left = centsLeft(budgetUsd, monthSpend(requests, caps).usd);
   if (!(setup ? fits(perRun(requests, setup), left) : left > 0)) {
@@ -204,6 +212,9 @@ function secondRuns(requests, issue, request) {
 }
 
 function main() {
+  // Out of the environment, so that no `gh`, `git` or session of this pass inherits it.
+  useBox(process.env.ANTHROPIC_API_KEY);
+  delete process.env.ANTHROPIC_API_KEY;
   const runs = resolve("eval-runs");
   // Before any `gh` call, so that two passes never act on the same issue.
   if (!lock(runs)) return void process.stdout.write("eval-requests: already running\n");
@@ -250,6 +261,8 @@ function main() {
       const text = `Harness version ${tested.version} is already tested with ${model}: ${last?.url}`;
       return answer(TESTED, text);
     }
+    const cant = cantRun();
+    if (cant) return refuse(cant);
     const cost = estimate(requests, list);
     const left = centsLeft(config.budgetUsd, monthSpend(requests, config.caps).usd);
     if (!fits(cost, left)) {

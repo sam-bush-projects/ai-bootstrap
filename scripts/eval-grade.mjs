@@ -1,12 +1,18 @@
 // Grades the commit a session left, in a fresh copy in the `plain` layout. Node built-ins only.
-import { spawnSync } from "node:child_process";
-import { closeSync, existsSync, openSync, readFileSync, rmSync } from "node:fs";
+import { closeSync, lstatSync, openSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { childEnv, exec, git, install, isStripped, killStrays } from "./eval-copy.mjs";
-import { must, notFull, strip, write } from "./eval-copy.mjs";
+import { childEnv, cleared, exec, git, install, isStripped, killStrays } from "./eval-copy.mjs";
+import { must, notFull, spawnIn, strip, unlinked, write } from "./eval-copy.mjs";
 
 /** Where grading saves a run's change, and the review reads it. @type {(transcript: string) => string} */
 export const patchOf = (transcript) => transcript.replace(/jsonl$/, "change.patch");
+
+/**
+ * What is in a file that a run's code could have written: "" for none, and for a link, which it may
+ * have aimed at the key. @type {(path: string) => string}
+ */
+const written = (path) =>
+  lstatSync(path, { throwIfNoEntry: false })?.isFile() ? readFileSync(path, "utf8") : "";
 
 /**
  * Runs Vitest in `dir` for at most `minutes`, then kills what it left: a test may never end.
@@ -15,9 +21,9 @@ export const patchOf = (transcript) => transcript.replace(/jsonl$/, "change.patc
 function vitest(dir, args, minutes) {
   // To a file: a child that holds a pipe would keep spawnSync waiting.
   const log = `${dir}-vitest.log`;
+  write(log, "");
   const out = openSync(log, "w");
-  const r = spawnSync("pnpm", ["exec", "vitest", "run", ...args], {
-    cwd: dir,
+  const r = spawnIn(dir, "pnpm", ["exec", "vitest", "run", ...args], {
     env: childEnv(),
     stdio: ["ignore", out, out],
     timeout: Math.round(minutes * 60_000),
@@ -27,22 +33,20 @@ function vitest(dir, args, minutes) {
   killStrays(dir);
   const late = /** @type {NodeJS.ErrnoException | undefined} */ (r.error)?.code === "ETIMEDOUT";
   if (r.error && !late) throw new Error(`pnpm exec: ${r.error.message}`);
-  if (r.status !== 0) notFull(readFileSync(log, "utf8"));
+  if (r.status !== 0) notFull(written(log));
 }
 
 /** Runs test files; a file that did not load or run counts as a failed test. @type {(dir: string, files: string[], minutes?: number) => { file: string, title: string, status: string }[]} */
 export function runTests(dir, files, minutes = 15) {
   if (files.length === 0) return [];
   const report = `${dir}-report.json`;
-  rmSync(report, { force: true });
+  rmSync(report, { recursive: true, force: true });
   const json = ["--reporter=json", `--outputFile=${report}`];
   vitest(dir, [...files, ...json], minutes);
   // No report: Vitest did not start or was stopped, so no file ran.
   /** @type {{ testResults: { name: string, status: string, message?: string,
    *   assertionResults: { title: string, status: string, failureMessages?: string[] }[] }[] }} */
-  const { testResults } = existsSync(report)
-    ? JSON.parse(readFileSync(report, "utf8"))
-    : { testResults: [] };
+  const { testResults } = JSON.parse(written(report) || '{"testResults":[]}');
   // Only what failed: a test may well be about a full disk, and name it in its title.
   const errors = testResults.flatMap((s) => [
     s.message,
@@ -74,7 +78,9 @@ function restore(bare, rev, files, dir) {
  * Not installed. @type {(from: string, dir: string, rev: string, spec: string) => string}
  */
 export function layOut(from, dir, rev, spec) {
-  git(from, "clone", "-q", "--no-checkout", from, dir);
+  cleared(dir);
+  // Copies, not hard links: code that runs in `dir` must not change the objects of `from`.
+  git(from, "clone", "-q", "--no-checkout", "--no-hardlinks", from, dir);
   git(dir, "checkout", "-q", rev);
   strip(dir, spec);
   return dir;
@@ -96,6 +102,7 @@ const hiddenTitles = (task) =>
  */
 export function hiddenTests(bare, dir, task) {
   for (const folder of task.fixtures) {
+    unlinked(join(dir, folder));
     rmSync(join(dir, folder), { recursive: true, force: true });
     restore(bare, task.merged, filesIn(bare, task.merged, folder), dir);
   }
